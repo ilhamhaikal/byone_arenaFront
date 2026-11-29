@@ -55,6 +55,7 @@ import '../user/user_screen.dart';
 import '../controller_health/controller_health_page.dart';
 
 import '../../utils/app_dialog.dart';
+
 // ─── Dashboard shell ────────────────────────────────────────────────────────
 class DashboardScreen extends StatefulWidget {
   final VoidCallback? onSwitchToRoleSelect;
@@ -156,8 +157,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       // supaya tampilan selalu up-to-date tanpa perlu ditarik (pull-to-refresh)
       // atau ditekan tombol refresh manual.
       _dashPollTimer?.cancel();
-      _dashPollTimer =
-          Timer.periodic(const Duration(seconds: 15), (_) => _refreshDashboardData());
+      _dashPollTimer = Timer.periodic(
+          const Duration(seconds: 15), (_) => _refreshDashboardData());
     });
   }
 
@@ -168,26 +169,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   static const _navItems = <_NavItem>[
-    _NavItem(Icons.dashboard_outlined, Icons.dashboard_rounded, 'Dashboard', 'dashboard', 'dashboard'),
-    _NavItem(Icons.sports_esports_outlined, Icons.sports_esports, 'Rental', 'rental', 'rental'),
-    _NavItem(Icons.nights_stay_outlined, Icons.nights_stay_rounded, 'Paket Rental', 'rental', 'rental_package'),
-    _NavItem(Icons.videogame_asset_outlined, Icons.videogame_asset_rounded, 'Konsol', 'console', 'console'),
+    _NavItem(Icons.dashboard_outlined, Icons.dashboard_rounded, 'Dashboard',
+        'dashboard', 'dashboard'),
+    _NavItem(Icons.sports_esports_outlined, Icons.sports_esports, 'Rental',
+        'rental', 'rental'),
+    _NavItem(Icons.nights_stay_outlined, Icons.nights_stay_rounded,
+        'Paket Rental', 'rental', 'rental_package'),
+    _NavItem(Icons.videogame_asset_outlined, Icons.videogame_asset_rounded,
+        'Konsol', 'console', 'console'),
     _NavItem(Icons.tv_outlined, Icons.tv_rounded, 'Log TV', 'tv_log', 'tv_log'),
-    _NavItem(Icons.people_outline_rounded, Icons.people_rounded, 'Member', 'member', 'member'),
-    _NavItem(Icons.local_offer_outlined, Icons.local_offer_rounded, 'Diskon', 'discount', 'discount'),
-    _NavItem(Icons.confirmation_number_outlined, Icons.confirmation_number, 'Voucher', 'voucher', 'voucher'),
-    _NavItem(Icons.card_giftcard_outlined, Icons.card_giftcard_rounded, 'Bonus Waktu', 'promo_bonus', 'promo_bonus'),
-    _NavItem(Icons.restaurant_menu_outlined, Icons.restaurant_menu_rounded, 'Menu', 'menu', 'menu'),
-    _NavItem(Icons.egg_outlined, Icons.egg_rounded, 'Bahan', 'menu', 'ingredient'),
-    _NavItem(Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Pesanan', 'food_order', 'food_order'),
-    _NavItem(Icons.campaign_outlined, Icons.campaign_rounded, 'Notifikasi', 'notif', 'notif'),
-    _NavItem(Icons.assessment_outlined, Icons.assessment_rounded, 'Laporan', 'report', 'report'),
-    _NavItem(Icons.inventory_2_outlined, Icons.inventory_2_rounded, 'Laporan Stok', 'report', 'report_stock'),
-    _NavItem(Icons.event_available_outlined, Icons.event_available_rounded, 'Booking', 'booking', 'booking'),
-    _NavItem(Icons.home_outlined, Icons.home_rounded, 'Rental Harian', 'rental_harian', 'rental_harian'),
-    _NavItem(Icons.people_outline_rounded, Icons.people, 'User', 'user_management', 'user_management'),
-    _NavItem(Icons.verified_outlined, Icons.verified_rounded, 'Lisensi', 'license', 'license'),
-    _NavItem(Icons.gamepad_outlined, Icons.gamepad_rounded, 'Controller', 'controller', 'controller'),
+    _NavItem(Icons.people_outline_rounded, Icons.people_rounded, 'Member',
+        'member', 'member'),
+    _NavItem(Icons.local_offer_outlined, Icons.local_offer_rounded, 'Diskon',
+        'discount', 'discount'),
+    _NavItem(Icons.confirmation_number_outlined, Icons.confirmation_number,
+        'Voucher', 'voucher', 'voucher'),
+    _NavItem(Icons.card_giftcard_outlined, Icons.card_giftcard_rounded,
+        'Bonus Waktu', 'promo_bonus', 'promo_bonus'),
+    _NavItem(Icons.restaurant_menu_outlined, Icons.restaurant_menu_rounded,
+        'Menu', 'menu', 'menu'),
+    _NavItem(
+        Icons.egg_outlined, Icons.egg_rounded, 'Bahan', 'menu', 'ingredient'),
+    _NavItem(Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Pesanan',
+        'food_order', 'food_order'),
+    _NavItem(Icons.campaign_outlined, Icons.campaign_rounded, 'Notifikasi',
+        'notif', 'notif'),
+    _NavItem(Icons.assessment_outlined, Icons.assessment_rounded, 'Laporan',
+        'report', 'report'),
+    _NavItem(Icons.inventory_2_outlined, Icons.inventory_2_rounded,
+        'Laporan Stok', 'report', 'report_stock'),
+    _NavItem(Icons.event_available_outlined, Icons.event_available_rounded,
+        'Booking', 'booking', 'booking'),
+    _NavItem(Icons.home_outlined, Icons.home_rounded, 'Rental Harian',
+        'rental_harian', 'rental_harian'),
+    _NavItem(Icons.people_outline_rounded, Icons.people, 'User',
+        'user_management', 'user_management'),
+    _NavItem(Icons.verified_outlined, Icons.verified_rounded, 'Lisensi',
+        'license', 'license'),
+    _NavItem(Icons.gamepad_outlined, Icons.gamepad_rounded, 'Controller',
+        'controller', 'controller'),
   ];
 
   /// Pengelompokan menu sidebar. ids merujuk ke [_navItems]; satu id = menu
@@ -204,13 +224,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _NavGroup('Laporan', Icons.assessment_outlined, Icons.assessment_rounded,
         ['report', 'report_stock']),
     _NavGroup('Management', Icons.admin_panel_settings_outlined,
-        Icons.admin_panel_settings_rounded,
-        ['console', 'voucher', 'discount', 'promo_bonus', 'member',
-         'user_management', 'license', 'controller']),
+        Icons.admin_panel_settings_rounded, [
+      'console',
+      'voucher',
+      'discount',
+      'promo_bonus',
+      'member',
+      'user_management',
+      'license',
+      'controller'
+    ]),
   ];
 
   @override
   Widget build(BuildContext context) {
+    // Sebelum lisensi aktif, seluruh dashboard (termasuk sidebar/menu) diganti
+    // dengan layar aktivasi. Ini mencegah menu lain dibuka lewat navigasi.
+    final lockStatus = context.watch<LicenseProvider>().status;
+    if (lockStatus != null && lockStatus.isBlocked) {
+      return const LicenseScreen(autoStartOnline: false);
+    }
     final pages = [
       _HomeTab(onSwitchToRoleSelect: widget.onSwitchToRoleSelect),
       const RentalScreen(),
@@ -284,8 +317,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           color: const Color(0xCC0A0A0F),
                           borderRadius: const BorderRadius.horizontal(
                               right: Radius.circular(20)),
-                          border: Border.all(
-                              color: kBorderColor.withAlpha(80)),
+                          border: Border.all(color: kBorderColor.withAlpha(80)),
                         ),
                         child: const Icon(Icons.menu_rounded,
                             color: kPrimaryBlue, size: 20),
@@ -347,8 +379,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         color: const Color(0xFF0A0A0F),
         border: inDrawer
             ? null
-            : const Border(
-                right: BorderSide(color: kBorderColor, width: 0.6)),
+            : const Border(right: BorderSide(color: kBorderColor, width: 0.6)),
       ),
       child: SafeArea(
         child: Column(
@@ -374,8 +405,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                         if (singleItemGroup) return children.first;
 
-                        final expanded =
-                            _expandedGroups.contains(group.title);
+                        final expanded = _expandedGroups.contains(group.title);
                         final containsActive =
                             _groupContainsActive(group.ids, auth);
 
@@ -393,8 +423,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                             if (expanded)
                               Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.stretch,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: children,
                               ),
                           ],
@@ -409,8 +438,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: _SidebarPromoCard(),
             ),
             const Divider(color: kBorderColor, height: 1),
-            _LogoutButton(
-                onSwitchToRoleSelect: widget.onSwitchToRoleSelect),
+            _LogoutButton(onSwitchToRoleSelect: widget.onSwitchToRoleSelect),
             const SizedBox(height: 8),
           ],
         ),
@@ -440,9 +468,16 @@ class _SidebarHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('MENU',
-                        style: TextStyle(color: kTextSecondary, fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w700)),
+                        style: TextStyle(
+                            color: kTextSecondary,
+                            fontSize: 10,
+                            letterSpacing: 2,
+                            fontWeight: FontWeight.w700)),
                     Text(BrandConfig.appName,
-                        style: TextStyle(color: kPrimaryBlue.withAlpha(180), fontSize: 12, fontWeight: FontWeight.w700)),
+                        style: TextStyle(
+                            color: kPrimaryBlue.withAlpha(180),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700)),
                   ],
                 ),
               ],
@@ -508,8 +543,7 @@ class _SideNavGroupHeader extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            padding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: highlighted
                 ? BoxDecoration(
                     color: kPrimaryBlue.withAlpha(16),
@@ -521,8 +555,7 @@ class _SideNavGroupHeader extends StatelessWidget {
             child: Row(
               children: [
                 Icon(icon,
-                    color:
-                        highlighted ? kPrimaryBlue : kTextSecondary,
+                    color: highlighted ? kPrimaryBlue : kTextSecondary,
                     size: 20),
                 const SizedBox(width: 12),
                 Expanded(
@@ -531,12 +564,10 @@ class _SideNavGroupHeader extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color:
-                          highlighted ? Colors.white : kTextSecondary,
+                      color: highlighted ? Colors.white : kTextSecondary,
                       fontSize: 13,
-                      fontWeight: highlighted
-                          ? FontWeight.w700
-                          : FontWeight.w600,
+                      fontWeight:
+                          highlighted ? FontWeight.w700 : FontWeight.w600,
                     ),
                   ),
                 ),
@@ -716,19 +747,24 @@ class _SidebarPromoCard extends StatelessWidget {
         children: [
           // Decorative circles
           Positioned(
-            right: -10, top: -10,
+            right: -10,
+            top: -10,
             child: Container(
-              width: 60, height: 60,
+              width: 60,
+              height: 60,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: kAccentPurple.withAlpha(30), width: 1),
+                border:
+                    Border.all(color: kAccentPurple.withAlpha(30), width: 1),
               ),
             ),
           ),
           Positioned(
-            right: 5, top: 5,
+            right: 5,
+            top: 5,
             child: Container(
-              width: 40, height: 40,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: kNeonPink.withAlpha(40), width: 1),
@@ -743,7 +779,8 @@ class _SidebarPromoCard extends StatelessWidget {
               // Neon controller icon
               Center(
                 child: Container(
-                  width: 44, height: 44,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: const LinearGradient(
@@ -759,7 +796,8 @@ class _SidebarPromoCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.sports_esports, color: Colors.white, size: 22),
+                  child: const Icon(Icons.sports_esports,
+                      color: Colors.white, size: 22),
                 ),
               ),
               const SizedBox(height: 10),
@@ -846,14 +884,15 @@ class _HomeTabState extends State<_HomeTab> {
           Consumer2<AuthProvider, SessionProvider>(
             builder: (context, auth, session, _) {
               final console = context.watch<ConsoleProvider>();
-              final dashSummary = context.watch<DashboardSummaryProvider>().summary;
+              final dashSummary =
+                  context.watch<DashboardSummaryProvider>().summary;
               final paymentProv = context.watch<PaymentProvider>();
               final activityProv = context.watch<ActivityProvider>();
               final chartProv = context.watch<RevenueChartProvider>();
               final ingredientProv = context.watch<IngredientProvider>();
               final licenseStatus = context.watch<LicenseProvider>().status;
               if (licenseStatus != null && licenseStatus.isBlocked) {
-                return const LicenseScreen(autoStartOnline: true);
+                return const LicenseScreen(autoStartOnline: false);
               }
               final fmt = NumberFormat('#,###', 'id');
               final chartRental = chartProv.rentalValues;
@@ -883,19 +922,24 @@ class _HomeTabState extends State<_HomeTab> {
                   slivers: [
                     // ── AppBar actions ──
                     SliverAppBar(
-                      pinned: true, // pinned — hindari animasi float yang berat saat resize
+                      pinned:
+                          true, // pinned — hindari animasi float yang berat saat resize
                       backgroundColor: Colors.transparent,
                       elevation: 0,
                       actions: [
                         IconButton(
-                          icon: const Icon(Icons.refresh_rounded, color: kTextSecondary),
+                          icon: const Icon(Icons.refresh_rounded,
+                              color: kTextSecondary),
                           onPressed: () {
                             session.loadActive();
                             console.loadOverview();
-                            context.read<DashboardSummaryProvider>().loadSummary();
+                            context
+                                .read<DashboardSummaryProvider>()
+                                .loadSummary();
                           },
                         ),
-                        _LogoutButton(onSwitchToRoleSelect: widget.onSwitchToRoleSelect),
+                        _LogoutButton(
+                            onSwitchToRoleSelect: widget.onSwitchToRoleSelect),
                         const SizedBox(width: 4),
                       ],
                     ),
@@ -903,7 +947,8 @@ class _HomeTabState extends State<_HomeTab> {
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.only(top: 4),
-                        child: _DashboardHeader(user: auth.user?.fullName ?? 'Admin'),
+                        child: _DashboardHeader(
+                            user: auth.user?.fullName ?? 'Admin'),
                       ),
                     ),
                     // ── Pending banner ──
@@ -976,10 +1021,13 @@ class _HomeTabState extends State<_HomeTab> {
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                       sliver: SliverToBoxAdapter(
                         child: isWide
-                            ? _buildWideLayout(session, fmt, activities, chartRental, chartMember, chartFood)
+                            ? _buildWideLayout(session, fmt, activities,
+                                chartRental, chartMember, chartFood)
                             : isMedium
-                                ? _buildMediumLayout(session, fmt, activities, chartRental, chartMember, chartFood)
-                                : _buildNarrowLayout(session, fmt, activities, chartRental, chartMember, chartFood),
+                                ? _buildMediumLayout(session, fmt, activities,
+                                    chartRental, chartMember, chartFood)
+                                : _buildNarrowLayout(session, fmt, activities,
+                                    chartRental, chartMember, chartFood),
                       ),
                     ),
                     // ── Pesanan hari ini + menu cepat (responsif) ──
@@ -1030,7 +1078,13 @@ class _HomeTabState extends State<_HomeTab> {
   }
 
   // ── Wide: 3 columns ───────────────────────────────────────────────────
-  Widget _buildWideLayout(SessionProvider session, NumberFormat fmt, List<ActivityEvent> activities, List<double> chartRental, List<double> chartMember, List<double> chartFood) {
+  Widget _buildWideLayout(
+      SessionProvider session,
+      NumberFormat fmt,
+      List<ActivityEvent> activities,
+      List<double> chartRental,
+      List<double> chartMember,
+      List<double> chartFood) {
     // Isi tinggi mengikuti layar agar tidak menyisakan ruang kosong di monitor
     // besar, tetapi tetap nyaman di layar pendek.
     final height =
@@ -1064,7 +1118,13 @@ class _HomeTabState extends State<_HomeTab> {
   }
 
   // ── Medium: 2 columns ─────────────────────────────────────────────────
-  Widget _buildMediumLayout(SessionProvider session, NumberFormat fmt, List<ActivityEvent> activities, List<double> chartRental, List<double> chartMember, List<double> chartFood) {
+  Widget _buildMediumLayout(
+      SessionProvider session,
+      NumberFormat fmt,
+      List<ActivityEvent> activities,
+      List<double> chartRental,
+      List<double> chartMember,
+      List<double> chartFood) {
     final height =
         (MediaQuery.sizeOf(context).height * 0.42).clamp(340.0, 560.0);
     return SizedBox(
@@ -1084,8 +1144,7 @@ class _HomeTabState extends State<_HomeTab> {
                     food: chartFood,
                   )),
               const SizedBox(height: 14),
-              Expanded(
-                  child: ActivityTimeline(events: activities)),
+              Expanded(child: ActivityTimeline(events: activities)),
             ]),
           ),
         ],
@@ -1094,7 +1153,13 @@ class _HomeTabState extends State<_HomeTab> {
   }
 
   // ── Narrow: single column ─────────────────────────────────────────────
-  Widget _buildNarrowLayout(SessionProvider session, NumberFormat fmt, List<ActivityEvent> activities, List<double> chartRental, List<double> chartMember, List<double> chartFood) {
+  Widget _buildNarrowLayout(
+      SessionProvider session,
+      NumberFormat fmt,
+      List<ActivityEvent> activities,
+      List<double> chartRental,
+      List<double> chartMember,
+      List<double> chartFood) {
     return Column(children: [
       SizedBox(height: 300, child: _SessionListPanel(session: session)),
       const SizedBox(height: 14),
@@ -1109,8 +1174,6 @@ class _HomeTabState extends State<_HomeTab> {
       SizedBox(height: 340, child: ActivityTimeline(events: activities)),
     ]);
   }
-
-
 }
 
 // ═════════════════════════════════════════════════════════════════
@@ -1133,7 +1196,8 @@ class _PremiumStatsGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final activeCount = session.activeCount;
     final totalConsoles = summary?.totalConsoles ?? console.overview.length;
-    final availableConsoles = summary?.availableConsoles ?? console.overview.where((c) => c.isAvailable).length;
+    final availableConsoles = summary?.availableConsoles ??
+        console.overview.where((c) => c.isAvailable).length;
     final revenue =
         (summary?.totalRevenue ?? 0) - (summary?.foodSalesRevenue ?? 0);
     final voucherCount = summary?.voucherUsageCount ?? 0;
@@ -1148,13 +1212,17 @@ class _PremiumStatsGrid extends StatelessWidget {
       builder: (context, constraints) {
         final w = constraints.maxWidth;
         final gap = w >= 1200 ? 10.0 : 8.0;
-        final cardHeight = w >= 1200 ? 112.0 : w >= 500 ? 110.0 : 108.0;
+        final cardHeight = w >= 1200
+            ? 112.0
+            : w >= 500
+                ? 110.0
+                : 108.0;
 
         // Lebar card: desktop lebar → 8 kartu 1 baris; makin kecil → wrap
         // ke 4/3/2 kartu per baris. Wrap widget otomatis mengalirkan ke
         // baris berikutnya.
         final cardWidth = w >= 1600
-            ? (w - 16 - (7 * gap)) / 8   // 8 kartu dalam 1 baris
+            ? (w - 16 - (7 * gap)) / 8 // 8 kartu dalam 1 baris
             : w >= 1200
                 ? (w - 16 - (7 * gap)) / 8 // 8 kartu, lebih rapat
                 : w >= 800
@@ -1164,24 +1232,96 @@ class _PremiumStatsGrid extends StatelessWidget {
                         : (w - 16 - (1 * gap)) / 2; // 2 per baris (mobile)
 
         final cards = <Widget>[
-          DashboardStatCard(title: 'SESI AKTIF', value: '$activeCount', subtitle: 'Realtime', icon: Icons.play_circle_rounded, illustrationIcon: Icons.show_chart_rounded, gradient: const [Color(0xFF00B8FF), Color(0xFF2962FF)], borderColor: const Color(0xFF00B8FF)),
-          DashboardStatCard(title: 'PENDAPATAN', value: 'Rp ${fmt.format(revenue.toInt())}', subtitle: 'Hari ini • tanpa makanan', icon: Icons.payments_rounded, illustrationIcon: Icons.trending_up_rounded, gradient: const [Color(0xFF00E676), Color(0xFF00C853)], borderColor: const Color(0xFF00E676), onTap: () => showPaymentMethodBreakdownDialog(context, title: 'Detail Pendapatan Hari Ini', subtitle: 'Rincian uang masuk (sewa konsol & rental harian) menurut cara pembayaran — di luar penjualan makanan.', methods: summary?.revenueMethods ?? const [], total: revenue)),
-          DashboardStatCard(title: 'TOTAL KONSOL', value: '$totalConsoles', subtitle: 'Semua Unit', icon: Icons.sports_esports_rounded, illustrationIcon: Icons.gamepad_rounded, gradient: const [Color(0xFF2962FF), Color(0xFF1565C0)], borderColor: const Color(0xFF00B8FF)),
-          DashboardStatCard(title: 'TERSEDIA', value: '$availableConsoles', subtitle: 'Siap Disewa', icon: Icons.check_circle_outline_rounded, illustrationIcon: Icons.videogame_asset_rounded, gradient: const [Color(0xFF7C4DFF), Color(0xFFE040FB)], borderColor: const Color(0xFFE040FB)),
-          DashboardStatCard(title: 'TRANSAKSI', value: '$transactions', subtitle: 'Total Transaksi', icon: Icons.receipt_long_rounded, illustrationIcon: Icons.swap_horiz_rounded, gradient: const [Color(0xFFFF1744), Color(0xFFFF4081)], borderColor: const Color(0xFFFF1744)),
-          DashboardStatCard(title: 'VOUCHER', value: '$voucherCount', subtitle: 'Voucher Dipakai', icon: Icons.confirmation_number_rounded, illustrationIcon: Icons.local_activity_rounded, gradient: const [Color(0xFFFF9800), Color(0xFFFFC107)], borderColor: const Color(0xFFFF9800)),
-          DashboardStatCard(title: 'MEMBER', value: '$membershipCount', subtitle: 'Total Member', icon: Icons.groups_rounded, illustrationIcon: Icons.people_rounded, gradient: const [Color(0xFFFF2D95), Color(0xFFE040FB)], borderColor: const Color(0xFFFF2D95)),
-          DashboardStatCard(title: 'MAKANAN', value: 'Rp ${fmt.format(foodRevenue.toInt())}', subtitle: '$foodOrders Order • Bersih Rp ${fmt.format(foodNetRevenue.toInt())}' + (pendingFood > 0 ? ' • $pendingFood Pending' : ''), icon: Icons.restaurant_rounded, illustrationIcon: Icons.fastfood_rounded, gradient: const [Color(0xFFF97316), Color(0xFFF59E0B)], borderColor: const Color(0xFFF97316), onTap: () => showPaymentMethodBreakdownDialog(context, title: 'Detail Penjualan Makanan', subtitle: 'Rincian penjualan makanan hari ini menurut cara pembayaran.', methods: summary?.foodMethods ?? const [], total: foodRevenue)),
+          DashboardStatCard(
+              title: 'SESI AKTIF',
+              value: '$activeCount',
+              subtitle: 'Realtime',
+              icon: Icons.play_circle_rounded,
+              illustrationIcon: Icons.show_chart_rounded,
+              gradient: const [Color(0xFF00B8FF), Color(0xFF2962FF)],
+              borderColor: const Color(0xFF00B8FF)),
+          DashboardStatCard(
+              title: 'PENDAPATAN',
+              value: 'Rp ${fmt.format(revenue.toInt())}',
+              subtitle: 'Hari ini • tanpa makanan',
+              icon: Icons.payments_rounded,
+              illustrationIcon: Icons.trending_up_rounded,
+              gradient: const [Color(0xFF00E676), Color(0xFF00C853)],
+              borderColor: const Color(0xFF00E676),
+              onTap: () => showPaymentMethodBreakdownDialog(context,
+                  title: 'Detail Pendapatan Hari Ini',
+                  subtitle:
+                      'Rincian uang masuk (sewa konsol & rental harian) menurut cara pembayaran — di luar penjualan makanan.',
+                  methods: summary?.revenueMethods ?? const [],
+                  total: revenue)),
+          DashboardStatCard(
+              title: 'TOTAL KONSOL',
+              value: '$totalConsoles',
+              subtitle: 'Semua Unit',
+              icon: Icons.sports_esports_rounded,
+              illustrationIcon: Icons.gamepad_rounded,
+              gradient: const [Color(0xFF2962FF), Color(0xFF1565C0)],
+              borderColor: const Color(0xFF00B8FF)),
+          DashboardStatCard(
+              title: 'TERSEDIA',
+              value: '$availableConsoles',
+              subtitle: 'Siap Disewa',
+              icon: Icons.check_circle_outline_rounded,
+              illustrationIcon: Icons.videogame_asset_rounded,
+              gradient: const [Color(0xFF7C4DFF), Color(0xFFE040FB)],
+              borderColor: const Color(0xFFE040FB)),
+          DashboardStatCard(
+              title: 'TRANSAKSI',
+              value: '$transactions',
+              subtitle: 'Total Transaksi',
+              icon: Icons.receipt_long_rounded,
+              illustrationIcon: Icons.swap_horiz_rounded,
+              gradient: const [Color(0xFFFF1744), Color(0xFFFF4081)],
+              borderColor: const Color(0xFFFF1744)),
+          DashboardStatCard(
+              title: 'VOUCHER',
+              value: '$voucherCount',
+              subtitle: 'Voucher Dipakai',
+              icon: Icons.confirmation_number_rounded,
+              illustrationIcon: Icons.local_activity_rounded,
+              gradient: const [Color(0xFFFF9800), Color(0xFFFFC107)],
+              borderColor: const Color(0xFFFF9800)),
+          DashboardStatCard(
+              title: 'MEMBER',
+              value: '$membershipCount',
+              subtitle: 'Total Member',
+              icon: Icons.groups_rounded,
+              illustrationIcon: Icons.people_rounded,
+              gradient: const [Color(0xFFFF2D95), Color(0xFFE040FB)],
+              borderColor: const Color(0xFFFF2D95)),
+          DashboardStatCard(
+              title: 'MAKANAN',
+              value: 'Rp ${fmt.format(foodRevenue.toInt())}',
+              subtitle:
+                  '$foodOrders Order • Bersih Rp ${fmt.format(foodNetRevenue.toInt())}' +
+                      (pendingFood > 0 ? ' • $pendingFood Pending' : ''),
+              icon: Icons.restaurant_rounded,
+              illustrationIcon: Icons.fastfood_rounded,
+              gradient: const [Color(0xFFF97316), Color(0xFFF59E0B)],
+              borderColor: const Color(0xFFF97316),
+              onTap: () => showPaymentMethodBreakdownDialog(context,
+                  title: 'Detail Penjualan Makanan',
+                  subtitle:
+                      'Rincian penjualan makanan hari ini menurut cara pembayaran.',
+                  methods: summary?.foodMethods ?? const [],
+                  total: foodRevenue)),
         ];
 
         return Wrap(
           spacing: gap,
           runSpacing: gap,
-          children: cards.map((c) => SizedBox(
-            width: cardWidth,
-            height: cardHeight,
-            child: c,
-          )).toList(),
+          children: cards
+              .map((c) => SizedBox(
+                    width: cardWidth,
+                    height: cardHeight,
+                    child: c,
+                  ))
+              .toList(),
         );
       },
     );
@@ -1210,20 +1350,36 @@ class _SessionListPanel extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 36, height: 36,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   gradient: kGradientBlue,
                   borderRadius: BorderRadius.circular(10),
-                  boxShadow: [BoxShadow(color: kPrimaryBlue.withAlpha(50), blurRadius: 8)],
+                  boxShadow: [
+                    BoxShadow(color: kPrimaryBlue.withAlpha(50), blurRadius: 8)
+                  ],
                 ),
-                child: const Icon(Icons.play_circle_rounded, color: Colors.white, size: 18),
+                child: const Icon(Icons.play_circle_rounded,
+                    color: Colors.white, size: 18),
               ),
               const SizedBox(width: 12),
-              const Expanded(child: Text('SESI AKTIF', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700))),
+              const Expanded(
+                  child: Text('SESI AKTIF',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700))),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: kSuccessColor.withAlpha(20), borderRadius: BorderRadius.circular(6), border: Border.all(color: kSuccessColor.withAlpha(40))),
-                child: Text('${session.activeSessions.length}', style: const TextStyle(color: kSuccessColor, fontSize: 12, fontWeight: FontWeight.w700)),
+                decoration: BoxDecoration(
+                    color: kSuccessColor.withAlpha(20),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: kSuccessColor.withAlpha(40))),
+                child: Text('${session.activeSessions.length}',
+                    style: const TextStyle(
+                        color: kSuccessColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700)),
               ),
             ],
           ),
@@ -1237,7 +1393,8 @@ class _SessionListPanel extends StatelessWidget {
               child: ListView.builder(
                 key: const PageStorageKey('dashboard-session-list'),
                 itemCount: session.activeSessions.length,
-                itemBuilder: (ctx, i) => _DashSessionCard(session: session.activeSessions[i]),
+                itemBuilder: (ctx, i) =>
+                    _DashSessionCard(session: session.activeSessions[i]),
               ),
             ),
         ],
@@ -1261,50 +1418,61 @@ class _PremiumEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-          // Glowing ring + controller icon
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                width: 80, height: 80,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: kPrimaryBlue.withAlpha(20), width: 1.5),
-                  boxShadow: [
-                    BoxShadow(color: kPrimaryBlue.withAlpha(10), blurRadius: 30, spreadRadius: 10),
-                  ],
-                ),
-              ),
-              Container(
-                width: 56, height: 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [kPrimaryBlue.withAlpha(30), kAccentPurple.withAlpha(20)],
+            // Glowing ring + controller icon
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: kPrimaryBlue.withAlpha(20), width: 1.5),
+                    boxShadow: [
+                      BoxShadow(
+                          color: kPrimaryBlue.withAlpha(10),
+                          blurRadius: 30,
+                          spreadRadius: 10),
+                    ],
                   ),
-                  border: Border.all(color: kPrimaryBlue.withAlpha(40), width: 1),
                 ),
-                child: const Icon(Icons.sports_esports_outlined, color: kPrimaryBlue, size: 28),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          ShaderMask(
-            shaderCallback: (bounds) => const LinearGradient(
-              colors: [kPrimaryBlue, kAccentPurple],
-            ).createShader(bounds),
-            child: const Text(
-              'READY TO PLAY',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 3,
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [
+                        kPrimaryBlue.withAlpha(30),
+                        kAccentPurple.withAlpha(20)
+                      ],
+                    ),
+                    border:
+                        Border.all(color: kPrimaryBlue.withAlpha(40), width: 1),
+                  ),
+                  child: const Icon(Icons.sports_esports_outlined,
+                      color: kPrimaryBlue, size: 28),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            ShaderMask(
+              shaderCallback: (bounds) => const LinearGradient(
+                colors: [kPrimaryBlue, kAccentPurple],
+              ).createShader(bounds),
+              child: const Text(
+                'READY TO PLAY',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 3,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
+            const SizedBox(height: 6),
+            const Text(
               'Buka tab Rental untuk memulai sesi baru',
               style: TextStyle(color: kTextSecondary, fontSize: 11),
             ),
@@ -1419,8 +1587,8 @@ class _OrdersOverview extends StatelessWidget {
               ElevatedButton.icon(
                 onPressed: onCreate,
                 icon: const Icon(Icons.add_shopping_cart_rounded, size: 15),
-                label: const Text('Buat Pesanan',
-                    style: TextStyle(fontSize: 12)),
+                label:
+                    const Text('Buat Pesanan', style: TextStyle(fontSize: 12)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: kPrimaryBlue,
                   padding:
@@ -1438,10 +1606,14 @@ class _OrdersOverview extends StatelessWidget {
               spacing: 10,
               runSpacing: 10,
               children: [
-                _orderTile('Menunggu', pending, kWarningColor, Icons.hourglass_top_rounded, tileW),
-                _orderTile('Disiapkan', preparing, kPrimaryBlue, Icons.soup_kitchen_rounded, tileW),
-                _orderTile('Selesai', served, kSuccessColor, Icons.check_circle_rounded, tileW),
-                _orderTile('Pendapatan', null, kAccentPurple, Icons.payments_rounded, tileW,
+                _orderTile('Menunggu', pending, kWarningColor,
+                    Icons.hourglass_top_rounded, tileW),
+                _orderTile('Disiapkan', preparing, kPrimaryBlue,
+                    Icons.soup_kitchen_rounded, tileW),
+                _orderTile('Selesai', served, kSuccessColor,
+                    Icons.check_circle_rounded, tileW),
+                _orderTile('Pendapatan', null, kAccentPurple,
+                    Icons.payments_rounded, tileW,
                     text: 'Rp ${fmt.format(revenue.toInt())}'),
               ],
             );
@@ -1480,8 +1652,7 @@ class _OrdersOverview extends StatelessWidget {
                       color: kTextSecondary, size: 26),
                   const SizedBox(height: 6),
                   const Text('Belum ada pesanan aktif',
-                      style:
-                          TextStyle(color: kTextSecondary, fontSize: 12)),
+                      style: TextStyle(color: kTextSecondary, fontSize: 12)),
                   const SizedBox(height: 8),
                   TextButton.icon(
                     onPressed: onCreate,
@@ -1512,8 +1683,8 @@ class _OrdersOverview extends StatelessWidget {
     );
   }
 
-  Widget _orderTile(String label, int? value, Color color, IconData icon,
-      double width,
+  Widget _orderTile(
+      String label, int? value, Color color, IconData icon, double width,
       {String? text}) {
     return SizedBox(
       width: width,
@@ -1533,8 +1704,8 @@ class _OrdersOverview extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(label,
-                      style: const TextStyle(
-                          color: kTextSecondary, fontSize: 10)),
+                      style:
+                          const TextStyle(color: kTextSecondary, fontSize: 10)),
                   Text(text ?? '$value',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1628,8 +1799,8 @@ class _OrdersOverview extends StatelessWidget {
     unawaited(context.read<MenuProvider>().loadMenus());
   }
 
-  Widget _orderRow(
-      BuildContext context, FoodOrderModel o, DateFormat timeFmt, bool canWrite) {
+  Widget _orderRow(BuildContext context, FoodOrderModel o, DateFormat timeFmt,
+      bool canWrite) {
     final color = _statusColor(o.status);
     final items = o.items.fold<int>(0, (a, i) => a + i.quantity);
     final nextLabel = _nextStatusLabel(o.status);
@@ -1674,8 +1845,8 @@ class _OrdersOverview extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(timeFmt.format(o.createdAt.toLocal()),
-                    style: const TextStyle(
-                        color: kTextSecondary, fontSize: 11)),
+                    style:
+                        const TextStyle(color: kTextSecondary, fontSize: 11)),
                 const SizedBox(width: 10),
                 Text('Rp ${fmt.format(o.totalAmount.toInt())}',
                     style: const TextStyle(
@@ -1693,15 +1864,14 @@ class _OrdersOverview extends StatelessWidget {
                     onPressed: () => _cancel(context, o),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: kErrorColor,
-                      side:
-                          BorderSide(color: kErrorColor.withAlpha(120)),
+                      side: BorderSide(color: kErrorColor.withAlpha(120)),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 3),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: const Text('Batalkan',
-                        style: TextStyle(fontSize: 10)),
+                    child:
+                        const Text('Batalkan', style: TextStyle(fontSize: 10)),
                   ),
                   if (nextLabel.isNotEmpty) ...[
                     const SizedBox(width: 6),
@@ -1715,8 +1885,8 @@ class _OrdersOverview extends StatelessWidget {
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      child: Text(nextLabel,
-                          style: const TextStyle(fontSize: 10)),
+                      child:
+                          Text(nextLabel, style: const TextStyle(fontSize: 10)),
                     ),
                   ],
                 ],
@@ -1746,49 +1916,73 @@ class _QuickActions extends StatelessWidget {
 
     final allBtns = <_QuickBtn>[
       _QuickBtn(
-        permKey: 'rental', icon: Icons.add_rounded, label: 'Tambah\nRental',
+        permKey: 'rental',
+        icon: Icons.add_rounded,
+        label: 'Tambah\nRental',
         requiresWrite: true,
-        gradient: const LinearGradient(colors: [Color(0xFF1E88FF), Color(0xFF0D47A1)]),
+        gradient: const LinearGradient(
+            colors: [Color(0xFF1E88FF), Color(0xFF0D47A1)]),
         onTap: () => _navigate(context, 'rental'),
       ),
       _QuickBtn(
-        permKey: 'food_order', icon: Icons.restaurant_menu_rounded, label: 'Pesanan',
-        gradient: const LinearGradient(colors: [Color(0xFFF97316), Color(0xFFC2410C)]),
+        permKey: 'food_order',
+        icon: Icons.restaurant_menu_rounded,
+        label: 'Pesanan',
+        gradient: const LinearGradient(
+            colors: [Color(0xFFF97316), Color(0xFFC2410C)]),
         onTap: () => _navigate(context, 'food_order'),
       ),
       _QuickBtn(
-        permKey: 'food_order', icon: Icons.add_shopping_cart_rounded, label: 'Buat\nPesanan',
+        permKey: 'food_order',
+        icon: Icons.add_shopping_cart_rounded,
+        label: 'Buat\nPesanan',
         requiresWrite: true,
-        gradient: const LinearGradient(colors: [Color(0xFFEF4444), Color(0xFF991B1B)]),
+        gradient: const LinearGradient(
+            colors: [Color(0xFFEF4444), Color(0xFF991B1B)]),
         onTap: () => _openCreateOrderDialog(context),
       ),
       _QuickBtn(
-        permKey: 'rental_harian', icon: Icons.receipt_long_rounded, label: 'Transaksi\nBaru',
+        permKey: 'rental_harian',
+        icon: Icons.receipt_long_rounded,
+        label: 'Transaksi\nBaru',
         requiresWrite: true,
-        gradient: const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF047857)]),
+        gradient: const LinearGradient(
+            colors: [Color(0xFF10B981), Color(0xFF047857)]),
         onTap: () => _navigate(context, 'rental_harian'),
       ),
       _QuickBtn(
-        permKey: 'booking', icon: Icons.event_available_rounded, label: 'Booking',
+        permKey: 'booking',
+        icon: Icons.event_available_rounded,
+        label: 'Booking',
         requiresWrite: true,
-        gradient: const LinearGradient(colors: [Color(0xFF06B6D4), Color(0xFF0E7490)]),
+        gradient: const LinearGradient(
+            colors: [Color(0xFF06B6D4), Color(0xFF0E7490)]),
         onTap: () => _navigate(context, 'booking'),
       ),
       _QuickBtn(
-        permKey: 'member', icon: Icons.person_add_rounded, label: 'Tambah\nMember',
+        permKey: 'member',
+        icon: Icons.person_add_rounded,
+        label: 'Tambah\nMember',
         requiresWrite: true,
-        gradient: const LinearGradient(colors: [Color(0xFF7C3AED), Color(0xFF4C1D95)]),
+        gradient: const LinearGradient(
+            colors: [Color(0xFF7C3AED), Color(0xFF4C1D95)]),
         onTap: () => _navigate(context, 'member'),
       ),
       _QuickBtn(
-        permKey: 'voucher', icon: Icons.confirmation_number_rounded, label: 'Buat\nVoucher',
+        permKey: 'voucher',
+        icon: Icons.confirmation_number_rounded,
+        label: 'Buat\nVoucher',
         requiresWrite: true,
-        gradient: const LinearGradient(colors: [Color(0xFFEC4899), Color(0xFF9D174D)]),
+        gradient: const LinearGradient(
+            colors: [Color(0xFFEC4899), Color(0xFF9D174D)]),
         onTap: () => _navigate(context, 'voucher'),
       ),
       _QuickBtn(
-        permKey: 'report', icon: Icons.assessment_rounded, label: 'Laporan\nHarian',
-        gradient: const LinearGradient(colors: [Color(0xFFF59E0B), Color(0xFFB45309)]),
+        permKey: 'report',
+        icon: Icons.assessment_rounded,
+        label: 'Laporan\nHarian',
+        gradient: const LinearGradient(
+            colors: [Color(0xFFF59E0B), Color(0xFFB45309)]),
         onTap: () => _navigate(context, 'report'),
       ),
     ];
@@ -1805,12 +1999,17 @@ class _QuickActions extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('MENU CEPAT', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+          const Text('MENU CEPAT',
+              style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700)),
           const SizedBox(height: 16),
           if (btns.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
-              child: Text('Tidak ada menu cepat tersedia', style: TextStyle(color: kTextSecondary, fontSize: 12)),
+              child: Text('Tidak ada menu cepat tersedia',
+                  style: TextStyle(color: kTextSecondary, fontSize: 12)),
             )
           else
             LayoutBuilder(
@@ -1937,40 +2136,40 @@ class _QuickBtn extends StatelessWidget {
                   ],
                 )
               : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  gradient: gradient,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: gradient.colors.first.withAlpha(60),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        gradient: gradient,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: gradient.colors.first.withAlpha(60),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Icon(icon, color: Colors.white, size: 22),
+                    ),
+                    const SizedBox(width: 14),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-                child: Icon(icon, color: Colors.white, size: 22),
-              ),
-              const SizedBox(width: 14),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    height: 1.25,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -2001,7 +2200,8 @@ class _LogoutButton extends StatelessWidget {
                     child: const Text('Batal')),
                 ElevatedButton(
                     onPressed: () => Navigator.pop(context, true),
-                    style: ElevatedButton.styleFrom(backgroundColor: kErrorColor),
+                    style:
+                        ElevatedButton.styleFrom(backgroundColor: kErrorColor),
                     child: const Text('Logout')),
               ],
             ),
@@ -2065,7 +2265,12 @@ class _DashboardHeader extends StatelessWidget {
         color: const Color(0xFF13131F),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: Colors.white.withAlpha(12), width: 0.6),
-        boxShadow: [BoxShadow(color: kPrimaryBlue.withAlpha(25), blurRadius: 30, offset: const Offset(0, 8))],
+        boxShadow: [
+          BoxShadow(
+              color: kPrimaryBlue.withAlpha(25),
+              blurRadius: 30,
+              offset: const Offset(0, 8))
+        ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
@@ -2088,18 +2293,43 @@ class _DashboardHeader extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(greeting, style: TextStyle(color: kPrimaryBlue.withAlpha(230), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 2)),
+                        Text(greeting,
+                            style: TextStyle(
+                                color: kPrimaryBlue.withAlpha(230),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 2)),
                         const SizedBox(height: 2),
-                        const Text('Welcome Back,', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, height: 1.2)),
-                        Text(user, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800, height: 1.1)),
+                        const Text('Welcome Back,',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                height: 1.2)),
+                        Text(user,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                height: 1.1)),
                         const SizedBox(height: 4),
-                        const Text('Ready to Play Today?', style: TextStyle(color: Color(0xFF8892B0), fontSize: 11)),
+                        const Text('Ready to Play Today?',
+                            style: TextStyle(
+                                color: Color(0xFF8892B0), fontSize: 11)),
                         const SizedBox(height: 6),
-                        Container(width: 80, height: 3,
+                        Container(
+                          width: 80,
+                          height: 3,
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(colors: [kPrimaryBlue, kAccentPurple]),
+                            gradient: const LinearGradient(
+                                colors: [kPrimaryBlue, kAccentPurple]),
                             borderRadius: BorderRadius.circular(2),
-                            boxShadow: [BoxShadow(color: kPrimaryBlue.withAlpha(120), blurRadius: 8, spreadRadius: 2)],
+                            boxShadow: [
+                              BoxShadow(
+                                  color: kPrimaryBlue.withAlpha(120),
+                                  blurRadius: 8,
+                                  spreadRadius: 2)
+                            ],
                           ),
                         ),
                       ],
@@ -2114,46 +2344,74 @@ class _DashboardHeader extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(color: Colors.black.withAlpha(80), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white.withAlpha(15))),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                            Text(DateFormat('HH:mm:ss').format(now), style: TextStyle(color: kPrimaryBlue.withAlpha(240), fontSize: 13, fontWeight: FontWeight.w800, fontFamily: 'monospace')),
-                            Text(DateFormat('EEE, d MMM yyyy', 'id').format(now), style: const TextStyle(color: Color(0xFF8892B0), fontSize: 9)),
-                          ]),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                              color: Colors.black.withAlpha(80),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                  color: Colors.white.withAlpha(15))),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(DateFormat('HH:mm:ss').format(now),
+                                    style: TextStyle(
+                                        color: kPrimaryBlue.withAlpha(240),
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                        fontFamily: 'monospace')),
+                                Text(
+                                    DateFormat('EEE, d MMM yyyy', 'id')
+                                        .format(now),
+                                    style: const TextStyle(
+                                        color: Color(0xFF8892B0), fontSize: 9)),
+                              ]),
                         ),
                         const SizedBox(height: 8),
-                        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                          Flexible(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(user,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600)),
-                                const Text('Super Admin',
-                                    style: TextStyle(
-                                        color: Color(0xFF8892B0),
-                                        fontSize: 9)),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Container(width: 30, height: 30,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: const LinearGradient(colors: [kPrimaryBlue, kAccentPurple]),
-                              border: Border.all(color: Colors.white.withAlpha(40), width: 2),
-                              boxShadow: [BoxShadow(color: kPrimaryBlue.withAlpha(60), blurRadius: 10)],
-                            ),
-                            child: const Icon(Icons.person, color: Colors.white, size: 20),
-                          ),
-                        ]),
+                        Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Flexible(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(user,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.right,
+                                        style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600)),
+                                    const Text('Super Admin',
+                                        style: TextStyle(
+                                            color: Color(0xFF8892B0),
+                                            fontSize: 9)),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Container(
+                                width: 30,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: const LinearGradient(
+                                      colors: [kPrimaryBlue, kAccentPurple]),
+                                  border: Border.all(
+                                      color: Colors.white.withAlpha(40),
+                                      width: 2),
+                                  boxShadow: [
+                                    BoxShadow(
+                                        color: kPrimaryBlue.withAlpha(60),
+                                        blurRadius: 10)
+                                  ],
+                                ),
+                                child: const Icon(Icons.person,
+                                    color: Colors.white, size: 20),
+                              ),
+                            ]),
                       ],
                     ),
                   ),
@@ -2222,12 +2480,21 @@ class _HeaderGlowPainter extends CustomPainter {
 
   static final _rng = math.Random(7);
   static final _dots = List.generate(20, (i) {
-    final colors = [kPrimaryBlue, kAccentPurple, kNeonPink, kSuccessColor, const Color(0xFF00E5FF), const Color(0xFF448AFF)];
+    final colors = [
+      kPrimaryBlue,
+      kAccentPurple,
+      kNeonPink,
+      kSuccessColor,
+      const Color(0xFF00E5FF),
+      const Color(0xFF448AFF)
+    ];
     final isSpark = _rng.nextDouble() < 0.22;
     return (
       x: _rng.nextDouble(),
       y: _rng.nextDouble(),
-      r: isSpark ? 2.0 + _rng.nextDouble() * 2.0 : 0.5 + _rng.nextDouble() * 1.2,
+      r: isSpark
+          ? 2.0 + _rng.nextDouble() * 2.0
+          : 0.5 + _rng.nextDouble() * 1.2,
       baseAlpha: isSpark ? 0.25 : 0.10,
       color: colors[_rng.nextInt(colors.length)],
       spark: isSpark,
@@ -2262,7 +2529,8 @@ class _HeaderGlowPainter extends CustomPainter {
         final glow = Paint()
           ..color = d.color.withAlpha((a * 180).round())
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, 4);
-        canvas.drawCircle(Offset(d.x * size.width, d.y * size.height), d.r + 2, glow);
+        canvas.drawCircle(
+            Offset(d.x * size.width, d.y * size.height), d.r + 2, glow);
       }
       final core = Paint()..color = d.color.withAlpha((a * 255).round());
       canvas.drawCircle(Offset(d.x * size.width, d.y * size.height), d.r, core);
@@ -2270,7 +2538,8 @@ class _HeaderGlowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _HeaderGlowPainter oldDelegate) => t != oldDelegate.t;
+  bool shouldRepaint(covariant _HeaderGlowPainter oldDelegate) =>
+      t != oldDelegate.t;
 }
 
 // ── Old StatsSection (kept for backward compat) ────────────────────────
@@ -2289,8 +2558,8 @@ class _StatsSection extends StatelessWidget {
     // stat lainnya pakai summary jika tersedia, fallback ke provider
     final activeCount = session.activeCount;
     final totalConsoles = summary?.totalConsoles ?? console.overview.length;
-    final availableConsoles =
-        summary?.availableConsoles ?? console.overview.where((c) => c.isAvailable).length;
+    final availableConsoles = summary?.availableConsoles ??
+        console.overview.where((c) => c.isAvailable).length;
     final revenue = summary?.totalRevenue ?? 0;
     final voucherCount = summary?.voucherUsageCount ?? 0;
     final transactions = summary?.totalTransactions ?? 0;
@@ -2310,7 +2579,11 @@ class _StatsSection extends StatelessWidget {
                     ? 3
                     : 2;
         // Responsive aspect: mobile → card lebih lebar/pendek, desktop → lebih tinggi
-        final childAspect = w >= 1000 ? 1.5 : w >= 600 ? 1.6 : 1.8;
+        final childAspect = w >= 1000
+            ? 1.5
+            : w >= 600
+                ? 1.6
+                : 1.8;
 
         return GridView.count(
           shrinkWrap: true,
@@ -2487,7 +2760,9 @@ class _SectionHeader extends StatelessWidget {
       children: [
         Text(title,
             style: const TextStyle(
-                color: kTextPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+                color: kTextPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w600)),
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -2497,7 +2772,9 @@ class _SectionHeader extends StatelessWidget {
           ),
           child: Text('$count',
               style: const TextStyle(
-                  color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600)),
         ),
       ],
     );
@@ -2531,10 +2808,13 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 10),
             Text(message,
                 style: const TextStyle(
-                    color: kTextPrimary, fontSize: 13, fontWeight: FontWeight.w500)),
+                    color: kTextPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500)),
             if (sub != null) ...[
               const SizedBox(height: 4),
-              Text(sub!, style: const TextStyle(color: kTextSecondary, fontSize: 11)),
+              Text(sub!,
+                  style: const TextStyle(color: kTextSecondary, fontSize: 11)),
             ],
           ],
         ),
@@ -2609,7 +2889,9 @@ class _DashSessionCard extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: typeGrad,
                 borderRadius: BorderRadius.circular(10),
-                boxShadow: [BoxShadow(color: typeColor.withAlpha(80), blurRadius: 8)],
+                boxShadow: [
+                  BoxShadow(color: typeColor.withAlpha(80), blurRadius: 8)
+                ],
               ),
               child: Center(
                 child: Icon(
@@ -2625,7 +2907,10 @@ class _DashSessionCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(session.consoleName.isEmpty ? session.consoleType : session.consoleName,
+                  Text(
+                      session.consoleName.isEmpty
+                          ? session.consoleType
+                          : session.consoleName,
                       style: TextStyle(
                           color: typeColor,
                           fontWeight: FontWeight.bold,
@@ -2661,7 +2946,8 @@ class _DashSessionCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const Text('bermain', style: TextStyle(color: kTextSecondary, fontSize: 10)),
+                const Text('bermain',
+                    style: TextStyle(color: kTextSecondary, fontSize: 10)),
                 const SizedBox(height: 5),
                 Container(
                   padding:
@@ -2729,7 +3015,8 @@ class _PendingPaymentsBanner extends StatelessWidget {
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: kAccentPurple.withAlpha(100), width: 0.8),
+              border:
+                  Border.all(color: kAccentPurple.withAlpha(100), width: 0.8),
               boxShadow: [
                 BoxShadow(
                   color: kAccentPurple.withAlpha(30),
@@ -2801,7 +3088,8 @@ class _PendingPaymentsBanner extends StatelessWidget {
             const Icon(Icons.payments_rounded, color: kAccentPurple, size: 22),
             const SizedBox(width: 8),
             Text('$count Pembayaran Tertunda',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
         ),
         content: SizedBox(
@@ -2810,11 +3098,13 @@ class _PendingPaymentsBanner extends StatelessWidget {
             constraints: const BoxConstraints(maxHeight: 400),
             child: ListView(
               shrinkWrap: true,
-              children: payments.map((p) => _PendingPaymentTile(
-                    payment: p,
-                    fmt: fmt,
-                    onConfirm: () => _confirmPayment(ctx, p),
-                  )).toList(),
+              children: payments
+                  .map((p) => _PendingPaymentTile(
+                        payment: p,
+                        fmt: fmt,
+                        onConfirm: () => _confirmPayment(ctx, p),
+                      ))
+                  .toList(),
             ),
           ),
         ),
@@ -2828,15 +3118,16 @@ class _PendingPaymentsBanner extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmPayment(BuildContext dialogCtx, PaymentModel payment) async {
+  Future<void> _confirmPayment(
+      BuildContext dialogCtx, PaymentModel payment) async {
     final prov = dialogCtx.read<PaymentProvider>();
     final fmt = NumberFormat('#,###', 'id');
     final total = payment.amount;
 
     // Langkah 1: tanya metode pembayaran dulu (Tunai/QRIS) + uang diterima
     // bila Tunai. Tanpa ini, pembayaran langsung tercatat tanpa user memilih.
-    final cashCtrl = TextEditingController(
-        text: total > 0 ? total.round().toString() : '');
+    final cashCtrl =
+        TextEditingController(text: total > 0 ? total.round().toString() : '');
     String method = PaymentMethodSelector.cash;
 
     final proceed = await showDialog<bool>(
@@ -2868,8 +3159,8 @@ class _PendingPaymentsBanner extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text('Total Tagihan',
-                            style: TextStyle(
-                                color: kTextSecondary, fontSize: 13)),
+                            style:
+                                TextStyle(color: kTextSecondary, fontSize: 13)),
                         Text('Rp ${fmt.format(total.toInt())}',
                             style: const TextStyle(
                                 color: kTextPrimary,
@@ -2882,8 +3173,7 @@ class _PendingPaymentsBanner extends StatelessWidget {
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Text('Metode Pembayaran:',
-                        style: TextStyle(
-                            color: kTextSecondary, fontSize: 12)),
+                        style: TextStyle(color: kTextSecondary, fontSize: 12)),
                   ),
                   const SizedBox(height: 6),
                   PaymentMethodSelector(
@@ -2929,8 +3219,8 @@ class _PendingPaymentsBanner extends StatelessWidget {
                         Expanded(
                           child: Text(
                             'Pembayaran via QRIS — tidak perlu uang tunai.',
-                            style: TextStyle(
-                                color: kAccentPurple, fontSize: 12),
+                            style:
+                                TextStyle(color: kAccentPurple, fontSize: 12),
                           ),
                         ),
                       ]),
@@ -2952,8 +3242,7 @@ class _PendingPaymentsBanner extends StatelessWidget {
                   }
                   Navigator.pop(ctx, true);
                 },
-                style:
-                    ElevatedButton.styleFrom(backgroundColor: kPrimaryBlue),
+                style: ElevatedButton.styleFrom(backgroundColor: kPrimaryBlue),
                 child: const Text('Konfirmasi'),
               ),
             ],
@@ -3038,8 +3327,8 @@ class _PendingPaymentTile extends StatelessWidget {
                 ),
                 if (sessionNote.isNotEmpty)
                   Text(sessionNote,
-                      style: const TextStyle(
-                          color: kTextSecondary, fontSize: 11)),
+                      style:
+                          const TextStyle(color: kTextSecondary, fontSize: 11)),
               ],
             ),
           ),
@@ -3287,8 +3576,7 @@ class _LicenseBanner extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Icon(Icons.chevron_right_rounded,
-                    color: color.withAlpha(170)),
+                Icon(Icons.chevron_right_rounded, color: color.withAlpha(170)),
               ],
             ),
           ),
@@ -3343,8 +3631,8 @@ class _InterruptedSessionsBannerState
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: kSurface,
-        title: const Text('Pulihkan Sesi',
-            style: TextStyle(color: kTextPrimary)),
+        title:
+            const Text('Pulihkan Sesi', style: TextStyle(color: kTextPrimary)),
         content: Text(
           'Pulihkan sesi ${item.consoleName} selama '
           '${item.remainingMinutes} menit?\n\n'
@@ -3422,8 +3710,8 @@ class _InterruptedSessionsBannerState
                       '${item.customerName} • sisa ${item.remainingMinutes} menit'
                       '${item.isPackage ? (packageWindow ? ' • Paket' : ' • Paket • hanya Sabtu/Minggu 21:00') : ''}'
                       '${expiry != null ? ' • s/d ${DateFormat('dd/MM HH:mm').format(expiry.toLocal())}' : ''}',
-                      style: const TextStyle(
-                          color: kTextSecondary, fontSize: 10),
+                      style:
+                          const TextStyle(color: kTextSecondary, fontSize: 10),
                     ),
                     trailing: isLoading
                         ? const SizedBox(
@@ -3535,8 +3823,8 @@ class _InterruptedSessionsBannerState
                 style: ElevatedButton.styleFrom(
                   backgroundColor: kWarningColor,
                   foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   minimumSize: Size.zero,
                 ),
               ),

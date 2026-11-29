@@ -63,7 +63,16 @@ class _LicenseScreenState extends State<LicenseScreen> {
       await provider.loadStatus();
       await provider.loadHistory();
       if (!mounted) return;
-      if (widget.autoStartOnline && (provider.status?.isBlocked ?? false)) {
+      final blocked = provider.status?.isBlocked ?? false;
+      if (blocked) {
+        await showWarningDialog(
+          'Lisensi belum aktif. Semua menu terkunci sampai lisensi '
+          'diaktifkan. Gunakan Aktivasi Online atau impor file lisensi.',
+          title: 'Aktivasi Diperlukan',
+        );
+        if (!mounted) return;
+      }
+      if (widget.autoStartOnline && blocked) {
         await _startOnline();
       }
     });
@@ -230,8 +239,7 @@ class _LicenseScreenState extends State<LicenseScreen> {
           children: [
             Icon(Icons.warning_amber_rounded, color: kWarningColor),
             SizedBox(width: 8),
-            Text('Konfirmasi Lisensi',
-                style: TextStyle(color: kTextPrimary)),
+            Text('Konfirmasi Lisensi', style: TextStyle(color: kTextPrimary)),
           ],
         ),
         content: SizedBox(
@@ -251,8 +259,7 @@ class _LicenseScreenState extends State<LicenseScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('• ',
-                          style: TextStyle(color: kWarningColor)),
+                      const Text('• ', style: TextStyle(color: kWarningColor)),
                       Expanded(
                         child: Text(w,
                             style: const TextStyle(
@@ -279,8 +286,7 @@ class _LicenseScreenState extends State<LicenseScreen> {
     );
   }
 
-  Future<void> _showSuccess(
-      LicenseStatusModel s, List<String> warnings) async {
+  Future<void> _showSuccess(LicenseStatusModel s, List<String> warnings) async {
     final rows = <(String, String)>[
       ('Paket', s.plan.isEmpty ? '-' : s.plan),
       ('Klien', s.customer.isEmpty ? '-' : s.customer),
@@ -427,7 +433,7 @@ class _LicenseScreenState extends State<LicenseScreen> {
             backgroundColor: kSurface,
             onRefresh: _refresh,
             child: ListView(
-            key: const PageStorageKey('license-scroll'),
+              key: const PageStorageKey('license-scroll'),
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
               children: [
@@ -441,7 +447,9 @@ class _LicenseScreenState extends State<LicenseScreen> {
                 const SizedBox(height: 16),
                 _InstanceCard(
                   instanceId: s.instanceId,
+                  hardwareId: s.hardwareId,
                   onCopy: () => _copyInstance(s.instanceId),
+                  onCopyHardware: () => _copyInstance(s.hardwareId),
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
@@ -486,8 +494,7 @@ class _LicenseScreenState extends State<LicenseScreen> {
                             : 'Impor File Lisensi'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: kAccentPurple,
-                          padding:
-                              const EdgeInsets.symmetric(vertical: 14),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
                       ),
                     ),
@@ -495,15 +502,12 @@ class _LicenseScreenState extends State<LicenseScreen> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: p.isActivating ? null : _pasteDialog,
-                        icon: const Icon(Icons.content_paste_rounded,
-                            size: 16),
+                        icon: const Icon(Icons.content_paste_rounded, size: 16),
                         label: const Text('Tempel Kode'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: kTextPrimary,
-                          side: BorderSide(
-                              color: kTextSecondary.withAlpha(90)),
-                          padding:
-                              const EdgeInsets.symmetric(vertical: 14),
+                          side: BorderSide(color: kTextSecondary.withAlpha(90)),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
                       ),
                     ),
@@ -519,8 +523,7 @@ class _LicenseScreenState extends State<LicenseScreen> {
                 if (p.error != null) ...[
                   const SizedBox(height: 10),
                   Text(p.error!,
-                      style: const TextStyle(
-                          color: kErrorColor, fontSize: 12)),
+                      style: const TextStyle(color: kErrorColor, fontSize: 12)),
                 ],
                 const SizedBox(height: 26),
                 const Row(
@@ -545,8 +548,7 @@ class _LicenseScreenState extends State<LicenseScreen> {
                       border: Border.all(color: kBorderColor),
                     ),
                     child: const Text('Belum ada riwayat lisensi.',
-                        style: TextStyle(
-                            color: kTextSecondary, fontSize: 12)),
+                        style: TextStyle(color: kTextSecondary, fontSize: 12)),
                   )
                 else
                   ...p.history.map((h) => _HistoryTile(row: h)),
@@ -580,7 +582,8 @@ class _StatusHero extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: color.withAlpha(110)),
         boxShadow: [
-          BoxShadow(color: color.withAlpha(25), blurRadius: 24, spreadRadius: 1),
+          BoxShadow(
+              color: color.withAlpha(25), blurRadius: 24, spreadRadius: 1),
         ],
       ),
       child: Column(
@@ -609,8 +612,8 @@ class _StatusHero extends StatelessWidget {
                             fontWeight: FontWeight.w800)),
                     Text(
                       status.plan.isEmpty ? '-' : status.plan,
-                      style: const TextStyle(
-                          color: kTextSecondary, fontSize: 12),
+                      style:
+                          const TextStyle(color: kTextSecondary, fontSize: 12),
                     ),
                   ],
                 ),
@@ -628,9 +631,7 @@ class _StatusHero extends StatelessWidget {
                       ? '${status.trialDaysLeft} hari'
                       : '${status.daysLeft} hari',
                   style: TextStyle(
-                      color: color,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700),
+                      color: color, fontSize: 12, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -683,6 +684,7 @@ class _DetailsCard extends StatelessWidget {
       ('Klien', status.customer.isEmpty ? '-' : status.customer),
       if (status.licenseId.isNotEmpty) ('ID Lisensi', status.licenseId),
       ('Unit', status.unitsLabel),
+      if (status.hardwareId.isNotEmpty) ('ID Perangkat', status.hardwareId),
       if (status.expiresAt != null) ('Berlaku s/d', status.expiresLabel),
       if (status.state == 'trial')
         ('Sisa Uji Coba', '${status.trialDaysLeft} hari')
@@ -764,8 +766,15 @@ class _DetailsCard extends StatelessWidget {
 // ── ID server ───────────────────────────────────────────────────────────────
 class _InstanceCard extends StatelessWidget {
   final String instanceId;
+  final String hardwareId;
   final VoidCallback onCopy;
-  const _InstanceCard({required this.instanceId, required this.onCopy});
+  final VoidCallback onCopyHardware;
+  const _InstanceCard({
+    required this.instanceId,
+    required this.hardwareId,
+    required this.onCopy,
+    required this.onCopyHardware,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -792,7 +801,8 @@ class _InstanceCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Kirim ID ini ke vendor saat membeli atau memperpanjang lisensi.',
+            'Kirim ID Server dan ID Perangkat ke vendor saat membeli, '
+            'memperpanjang, atau mengaktifkan lisensi offline.',
             style: TextStyle(color: kTextSecondary, fontSize: 11),
           ),
           const SizedBox(height: 10),
@@ -800,8 +810,8 @@ class _InstanceCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
                     color: kDeepBlack,
                     borderRadius: BorderRadius.circular(8),
@@ -824,6 +834,44 @@ class _InstanceCard extends StatelessWidget {
                 icon: const Icon(Icons.copy_rounded,
                     size: 18, color: kTextSecondary),
                 tooltip: 'Salin ID server',
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'ID Perangkat',
+            style: TextStyle(
+                color: kTextPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: kDeepBlack,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: kBorderColor),
+                  ),
+                  child: SelectableText(
+                    hardwareId.isEmpty ? '-' : hardwareId,
+                    style: const TextStyle(
+                      color: kAccentPurple,
+                      fontSize: 10,
+                      fontFamily: 'monospace',
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                onPressed: hardwareId.isEmpty ? null : onCopyHardware,
+                icon: const Icon(Icons.copy_rounded,
+                    size: 18, color: kTextSecondary),
+                tooltip: 'Salin ID perangkat',
               ),
             ],
           ),
@@ -855,13 +903,12 @@ class _HistoryTile extends StatelessWidget {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: (row.isActive ? kSuccessColor : kTextSecondary)
-                  .withAlpha(25),
+              color:
+                  (row.isActive ? kSuccessColor : kTextSecondary).withAlpha(25),
               borderRadius: BorderRadius.circular(9),
             ),
             child: Icon(Icons.workspace_premium_rounded,
-                size: 18,
-                color: row.isActive ? kSuccessColor : kTextSecondary),
+                size: 18, color: row.isActive ? kSuccessColor : kTextSecondary),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -898,13 +945,11 @@ class _HistoryTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   row.customer.isEmpty ? '-' : row.customer,
-                  style:
-                      const TextStyle(color: kTextSecondary, fontSize: 11),
+                  style: const TextStyle(color: kTextSecondary, fontSize: 11),
                 ),
                 Text(
                   'Aktif: ${row.activatedLabel}  •  s/d ${row.expiresLabel}',
-                  style:
-                      const TextStyle(color: kTextSecondary, fontSize: 10),
+                  style: const TextStyle(color: kTextSecondary, fontSize: 10),
                 ),
               ],
             ),

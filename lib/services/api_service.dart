@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,24 +10,66 @@ import '../config/api_config.dart';
 
 class ApiService {
   static const String _tokenKey = 'auth_token';
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  );
+  static String? _cachedToken;
 
   /// Batas waktu setiap request. Tanpa ini UI bisa menggantung selamanya
   /// ketika server mati atau kabel LAN terputus.
   static const Duration _timeout = Duration(seconds: 15);
 
   Future<String?> getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_tokenKey);
+    if (_cachedToken != null) return _cachedToken;
+    try {
+      final stored = await _secureStorage.read(key: _tokenKey);
+      if (stored != null && stored.isNotEmpty) {
+        _cachedToken = stored;
+        return stored;
+      }
+    } catch (_) {
+      // Secure storage tidak tersedia: jangan simpan token di tempat tidak aman.
+    }
+
+    // Migrasi token lama dari SharedPreferences sekali saja, lalu hapus.
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final legacy = prefs.getString(_tokenKey);
+      if (legacy != null && legacy.isNotEmpty) {
+        try {
+          await _secureStorage.write(key: _tokenKey, value: legacy);
+        } catch (_) {}
+        await prefs.remove(_tokenKey);
+        _cachedToken = legacy;
+        return legacy;
+      }
+    } catch (_) {}
+    return null;
   }
 
   Future<void> saveToken(String token) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_tokenKey, token);
+    _cachedToken = token;
+    try {
+      await _secureStorage.write(key: _tokenKey, value: token);
+    } catch (_) {
+      // Token tetap dipakai di memori untuk sesi ini; tidak fallback ke
+      // SharedPreferences agar token tidak tersimpan dalam plaintext.
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_tokenKey);
+    } catch (_) {}
   }
 
   Future<void> clearToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_tokenKey);
+    _cachedToken = null;
+    try {
+      await _secureStorage.delete(key: _tokenKey);
+    } catch (_) {}
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_tokenKey);
+    } catch (_) {}
   }
 
   Future<Map<String, String>> _getHeaders() async {
@@ -53,9 +96,11 @@ class ApiService {
       return await send().timeout(_timeout);
     } on TimeoutException {
       throw ApiException(
-          'Server tidak merespons (${_timeout.inSeconds} detik). Periksa jaringan.', 0);
+          'Server tidak merespons (${_timeout.inSeconds} detik). Periksa jaringan.',
+          0);
     } on SocketException {
-      throw ApiException('Tidak dapat terhubung ke server. Periksa kabel/WiFi.', 0);
+      throw ApiException(
+          'Tidak dapat terhubung ke server. Periksa kabel/WiFi.', 0);
     } on http.ClientException catch (e) {
       throw ApiException('Koneksi ke server gagal: ${e.message}', 0);
     }
@@ -69,8 +114,8 @@ class ApiService {
     return _handleResponse(response);
   }
 
-  Future<Map<String, dynamic>> post(String path,
-      Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> post(
+      String path, Map<String, dynamic> body) async {
     final headers = await _getHeaders();
     final response = await _guard(() => http.post(
           _buildUri(path),
@@ -80,8 +125,8 @@ class ApiService {
     return _handleResponse(response);
   }
 
-  Future<Map<String, dynamic>> put(String path,
-      Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> put(
+      String path, Map<String, dynamic> body) async {
     final headers = await _getHeaders();
     final response = await _guard(() => http.put(
           _buildUri(path),
@@ -135,8 +180,8 @@ class ApiService {
       clearToken();
     }
 
-    final message = body?['message']?.toString() ??
-        _fallbackMessage(response.statusCode);
+    final message =
+        body?['message']?.toString() ?? _fallbackMessage(response.statusCode);
     throw ApiException(message, response.statusCode);
   }
 

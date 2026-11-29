@@ -47,7 +47,7 @@ class PairingService {
   PairingService._();
 
   static const String _deviceIdKey = 'tv_device_id';
-  static const String _appVersion = '1.0.4';
+  static const String _appVersion = '1.1.1';
 
   /// Jeda minimum antar-announce agar server tidak dibanjiri.
   static const Duration _throttle = Duration(seconds: 10);

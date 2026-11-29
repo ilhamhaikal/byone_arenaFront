@@ -12,9 +12,11 @@ class LicenseStatusModel {
   final int daysLeft;
   final int graceDays;
   final String instanceId;
+  final String hardwareId;
   final int trialDaysLeft;
   final bool canStartBusiness;
   final bool canBindUnit;
+  final bool canAddUnit;
   final bool expiringSoon;
   final String message;
   final List<String> warnings;
@@ -30,31 +32,40 @@ class LicenseStatusModel {
     this.daysLeft = 0,
     this.graceDays = 0,
     this.instanceId = '',
+    this.hardwareId = '',
     this.trialDaysLeft = 0,
     this.canStartBusiness = false,
     this.canBindUnit = false,
+    this.canAddUnit = false,
     this.expiringSoon = false,
     this.message = '',
     this.warnings = const [],
   });
 
   factory LicenseStatusModel.fromJson(Map<String, dynamic> j) {
+    final maxUnits = (j['maxUnits'] as num?)?.toInt() ?? 0;
+    final unitsUsed = (j['unitsUsed'] as num?)?.toInt() ?? 0;
+    final canAddRaw = j['canAddUnit'];
     return LicenseStatusModel(
       state: (j['state'] as String?) ?? 'none',
       plan: (j['plan'] as String?) ?? '',
       customer: (j['customer'] as String?) ?? '',
       licenseId: (j['licenseId'] as String?) ?? '',
-      maxUnits: (j['maxUnits'] as num?)?.toInt() ?? 0,
-      unitsUsed: (j['unitsUsed'] as num?)?.toInt() ?? 0,
+      maxUnits: maxUnits,
+      unitsUsed: unitsUsed,
       expiresAt: j['expiresAt'] != null
           ? DateTime.tryParse(j['expiresAt'].toString())
           : null,
       daysLeft: (j['daysLeft'] as num?)?.toInt() ?? 0,
       graceDays: (j['graceDays'] as num?)?.toInt() ?? 0,
       instanceId: (j['instanceId'] as String?) ?? '',
+      hardwareId: (j['hardwareId'] as String?) ?? '',
       trialDaysLeft: (j['trialDaysLeft'] as num?)?.toInt() ?? 0,
       canStartBusiness: j['canStartBusiness'] == true,
       canBindUnit: j['canBindUnit'] == true,
+      canAddUnit: canAddRaw is bool
+          ? canAddRaw
+          : (maxUnits == 0 || unitsUsed < maxUnits),
       expiringSoon: j['expiringSoon'] == true,
       message: (j['message'] as String?) ?? '',
       warnings: (j['warnings'] as List?)?.map((e) => e.toString()).toList() ??

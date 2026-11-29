@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Menyimpan & memuat konfigurasi server backend dari SharedPreferences.
@@ -8,8 +9,10 @@ class ServerConfig {
   ServerConfig._();
 
   static const _keyBaseUrl = 'server_base_url';
-  // Development lokal memakai port 8081 (production/client: 8080)
-  static const _defaultUrl = 'http://localhost:8081/api/v1';
+  // Debug memakai port 8081; build release/client memakai 8080.
+  static String get _defaultUrl => kReleaseMode
+      ? 'http://localhost:8080/api/v1'
+      : 'http://localhost:8081/api/v1';
 
   // ---------------------------------------------------------------------------
   // Load / Save

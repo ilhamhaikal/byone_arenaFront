@@ -6,6 +6,7 @@ import '../../config/permissions.dart';
 import '../../models/console_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/console_provider.dart';
+import '../../providers/license_provider.dart';
 import 'console_form_dialog.dart';
 import 'connect_tv_dialog.dart';
 
@@ -43,6 +44,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
     final canCreate =
         canManage && canEditPermission(user, 'console.price');
     final canDelete = canDeleteMenu(user, 'console');
+    final license = context.watch<LicenseProvider>().status;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -164,7 +166,20 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
       ),
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(
-              onPressed: () => _openForm(),
+              onPressed: () {
+                final status = license;
+                if (status != null && !status.canAddUnit) {
+                  showErrorDialog(
+                    status.message.isNotEmpty
+                        ? status.message
+                        : 'Batas unit lisensi tercapai '
+                            '(${status.unitsUsed}/${status.maxUnits} konsol). '
+                            'Upgrade lisensi untuk menambah konsol.',
+                  );
+                  return;
+                }
+                _openForm();
+              },
               backgroundColor: kPrimaryBlue,
               icon: const Icon(Icons.add),
               label: const Text('Tambah Konsol'),
