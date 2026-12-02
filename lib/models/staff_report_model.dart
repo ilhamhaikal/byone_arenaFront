@@ -7,7 +7,8 @@ class StaffReportPeriod {
     required this.totalDays,
   });
 
-  factory StaffReportPeriod.fromJson(Map<String, dynamic> j) => StaffReportPeriod(
+  factory StaffReportPeriod.fromJson(Map<String, dynamic> j) =>
+      StaffReportPeriod(
         startDate: j['startDate'] as String? ?? '',
         endDate: j['endDate'] as String? ?? '',
         totalDays: (j['totalDays'] as num?)?.toInt() ?? 0,
@@ -16,7 +17,12 @@ class StaffReportPeriod {
 
 class StaffRevenue {
   final double rental, food, dailyRental, membership, game, total;
-  final int rentalTrx, foodTrx, dailyRentalTrx, membershipTrx, gameTrx, totalTrx;
+  final int rentalTrx,
+      foodTrx,
+      dailyRentalTrx,
+      membershipTrx,
+      gameTrx,
+      totalTrx;
 
   const StaffRevenue({
     this.rental = 0,
@@ -54,24 +60,77 @@ class StaffLoginSession {
   final DateTime? logoutAt;
   final int durationMinutes;
   final bool stillLoggedIn;
+  final String shiftName;
+  final String shiftStart;
+  final String shiftEnd;
+  final bool is24Hour;
+  final int lateMinutes;
+  final int earlyLeaveMinutes;
+  final String attendanceStatus;
+  final DateTime? scheduledStart;
+  final DateTime? scheduledEnd;
 
   const StaffLoginSession({
     required this.loginAt,
     this.logoutAt,
     required this.durationMinutes,
     required this.stillLoggedIn,
+    this.shiftName = '',
+    this.shiftStart = '',
+    this.shiftEnd = '',
+    this.is24Hour = false,
+    this.lateMinutes = 0,
+    this.earlyLeaveMinutes = 0,
+    this.attendanceStatus = '',
+    this.scheduledStart,
+    this.scheduledEnd,
   });
 
   factory StaffLoginSession.fromJson(Map<String, dynamic> j) =>
       StaffLoginSession(
-        loginAt: DateTime.tryParse(j['loginAt']?.toString() ?? '') ??
-            DateTime.now(),
+        loginAt:
+            DateTime.tryParse(j['loginAt']?.toString() ?? '') ?? DateTime.now(),
         logoutAt: j['logoutAt'] != null
             ? DateTime.tryParse(j['logoutAt'].toString())
             : null,
         durationMinutes: (j['durationMinutes'] as num?)?.toInt() ?? 0,
         stillLoggedIn: j['stillLoggedIn'] as bool? ?? false,
+        shiftName: j['shiftName']?.toString() ?? '',
+        shiftStart: j['shiftStart']?.toString() ?? '',
+        shiftEnd: j['shiftEnd']?.toString() ?? '',
+        is24Hour: j['is24Hour'] == true,
+        lateMinutes: (j['lateMinutes'] as num?)?.toInt() ?? 0,
+        earlyLeaveMinutes: (j['earlyLeaveMinutes'] as num?)?.toInt() ?? 0,
+        attendanceStatus: j['attendanceStatus']?.toString() ?? '',
+        scheduledStart:
+            DateTime.tryParse(j['scheduledStart']?.toString() ?? ''),
+        scheduledEnd: DateTime.tryParse(j['scheduledEnd']?.toString() ?? ''),
       );
+
+  String get attendanceLabel {
+    switch (attendanceStatus) {
+      case 'tepat_waktu':
+        return 'Tepat waktu';
+      case 'terlambat':
+        return lateMinutes > 0 ? 'Terlambat $lateMinutes mnt' : 'Terlambat';
+      case 'pulang_cepat':
+        return earlyLeaveMinutes > 0
+            ? 'Pulang cepat $earlyLeaveMinutes mnt'
+            : 'Pulang cepat';
+      case 'terlambat_pulang_cepat':
+        return 'Telat $lateMinutes mnt, pulang cepat $earlyLeaveMinutes mnt';
+      case 'masih_login':
+        return 'Masih login';
+      case 'tanpa_shift':
+        return 'Tanpa shift';
+      case 'di_luar_jadwal':
+        return 'Di luar jadwal';
+      case 'bebas_shift':
+        return 'Shift 24 jam';
+      default:
+        return '';
+    }
+  }
 }
 
 class StaffReportDay {
@@ -139,12 +198,12 @@ class StaffReportModel {
     this.unknown,
   });
 
-  factory StaffReportModel.fromJson(Map<String, dynamic> j) =>
-      StaffReportModel(
+  factory StaffReportModel.fromJson(Map<String, dynamic> j) => StaffReportModel(
         period: StaffReportPeriod.fromJson(
             (j['period'] as Map<String, dynamic>?) ?? const {}),
         staff: (j['staff'] as List<dynamic>?)
-                ?.map((e) => StaffReportUser.fromJson(e as Map<String, dynamic>))
+                ?.map(
+                    (e) => StaffReportUser.fromJson(e as Map<String, dynamic>))
                 .toList() ??
             const [],
         unknown: j['unknown'] != null

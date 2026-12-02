@@ -100,8 +100,8 @@ class _StaffReportViewState extends State<StaffReportView> {
           if (p.isStaffLoading && p.staffReport == null)
             const Padding(
               padding: EdgeInsets.all(32),
-              child: Center(
-                  child: CircularProgressIndicator(color: kPrimaryBlue)),
+              child:
+                  Center(child: CircularProgressIndicator(color: kPrimaryBlue)),
             )
           else if (p.staffError != null)
             _error(p.staffError!)
@@ -145,7 +145,7 @@ class _StaffReportViewState extends State<StaffReportView> {
           SizedBox(
             width: 220,
             child: DropdownButtonFormField<String?>(
-              value: _userId,
+              initialValue: _userId,
               isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Petugas',
@@ -217,8 +217,7 @@ class _StaffReportViewState extends State<StaffReportView> {
                       fontWeight: FontWeight.bold,
                       fontSize: 18)),
               Text('$trx transaksi',
-                  style:
-                      const TextStyle(color: kTextSecondary, fontSize: 10)),
+                  style: const TextStyle(color: kTextSecondary, fontSize: 10)),
             ],
           ),
         ],
@@ -261,8 +260,7 @@ class _StaffReportViewState extends State<StaffReportView> {
                     fontWeight: FontWeight.bold,
                     fontSize: 13)),
             Text('${user.totals.totalTrx} trx',
-                style:
-                    const TextStyle(color: kTextSecondary, fontSize: 10)),
+                style: const TextStyle(color: kTextSecondary, fontSize: 10)),
           ],
         ),
         children: [
@@ -298,8 +296,7 @@ class _StaffReportViewState extends State<StaffReportView> {
         children: [
           Row(
             children: [
-              const Icon(Icons.event_rounded,
-                  size: 14, color: kTextSecondary),
+              const Icon(Icons.event_rounded, size: 14, color: kTextSecondary),
               const SizedBox(width: 6),
               Text(day.date,
                   style: const TextStyle(
@@ -317,22 +314,43 @@ class _StaffReportViewState extends State<StaffReportView> {
           if (day.sessions.isNotEmpty) ...[
             const SizedBox(height: 6),
             ...day.sessions.map((s) => Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: Row(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.login_rounded,
-                          size: 11, color: kPrimaryBlue),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${timeFmt.format(s.loginAt.toLocal())} – '
-                        '${s.logoutAt == null ? 'Belum logout' : timeFmt.format(s.logoutAt!.toLocal())}',
-                        style: const TextStyle(
-                            color: kTextSecondary, fontSize: 10),
+                      Row(
+                        children: [
+                          const Icon(Icons.login_rounded,
+                              size: 11, color: kPrimaryBlue),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${timeFmt.format(s.loginAt.toLocal())} – '
+                            '${s.logoutAt == null ? 'Belum logout' : timeFmt.format(s.logoutAt!.toLocal())}',
+                            style: const TextStyle(
+                                color: kTextSecondary, fontSize: 10),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                              '(${(s.durationMinutes / 60).toStringAsFixed(1)} jam)',
+                              style: const TextStyle(
+                                  color: kTextSecondary, fontSize: 9)),
+                          if (s.attendanceStatus.isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            _attendanceChip(s),
+                          ],
+                        ],
                       ),
-                      const SizedBox(width: 6),
-                      Text('(${(s.durationMinutes / 60).toStringAsFixed(1)} jam)',
-                          style: const TextStyle(
-                              color: kTextSecondary, fontSize: 9)),
+                      if (s.shiftName.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 15, top: 1),
+                          child: Text(
+                            s.is24Hour
+                                ? '${s.shiftName} • 24 jam'
+                                : '${s.shiftName} • ${s.shiftStart}–${s.shiftEnd}',
+                            style: const TextStyle(
+                                color: kTextSecondary, fontSize: 9),
+                          ),
+                        ),
                     ],
                   ),
                 )),
@@ -350,6 +368,40 @@ class _StaffReportViewState extends State<StaffReportView> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _attendanceChip(StaffLoginSession s) {
+    Color color;
+    switch (s.attendanceStatus) {
+      case 'tepat_waktu':
+        color = kSuccessColor;
+        break;
+      case 'terlambat':
+      case 'terlambat_pulang_cepat':
+        color = kErrorColor;
+        break;
+      case 'pulang_cepat':
+        color = kWarningColor;
+        break;
+      case 'masih_login':
+        color = kPrimaryBlue;
+        break;
+      default:
+        color = kTextSecondary;
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withAlpha(18),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: color.withAlpha(70)),
+      ),
+      child: Text(
+        s.attendanceLabel,
+        style:
+            TextStyle(color: color, fontSize: 8, fontWeight: FontWeight.w600),
       ),
     );
   }

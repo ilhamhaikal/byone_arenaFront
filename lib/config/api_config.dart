@@ -51,6 +51,7 @@ class ApiConfig {
   // Reports
   static const String reportSummary = '/reports/summary';
   static const String reportStaff = '/reports/staff';
+  static const String reportDeposits = '/reports/deposits';
 
   // Capital (pembukuan modal awal)
   static const String capital = '/capital';

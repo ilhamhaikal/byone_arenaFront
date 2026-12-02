@@ -20,6 +20,7 @@ import '../../widgets/premium_background.dart';
 import '../../widgets/dashboard_stat_card.dart';
 import '../../widgets/payment_method_breakdown.dart';
 import '../../widgets/payment_method_selector.dart';
+import '../../widgets/receivable_handover_dialog.dart';
 import '../../widgets/activity_timeline.dart';
 import '../../utils/activity_helper.dart';
 import '../../widgets/premium_revenue_chart.dart';
@@ -32,8 +33,8 @@ import '../../providers/ingredient_provider.dart';
 import '../../providers/menu_provider.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/license_provider.dart';
-import '../../models/license_model.dart';
 import '../../services/session_service.dart';
+import '../../services/api_service.dart';
 import '../license/license_screen.dart';
 import '../membership/membership_screen.dart';
 import '../rental/rental_screen.dart';
@@ -47,9 +48,11 @@ import '../rental_package/rental_package_screen.dart';
 import '../console/console_screen.dart';
 import '../notification/notification_screen.dart';
 import '../report/report_screen.dart';
+import '../report/deposit_report_screen.dart';
 import '../stock/stock_log_screen.dart';
 import '../booking/booking_screen.dart';
 import '../daily_rental/daily_rental_screen.dart';
+import '../deposit/deposit_screen.dart';
 import '../tv_log/tv_log_screen.dart';
 import '../user/user_screen.dart';
 import '../controller_health/controller_health_page.dart';
@@ -58,8 +61,7 @@ import '../../utils/app_dialog.dart';
 
 // ─── Dashboard shell ────────────────────────────────────────────────────────
 class DashboardScreen extends StatefulWidget {
-  final VoidCallback? onSwitchToRoleSelect;
-  const DashboardScreen({super.key, this.onSwitchToRoleSelect});
+  const DashboardScreen({super.key});
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
@@ -192,12 +194,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Icons.egg_outlined, Icons.egg_rounded, 'Bahan', 'menu', 'ingredient'),
     _NavItem(Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Pesanan',
         'food_order', 'food_order'),
+    _NavItem(Icons.savings_outlined, Icons.savings_rounded, 'Setoran',
+        'deposit', 'deposit'),
     _NavItem(Icons.campaign_outlined, Icons.campaign_rounded, 'Notifikasi',
         'notif', 'notif'),
     _NavItem(Icons.assessment_outlined, Icons.assessment_rounded, 'Laporan',
         'report', 'report'),
     _NavItem(Icons.inventory_2_outlined, Icons.inventory_2_rounded,
         'Laporan Stok', 'report', 'report_stock'),
+    _NavItem(Icons.savings_outlined, Icons.savings_rounded, 'Laporan Setoran',
+        'report', 'report_deposit'),
     _NavItem(Icons.event_available_outlined, Icons.event_available_rounded,
         'Booking', 'booking', 'booking'),
     _NavItem(Icons.home_outlined, Icons.home_rounded, 'Rental Harian',
@@ -219,10 +225,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ['rental', 'rental_package', 'booking', 'rental_harian']),
     _NavGroup('Penjualan', Icons.restaurant_menu_outlined,
         Icons.restaurant_menu_rounded, ['food_order', 'menu', 'ingredient']),
+    _NavGroup('Keuangan', Icons.account_balance_wallet_outlined,
+        Icons.account_balance_wallet_rounded, ['deposit']),
     _NavGroup('Log & Notifikasi', Icons.tv_outlined, Icons.tv_rounded,
         ['tv_log', 'notif']),
     _NavGroup('Laporan', Icons.assessment_outlined, Icons.assessment_rounded,
-        ['report', 'report_stock']),
+        ['report', 'report_stock', 'report_deposit']),
     _NavGroup('Management', Icons.admin_panel_settings_outlined,
         Icons.admin_panel_settings_rounded, [
       'console',
@@ -245,7 +253,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return const LicenseScreen(autoStartOnline: false);
     }
     final pages = [
-      _HomeTab(onSwitchToRoleSelect: widget.onSwitchToRoleSelect),
+      _HomeTab(
+        onOpenDeposit: () => setPageByKey('deposit'),
+      ),
       const RentalScreen(),
       const RentalPackageScreen(),
       const ConsoleScreen(),
@@ -257,9 +267,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       const MenuScreen(),
       const IngredientScreen(),
       const FoodOrderScreen(),
+      const DepositScreen(),
       const NotificationScreen(),
       const ReportScreen(),
       const StockLogScreen(),
+      const DepositReportScreen(),
       const BookingScreen(),
       const DailyRentalScreen(),
       const UserScreen(),
@@ -438,7 +450,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: _SidebarPromoCard(),
             ),
             const Divider(color: kBorderColor, height: 1),
-            _LogoutButton(onSwitchToRoleSelect: widget.onSwitchToRoleSelect),
+            _LogoutButton(
+              onOpenDeposit: () => setPageByKey('deposit'),
+            ),
             const SizedBox(height: 8),
           ],
         ),
@@ -846,8 +860,8 @@ class _SidebarPromoCard extends StatelessWidget {
 
 // ─── Home tab ───────────────────────────────────────────────────────────────
 class _HomeTab extends StatefulWidget {
-  final VoidCallback? onSwitchToRoleSelect;
-  const _HomeTab({this.onSwitchToRoleSelect});
+  final VoidCallback? onOpenDeposit;
+  const _HomeTab({this.onOpenDeposit});
 
   @override
   State<_HomeTab> createState() => _HomeTabState();
@@ -939,7 +953,8 @@ class _HomeTabState extends State<_HomeTab> {
                           },
                         ),
                         _LogoutButton(
-                            onSwitchToRoleSelect: widget.onSwitchToRoleSelect),
+                          onOpenDeposit: widget.onOpenDeposit,
+                        ),
                         const SizedBox(width: 4),
                       ],
                     ),
@@ -972,26 +987,6 @@ class _HomeTabState extends State<_HomeTab> {
                                 .loadSummary();
                             session.loadActive();
                             console.loadOverview();
-                          },
-                        ),
-                      ),
-                    // ── Banner lisensi (akan habis / habis) ──
-                    if (licenseStatus != null && licenseStatus.needsAttention)
-                      SliverToBoxAdapter(
-                        child: _LicenseBanner(
-                          status: licenseStatus,
-                          onTap: () {
-                            if (auth.user?.role == 'superadmin') {
-                              context
-                                  .findAncestorStateOfType<
-                                      _DashboardScreenState>()
-                                  ?.setPageByKey('license');
-                            } else {
-                              showWarningDialog(
-                                'Hanya owner (superadmin) yang dapat mengelola lisensi.\n'
-                                'Hubungi owner untuk perpanjangan atau penambahan unit.',
-                              );
-                            }
                           },
                         ),
                       ),
@@ -2178,8 +2173,8 @@ class _QuickBtn extends StatelessWidget {
 
 // ── Existing Logout Button ────────────────────────────────────────────────
 class _LogoutButton extends StatelessWidget {
-  final VoidCallback? onSwitchToRoleSelect;
-  const _LogoutButton({this.onSwitchToRoleSelect});
+  final VoidCallback? onOpenDeposit;
+  const _LogoutButton({this.onOpenDeposit});
 
   @override
   Widget build(BuildContext context) {
@@ -2210,23 +2205,58 @@ class _LogoutButton extends StatelessWidget {
             // Hentikan semua polling sebelum logout agar tidak spam 401
             context.read<PaymentProvider>().stopPendingPolling();
             context.read<ActivityProvider>().stopPolling();
-            await context.read<AuthProvider>().logout();
+            void resumePolling() {
+              if (!context.mounted) return;
+              context.read<PaymentProvider>().startPendingPolling(interval: 10);
+              context.read<ActivityProvider>().startPolling(interval: 30);
+            }
+
+            while (context.mounted) {
+              try {
+                await context.read<AuthProvider>().logout();
+                return;
+              } on ApiException catch (e) {
+                if (!context.mounted) return;
+                // Logout ditolak: layar tetap aktif, polling harus menyala lagi.
+                resumePolling();
+                if (e.code == 'DEPOSIT_REQUIRED') {
+                  final rental = (e.data['rental'] as num?)?.toDouble() ?? 0;
+                  final food = (e.data['food'] as num?)?.toDouble() ?? 0;
+                  await showWarningDialog(
+                    '${e.message}\n\nRental: ${NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0).format(rental)}'
+                    '\nMakanan/Minuman: ${NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0).format(food)}',
+                    title: 'Setoran Diperlukan',
+                  );
+                  if (context.mounted) onOpenDeposit?.call();
+                  return;
+                }
+                if (e.code == 'RECEIVABLE_HANDOVER_REQUIRED') {
+                  final suggested = (e.data['suggestedTo'] is Map)
+                      ? (e.data['suggestedTo'] as Map)['id']?.toString()
+                      : null;
+                  final done = await showReceivableHandoverDialog(
+                    context,
+                    suggestedTargetId: suggested,
+                  );
+                  if (!done || !context.mounted) return;
+                  // Ulangi logout setelah piutang diserahterimakan.
+                  context.read<PaymentProvider>().stopPendingPolling();
+                  context.read<ActivityProvider>().stopPolling();
+                  continue;
+                }
+                showErrorDialog(e.message);
+                return;
+              } catch (e) {
+                if (!context.mounted) return;
+                resumePolling();
+                showErrorDialog('Gagal logout: $e');
+                return;
+              }
+            }
           }
-        } else if (val == 'switch') {
-          onSwitchToRoleSelect?.call();
         }
       },
       itemBuilder: (_) => [
-        const PopupMenuItem(
-          value: 'switch',
-          child: Row(
-            children: [
-              Icon(Icons.swap_horiz_rounded, color: kTextSecondary, size: 18),
-              SizedBox(width: 8),
-              Text('Ganti Mode (Client)'),
-            ],
-          ),
-        ),
         const PopupMenuItem(
           value: 'logout',
           child: Row(
@@ -3079,6 +3109,7 @@ class _PendingPaymentsBanner extends StatelessWidget {
 
   void _showPendingList(BuildContext context) {
     final fmt = NumberFormat('#,###', 'id');
+    final auth = context.read<AuthProvider>();
 
     showDialog(
       context: context,
@@ -3109,6 +3140,19 @@ class _PendingPaymentsBanner extends StatelessWidget {
           ),
         ),
         actions: [
+          if (auth.user?.role == 'kasir' || auth.user?.role == 'admin')
+            TextButton.icon(
+              onPressed: () async {
+                final done = await showReceivableHandoverDialog(context);
+                if (!done || !context.mounted) return;
+                Navigator.pop(ctx);
+                context
+                    .read<PaymentProvider>()
+                    .startPendingPolling(interval: 10);
+              },
+              icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+              label: const Text('Serah Terima'),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Tutup'),
@@ -3455,132 +3499,6 @@ class _ExpiredStockBanner extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// ═════════════════════════════════════════════════════════════════
-// Banner Lisensi — peringatan masa berlaku / unit di dashboard
-// ═════════════════════════════════════════════════════════════════
-class _LicenseBanner extends StatelessWidget {
-  final LicenseStatusModel status;
-  final VoidCallback onTap;
-
-  const _LicenseBanner({required this.status, required this.onTap});
-
-  Color get _color {
-    switch (status.state) {
-      case 'active':
-        return kSuccessColor;
-      case 'trial':
-        return kPrimaryBlue;
-      case 'expiring':
-      case 'grace':
-        return kWarningColor;
-      default:
-        return kErrorColor;
-    }
-  }
-
-  IconData get _icon {
-    switch (status.state) {
-      case 'active':
-        return Icons.verified_rounded;
-      case 'trial':
-        return Icons.science_rounded;
-      case 'expiring':
-        return Icons.hourglass_bottom_rounded;
-      case 'grace':
-        return Icons.timer_rounded;
-      default:
-        return Icons.gpp_bad_rounded;
-    }
-  }
-
-  String get _title {
-    if (status.state == 'expiring') return 'Lisensi Akan Habis';
-    if (status.state == 'grace') return 'Masa Tenggang Lisensi';
-    if (status.state == 'expired') return 'Lisensi Berakhir';
-    if (status.state == 'invalid') return 'Lisensi Tidak Valid';
-    if (status.state == 'suspended') return 'Lisensi Ditangguhkan';
-    if (status.state == 'revoked') return 'Lisensi Dicabut';
-    if (status.state == 'inactive') return 'Aktivasi Perangkat Tidak Aktif';
-    if (status.state == 'none') return 'Belum Ada Lisensi';
-    if (status.state == 'trial') return 'Masa Uji Coba';
-    if (status.nearUnitLimit) return 'Unit Lisensi Hampir Penuh';
-    return 'Informasi Lisensi';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final color = _color;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [color.withAlpha(40), color.withAlpha(8)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: color.withAlpha(130), width: 0.8),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withAlpha(20),
-                  blurRadius: 16,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: color.withAlpha(30),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(_icon, color: color, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _title,
-                        style: TextStyle(
-                          color: color,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        status.message,
-                        style: const TextStyle(
-                          color: kTextSecondary,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Icon(Icons.chevron_right_rounded, color: color.withAlpha(170)),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

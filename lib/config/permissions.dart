@@ -24,6 +24,7 @@ const List<AppPermission> kMenuPermissions = [
   AppPermission('promo_bonus', 'Bonus Waktu'),
   AppPermission('menu', 'Menu'),
   AppPermission('food_order', 'Pesanan'),
+  AppPermission('deposit', 'Setoran'),
   AppPermission('notif', 'Notifikasi'),
   AppPermission('report', 'Laporan'),
   AppPermission('booking', 'Booking'),
@@ -51,6 +52,7 @@ const List<String> kWritableMenuKeys = [
   'menu',
   'food_order',
   'notif',
+  'deposit',
   'booking',
   'rental_harian',
   'user_management',
@@ -81,6 +83,7 @@ const List<String> _kasirDefaultKeys = [
   'member',
   'menu',
   'food_order',
+  'deposit',
   'booking',
   'rental_harian',
   'controller',
@@ -93,7 +96,7 @@ const List<String> _kasirWriteMenus = [
   'member',
   'food_order',
   'booking',
-  'rental_harian',
+  'deposit',
 ];
 
 /// Menu yang boleh dihapus kasir — hanya Konsol (CRUD penuh).

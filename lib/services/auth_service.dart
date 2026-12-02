@@ -44,6 +44,10 @@ class AuthService {
     try {
       // Tutup sesi login di server untuk laporan login–logout.
       await _api.post(ApiConfig.logout, {});
+    } on ApiException catch (e) {
+      // Kasir dengan tunai belum disetor harus diarahkan ke menu Setoran.
+      if (e.code == 'DEPOSIT_REQUIRED' || e.code == 'RECEIVABLE_HANDOVER_REQUIRED') rethrow;
+      // Error lain (server mati) tetap boleh logout lokal.
     } catch (_) {
       // Token tetap dibersihkan secara lokal walau server tidak terjangkau.
     }

@@ -63,16 +63,36 @@ class _LicenseScreenState extends State<LicenseScreen> {
       await provider.loadStatus();
       await provider.loadHistory();
       if (!mounted) return;
-      final blocked = provider.status?.isBlocked ?? false;
+      final status = provider.status;
+      final blocked = status?.isBlocked ?? false;
       if (blocked) {
+        final overQuota = status != null && status.unitsUsed > status.maxUnits;
+        final message = (status?.message.isNotEmpty ?? false)
+            ? status!.message
+            : 'Lisensi belum aktif. Semua menu terkunci sampai lisensi '
+                'diaktifkan. Gunakan Aktivasi Online atau impor file lisensi.';
         await showWarningDialog(
-          'Lisensi belum aktif. Semua menu terkunci sampai lisensi '
-          'diaktifkan. Gunakan Aktivasi Online atau impor file lisensi.',
-          title: 'Aktivasi Diperlukan',
+          message,
+          title: overQuota ? 'Kuota Konsol Terlampaui' : 'Lisensi Terkunci',
         );
         if (!mounted) return;
       }
-      if (widget.autoStartOnline && blocked) {
+      // Aktivasi online hanya berguna jika lisensi memang belum aktif.
+      // Saat lisensi aktif tetapi kuota unit terlampaui, aktivasi ulang tidak
+      // akan membantu; pengguna harus menghapus konsol atau upgrade paket.
+      final needsActivation = blocked &&
+          status != null &&
+          status.unitsUsed <= status.maxUnits &&
+          const {
+            'none',
+            'trial',
+            'expired',
+            'invalid',
+            'suspended',
+            'revoked',
+            'inactive'
+          }.contains(status.state);
+      if (widget.autoStartOnline && needsActivation) {
         await _startOnline();
       }
     });

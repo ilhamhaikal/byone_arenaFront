@@ -182,7 +182,16 @@ class ApiService {
 
     final message =
         body?['message']?.toString() ?? _fallbackMessage(response.statusCode);
-    throw ApiException(message, response.statusCode);
+    final rawData = body?['data'];
+    final data = rawData is Map
+        ? Map<String, dynamic>.from(rawData)
+        : <String, dynamic>{};
+    throw ApiException(
+      message,
+      response.statusCode,
+      code: body?['code']?.toString(),
+      data: data,
+    );
   }
 
   String _fallbackMessage(int status) {
@@ -207,8 +216,10 @@ class ApiService {
 class ApiException implements Exception {
   final String message;
   final int statusCode;
+  final String? code;
+  final Map<String, dynamic> data;
 
-  ApiException(this.message, this.statusCode);
+  ApiException(this.message, this.statusCode, {this.code, this.data = const {}});
 
   /// True bila sesi tidak valid / belum login.
   bool get isUnauthorized => statusCode == 401;

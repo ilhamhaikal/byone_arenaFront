@@ -16,6 +16,7 @@ import 'providers/promo_provider.dart';
 import 'providers/controller_health_provider.dart';
 import 'providers/shift_provider.dart';
 import 'providers/dashboard_summary_provider.dart';
+import 'providers/deposit_provider.dart';
 import 'providers/discount_provider.dart';
 import 'providers/notification_provider.dart';
 import 'providers/report_provider.dart';
@@ -84,6 +85,7 @@ class KioskApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => RevenueChartProvider()),
         ChangeNotifierProvider(create: (_) => UserProvider()),
         ChangeNotifierProvider(create: (_) => LicenseProvider()),
+        ChangeNotifierProvider(create: (_) => DepositProvider()),
       ],
       child: MaterialApp(
         title: BrandConfig.appName,
@@ -126,74 +128,74 @@ class _AppRootState extends State<_AppRoot> {
     _loadRole();
   }
 
-Future<void> _loadRole() async {
-  _isAndroidTv = await DeviceService.isAndroidTV();
+  Future<void> _loadRole() async {
+    _isAndroidTv = await DeviceService.isAndroidTV();
 
-  debugPrint("======================");
-  debugPrint("ANDROID TV : $_isAndroidTv");
-  debugPrint("======================");
+    debugPrint("======================");
+    debugPrint("ANDROID TV : $_isAndroidTv");
+    debugPrint("======================");
 
-  //--------------------------------------------------
-  // Android TV
-  //--------------------------------------------------
+    //--------------------------------------------------
+    // Android TV
+    //--------------------------------------------------
 
-  if (_isAndroidTv) {
-    if (!mounted) return;
+    if (_isAndroidTv) {
+      if (!mounted) return;
 
-    setState(() {
-      _role = AppRole.client;
-      _loading = false;
-    });
+      setState(() {
+        _role = AppRole.client;
+        _loading = false;
+      });
 
-    return;
-  }
-
-  //--------------------------------------------------
-  // Desktop / Web
-  //--------------------------------------------------
-
-  if (PlatformConfig.isDesktop || PlatformConfig.isWeb) {
-    if (!mounted) return;
-
-    setState(() {
-      _role = AppRole.admin;
-      _loading = false;
-    });
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AuthProvider>().checkAuth();
-    });
-
-    return;
-  }
-
-  //--------------------------------------------------
-  // Android Phone
-  //--------------------------------------------------
-
-  final prefs = await SharedPreferences.getInstance();
-  final stored = prefs.getString(_roleKey);
-
-  if (!mounted) return;
-
-  setState(() {
-    if (stored == 'admin') {
-      _role = AppRole.admin;
-    } else if (stored == 'client') {
-      _role = AppRole.client;
-    } else {
-      _role = null;
+      return;
     }
 
-    _loading = false;
-  });
+    //--------------------------------------------------
+    // Desktop / Web
+    //--------------------------------------------------
 
-  if (_role == AppRole.admin) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AuthProvider>().checkAuth();
+    if (PlatformConfig.isDesktop || PlatformConfig.isWeb) {
+      if (!mounted) return;
+
+      setState(() {
+        _role = AppRole.admin;
+        _loading = false;
+      });
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        context.read<AuthProvider>().checkAuth();
+      });
+
+      return;
+    }
+
+    //--------------------------------------------------
+    // Android Phone
+    //--------------------------------------------------
+
+    final prefs = await SharedPreferences.getInstance();
+    final stored = prefs.getString(_roleKey);
+
+    if (!mounted) return;
+
+    setState(() {
+      if (stored == 'admin') {
+        _role = AppRole.admin;
+      } else if (stored == 'client') {
+        _role = AppRole.client;
+      } else {
+        _role = null;
+      }
+
+      _loading = false;
     });
+
+    if (_role == AppRole.admin) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        context.read<AuthProvider>().checkAuth();
+      });
+    }
   }
-}
 
   Future<void> _selectRole(AppRole role) async {
     final prefs = await SharedPreferences.getInstance();
@@ -209,68 +211,33 @@ Future<void> _loadRole() async {
   }
 
   @override
-Widget build(BuildContext context) {
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const _SplashScreen();
+    }
 
-  if (_loading) {
-    return const _SplashScreen();
-  }
+    if (_role == null) {
+      return RoleSelectScreen(
+        onRoleSelected: _selectRole,
+      );
+    }
 
-  if (_role == null) {
-    return RoleSelectScreen(
-      onRoleSelected: _selectRole,
-    );
-  }
-
-  if (_role == AppRole.client) {
-    return Stack(
-      children: [
-
-        const ClientDisplayScreen(),
-
-        if (!_isAndroidTv)
-          Positioned(
-            top: 4,
-            right: 4,
-            child: IconButton(
-              icon: const Icon(
-                Icons.settings,
-                color: kTextSecondary,
-                size: 20,
-              ),
-              tooltip: 'Ganti mode',
-              onPressed: () async {
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.remove(_roleKey);
-
-                setState(() {
-                  _role = null;
-                });
-              },
-            ),
-          ),
-      ],
-    );
-  }
-
-  return ParticleBackground(
-    showConnections: true,
-    child: Theme(
-      data: Theme.of(context).copyWith(
-        scaffoldBackgroundColor: Colors.transparent,
-      ),
-      child: Consumer<AuthProvider>(
-        builder: (context, auth, _) {
-          switch (auth.status) {
-            case AuthStatus.initial:
-            case AuthStatus.loading:
-              return const _SplashScreen();
-
-            case AuthStatus.authenticated:
-              if (auth.user?.mustChangePassword == true) {
-                return const ForcePasswordChangeScreen();
-              }
-              return DashboardScreen(
-                onSwitchToRoleSelect: () async {
+    if (_role == AppRole.client) {
+      return Stack(
+        children: [
+          const ClientDisplayScreen(),
+          if (!_isAndroidTv)
+            Positioned(
+              top: 4,
+              right: 4,
+              child: IconButton(
+                icon: const Icon(
+                  Icons.settings,
+                  color: kTextSecondary,
+                  size: 20,
+                ),
+                tooltip: 'Ganti mode',
+                onPressed: () async {
                   final prefs = await SharedPreferences.getInstance();
                   await prefs.remove(_roleKey);
 
@@ -278,16 +245,39 @@ Widget build(BuildContext context) {
                     _role = null;
                   });
                 },
-              );
+              ),
+            ),
+        ],
+      );
+    }
 
-            case AuthStatus.unauthenticated:
-              return LoginScreen();
-          }
-        },
+    return ParticleBackground(
+      showConnections: true,
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          scaffoldBackgroundColor: Colors.transparent,
+        ),
+        child: Consumer<AuthProvider>(
+          builder: (context, auth, _) {
+            switch (auth.status) {
+              case AuthStatus.initial:
+              case AuthStatus.loading:
+                return const _SplashScreen();
+
+              case AuthStatus.authenticated:
+                if (auth.user?.mustChangePassword == true) {
+                  return const ForcePasswordChangeScreen();
+                }
+                return const DashboardScreen();
+
+              case AuthStatus.unauthenticated:
+                return LoginScreen();
+            }
+          },
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
 
 class _SplashScreen extends StatelessWidget {
