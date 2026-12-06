@@ -18,6 +18,7 @@ import '../../models/voucher_model.dart';
 import '../../models/rental_package_model.dart';
 
 import '../../utils/app_dialog.dart';
+
 class StartSessionDialog extends StatefulWidget {
   /// Jika diisi, konsol sudah terpilih dari panel (skip dropdown)
   final ConsoleOverviewModel? preselectedConsole;
@@ -66,6 +67,9 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
 
   // ── Metode pembayaran: cash (default) atau qris ──
   String _paymentMethod = PaymentMethodSelector.cash;
+
+  // ── Bayar di awal atau bayar nanti (pending/piutang) ──
+  bool _payNow = true;
 
   bool get _hasPreselected => widget.preselectedConsole != null;
 
@@ -119,7 +123,9 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
   double get _discountAmount {
     if (_voucher == null) return 0;
     final base = _baseAmount;
-    if (_voucher!.minPurchase != null && base < _voucher!.minPurchase!) return 0;
+    if (_voucher!.minPurchase != null && base < _voucher!.minPurchase!) {
+      return 0;
+    }
     switch (_voucher!.discountType) {
       case 'fixed_amount':
         return _voucher!.discountValue;
@@ -166,9 +172,11 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
   /// Apakah voucher yang dipakai bertipe unlimited_play (main sepuasnya)
   bool get _isUnlimited => _voucher?.discountType == 'unlimited_play';
 
-  double get _cashReceivedAmt =>
-      _isFreeSession ? 0 : (double.tryParse(_cashCtrl.text.replaceAll(',', '')) ?? 0);
-  double get _change => (_cashReceivedAmt - _finalPrice).clamp(0, double.infinity);
+  double get _cashReceivedAmt => _isFreeSession
+      ? 0
+      : (double.tryParse(_cashCtrl.text.replaceAll(',', '')) ?? 0);
+  double get _change =>
+      (_cashReceivedAmt - _finalPrice).clamp(0, double.infinity);
   bool get _isEnough => _finalPrice > 0 && _cashReceivedAmt >= _finalPrice;
 
   @override
@@ -208,9 +216,8 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
 
   /// Panggil GET /api/v1/consoles/{id}/price untuk kalkulasi tier-aware
   Future<void> _fetchPricePreview() async {
-    final consoleId = _hasPreselected
-        ? widget.preselectedConsole!.id
-        : _selectedConsole?.id;
+    final consoleId =
+        _hasPreselected ? widget.preselectedConsole!.id : _selectedConsole?.id;
     if (consoleId == null || _bookedDurationMinutes < 1) return;
 
     setState(() => _loadingPrice = true);
@@ -241,7 +248,8 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
       return;
     }
     setState(() => _isValidatingVoucher = true);
-    final voucher = await context.read<VoucherProvider>().validateVoucherByCode(code);
+    final voucher =
+        await context.read<VoucherProvider>().validateVoucherByCode(code);
     if (!mounted) return;
     setState(() {
       _isValidatingVoucher = false;
@@ -301,7 +309,9 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
     }
 
     // Validasi uang tunai — hanya jika ada yang harus dibayar dengan tunai
-    if (!_isFreeSession && !_isUnlimited &&
+    if (_payNow &&
+        !_isFreeSession &&
+        !_isUnlimited &&
         _paymentMethod == PaymentMethodSelector.cash) {
       if (_cashCtrl.text.trim().isEmpty || _cashReceivedAmt <= 0) {
         showErrorDialog('Masukkan jumlah uang yang diterima');
@@ -309,16 +319,16 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
       }
       if (!_isEnough) {
         final fmt = NumberFormat('#,###', 'id');
-        showErrorDialog('Uang kurang! Total: Rp ${fmt.format(_finalPrice.toInt())}');
+        showErrorDialog(
+            'Uang kurang! Total: Rp ${fmt.format(_finalPrice.toInt())}');
         return;
       }
     }
 
     setState(() => _isLoading = true);
 
-    final consoleId = _hasPreselected
-        ? widget.preselectedConsole!.id
-        : _selectedConsole!.id;
+    final consoleId =
+        _hasPreselected ? widget.preselectedConsole!.id : _selectedConsole!.id;
 
     final notes =
         _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim();
@@ -334,10 +344,12 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
         : await context.read<SessionProvider>().start(
               consoleId: consoleId,
               bookedDurationMinutes: _bookedDurationMinutes,
-              cashReceived: _paymentMethod == PaymentMethodSelector.cash
-                  ? _cashReceivedAmt
-                  : 0,
+              cashReceived:
+                  _payNow && _paymentMethod == PaymentMethodSelector.cash
+                      ? _cashReceivedAmt
+                      : 0,
               paymentMethod: _paymentMethod,
+              payNow: _payNow && !_isFreeSession,
               customerId: _selectedCustomer?.id,
               notes: notes,
               voucherCode: _voucherCodeCtrl.text.trim().isEmpty
@@ -354,7 +366,9 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
         final fmt = NumberFormat('#,###', 'id');
         // Tangkap SEMUA nilai sebelum Navigator.pop — setelah pop,
         // state/controller mulai di-dispose dan getter bisa return 0/null.
-        final capturedConsoleName = _hasPreselected ? widget.preselectedConsole!.name : _selectedConsole!.name;
+        final capturedConsoleName = _hasPreselected
+            ? widget.preselectedConsole!.name
+            : _selectedConsole!.name;
         final capturedDuration = _usePackage
             ? (_selectedPackage?.durationMinutes ?? 0)
             : _bookedDurationMinutes;
@@ -365,25 +379,33 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
         final capturedFinalPrice = _finalPrice;
         final capturedChange = _change;
         final capturedUangPas = capturedChange <= 0;
+        final capturedPayLater = !_payNow && !_isFreeSession && !_usePackage;
 
         // Tampilkan dialog sukses DULU (sebelum pop, agar context masih valid)
         showDialog(
           context: context,
           builder: (successCtx) => AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Row(
               children: [
                 Container(
-                  width: 40, height: 40,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
                     gradient: kGradientGreen,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.check_rounded, color: Colors.white, size: 24),
+                  child: const Icon(Icons.check_rounded,
+                      color: Colors.white, size: 24),
                 ),
                 const SizedBox(width: 12),
                 const Expanded(
-                  child: Text('Sesi Berhasil Dimulai!', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+                  child: Text('Sesi Berhasil Dimulai!',
+                      style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white)),
                 ),
               ],
             ),
@@ -399,29 +421,59 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                   _infoRow('Pelanggan', capturedCustomerName),
                 ],
                 const SizedBox(height: 6),
-                _infoRow('Total', 'Rp ${fmt.format(capturedFinalPrice.toInt())}'),
+                _infoRow(
+                    'Total', 'Rp ${fmt.format(capturedFinalPrice.toInt())}'),
                 const SizedBox(height: 12),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: capturedUangPas ? kPrimaryBlue.withAlpha(25) : kSuccessColor.withAlpha(25),
+                    color: capturedPayLater
+                        ? kWarningColor.withAlpha(25)
+                        : (capturedUangPas
+                            ? kPrimaryBlue.withAlpha(25)
+                            : kSuccessColor.withAlpha(25)),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: capturedUangPas ? kPrimaryBlue.withAlpha(80) : kSuccessColor.withAlpha(80),
+                      color: capturedPayLater
+                          ? kWarningColor.withAlpha(80)
+                          : (capturedUangPas
+                              ? kPrimaryBlue.withAlpha(80)
+                              : kSuccessColor.withAlpha(80)),
                     ),
                   ),
                   child: Row(
                     children: [
-                      Icon(capturedUangPas ? Icons.balance_rounded : Icons.payments_rounded,
-                          color: capturedUangPas ? kPrimaryBlue : kSuccessColor, size: 20),
+                      Icon(
+                          capturedPayLater
+                              ? Icons.schedule_rounded
+                              : (capturedUangPas
+                                  ? Icons.balance_rounded
+                                  : Icons.payments_rounded),
+                          color: capturedPayLater
+                              ? kWarningColor
+                              : (capturedUangPas
+                                  ? kPrimaryBlue
+                                  : kSuccessColor),
+                          size: 20),
                       const SizedBox(width: 10),
-                      Text(
-                        capturedUangPas ? 'Uang Pas — tidak ada kembalian' : 'Kembalian: Rp ${fmt.format(capturedChange.toInt())}',
-                        style: TextStyle(
-                          color: capturedUangPas ? kPrimaryBlue : kSuccessColor,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
+                      Expanded(
+                        child: Text(
+                          capturedPayLater
+                              ? 'Pembayaran Pending — Rp ${fmt.format(capturedFinalPrice.toInt())} dicatat sebagai piutang kasir'
+                              : (capturedUangPas
+                                  ? 'Uang Pas — tidak ada kembalian'
+                                  : 'Kembalian: Rp ${fmt.format(capturedChange.toInt())}'),
+                          style: TextStyle(
+                            color: capturedPayLater
+                                ? kWarningColor
+                                : (capturedUangPas
+                                    ? kPrimaryBlue
+                                    : kSuccessColor),
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                     ],
@@ -433,15 +485,19 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
               TextButton(
                 onPressed: () {
                   Navigator.of(successCtx).pop(); // tutup dialog sukses
-                  if (mounted) Navigator.of(context).pop(); // tutup dialog start session
+                  if (mounted) {
+                    Navigator.of(context).pop(); // tutup dialog start session
+                  }
                 },
-                child: const Text('OK', style: TextStyle(fontWeight: FontWeight.w600)),
+                child: const Text('OK',
+                    style: TextStyle(fontWeight: FontWeight.w600)),
               ),
             ],
           ),
         );
       } else {
-        showErrorDialog(context.read<SessionProvider>().error ?? 'Gagal memulai sesi');
+        showErrorDialog(
+            context.read<SessionProvider>().error ?? 'Gagal memulai sesi');
       }
     }
   }
@@ -451,10 +507,15 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
       children: [
         SizedBox(
           width: 80,
-          child: Text(label, style: const TextStyle(color: kTextSecondary, fontSize: 13)),
+          child: Text(label,
+              style: const TextStyle(color: kTextSecondary, fontSize: 13)),
         ),
         Expanded(
-          child: Text(value, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+          child: Text(value,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600)),
         ),
       ],
     );
@@ -490,8 +551,8 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = NumberFormat.currency(
-        locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final fmt =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
     return AlertDialog(
       title: const Text('Mulai Sesi Baru'),
@@ -523,15 +584,20 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                         style: TextStyle(color: kTextSecondary, fontSize: 12)),
                     const Spacer(),
                     ChoiceChip(
-                      label: const Text('Per Jam', style: TextStyle(fontSize: 11)),
+                      label:
+                          const Text('Per Jam', style: TextStyle(fontSize: 11)),
                       selected: !_usePackage,
                       onSelected: (_) => setState(() => _usePackage = false),
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: const Text('Paket', style: TextStyle(fontSize: 11)),
+                      label:
+                          const Text('Paket', style: TextStyle(fontSize: 11)),
                       selected: _usePackage,
-                      onSelected: (_) => setState(() => _usePackage = true),
+                      onSelected: (_) => setState(() {
+                        _usePackage = true;
+                        _payNow = true;
+                      }),
                     ),
                   ],
                 ),
@@ -540,41 +606,51 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                 if (_usePackage)
                   _buildPackageSelector()
                 else ...[
-                // ── Durasi Sewa ───────────────────────────────────────────
-                const Text('Durasi Sewa',
-                    style: TextStyle(color: kTextSecondary, fontSize: 12)),
-                const SizedBox(height: 8),
-                if (_isUnlimited)
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [kAccentPurple.withAlpha(30), kNeonPink.withAlpha(15)],
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: kAccentPurple.withAlpha(60)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.all_inclusive_rounded, color: kAccentPurple, size: 24),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('MAIN SEPUASNYA',
-                                  style: TextStyle(color: kAccentPurple, fontSize: 15, fontWeight: FontWeight.bold)),
-                              Text('Durasi maksimal 24 jam · Bisa diakhiri kapan saja',
-                                  style: TextStyle(color: kTextSecondary, fontSize: 11)),
-                            ],
-                          ),
+                  // ── Durasi Sewa ───────────────────────────────────────────
+                  const Text('Durasi Sewa',
+                      style: TextStyle(color: kTextSecondary, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  if (_isUnlimited)
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            kAccentPurple.withAlpha(30),
+                            kNeonPink.withAlpha(15)
+                          ],
                         ),
-                        const Icon(Icons.check_circle, color: kSuccessColor, size: 20),
-                      ],
-                    ),
-                  )
-                else
-                _buildDurationInput(fmt),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: kAccentPurple.withAlpha(60)),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.all_inclusive_rounded,
+                              color: kAccentPurple, size: 24),
+                          SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('MAIN SEPUASNYA',
+                                    style: TextStyle(
+                                        color: kAccentPurple,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold)),
+                                Text(
+                                    'Durasi maksimal 24 jam · Bisa diakhiri kapan saja',
+                                    style: TextStyle(
+                                        color: kTextSecondary, fontSize: 11)),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.check_circle,
+                              color: kSuccessColor, size: 20),
+                        ],
+                      ),
+                    )
+                  else
+                    _buildDurationInput(fmt),
                 ],
 
                 const SizedBox(height: 16),
@@ -619,8 +695,33 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                 const SizedBox(height: 16),
                 const Divider(color: kBorderColor),
 
+                // ── Waktu Pembayaran ──────────────────────────────────────
+                if (!_isFreeSession && !_isUnlimited && !_usePackage) ...[
+                  const Text('Waktu Pembayaran',
+                      style: TextStyle(color: kTextSecondary, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Bayar Sekarang',
+                            style: TextStyle(fontSize: 11)),
+                        selected: _payNow,
+                        onSelected: (_) => setState(() => _payNow = true),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: const Text('Bayar Nanti',
+                            style: TextStyle(fontSize: 11)),
+                        selected: !_payNow,
+                        onSelected: (_) => setState(() => _payNow = false),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                ],
+
                 // ── Metode Pembayaran ─────────────────────────────────────
-                if (!_isFreeSession && !_isUnlimited) ...[
+                if (_payNow && !_isFreeSession && !_isUnlimited) ...[
                   const Text('Metode Pembayaran',
                       style: TextStyle(color: kTextSecondary, fontSize: 12)),
                   const SizedBox(height: 8),
@@ -643,16 +744,55 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                     ),
                     child: const Row(
                       children: [
-                        Icon(Icons.check_circle_outline, color: kSuccessColor, size: 20),
+                        Icon(Icons.check_circle_outline,
+                            color: kSuccessColor, size: 20),
                         SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('GRATIS — Voucher / Bank Waktu / Poin',
-                                  style: TextStyle(color: kSuccessColor, fontSize: 13, fontWeight: FontWeight.w600)),
-                              Text('Tidak ada pembayaran. Sesi langsung dimulai.',
-                                  style: TextStyle(color: kTextSecondary, fontSize: 11)),
+                                  style: TextStyle(
+                                      color: kSuccessColor,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600)),
+                              Text(
+                                  'Tidak ada pembayaran. Sesi langsung dimulai.',
+                                  style: TextStyle(
+                                      color: kTextSecondary, fontSize: 11)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (!_payNow)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: kWarningColor.withAlpha(20),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: kWarningColor.withAlpha(70)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.schedule_rounded,
+                            color: kWarningColor, size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                  'Bayar Nanti — Rp ${fmt.format(_finalPrice.toInt())}',
+                                  style: const TextStyle(
+                                      color: kWarningColor,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600)),
+                              const Text(
+                                  'Tagihan dicatat sebagai piutang kasir dan dibayar saat sesi berakhir.',
+                                  style: TextStyle(
+                                      color: kTextSecondary, fontSize: 11)),
                             ],
                           ),
                         ),
@@ -692,154 +832,164 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                     ),
                   )
                 else
-                StatefulBuilder(
-                  builder: (ctx, setSt) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      TextFormField(
-                        controller: _cashCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Uang Diterima *',
-                          prefixIcon: Icon(Icons.payments_outlined),
-                          hintText: '0',
+                  StatefulBuilder(
+                    builder: (ctx, setSt) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextFormField(
+                          controller: _cashCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Uang Diterima *',
+                            prefixIcon: Icon(Icons.payments_outlined),
+                            hintText: '0',
+                          ),
+                          validator: (v) {
+                            if (v == null || v.trim().isEmpty) {
+                              return 'Jumlah uang wajib diisi';
+                            }
+                            if (_cashReceivedAmt < _finalPrice) {
+                              return 'Uang kurang dari total';
+                            }
+                            return null;
+                          },
+                          onChanged: (_) => setSt(() {}),
                         ),
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) {
-                            return 'Jumlah uang wajib diisi';
-                          }
-                          if (_cashReceivedAmt < _finalPrice) {
-                            return 'Uang kurang dari total';
-                          }
-                          return null;
-                        },
-                        onChanged: (_) => setSt(() {}),
-                      ),
-                      if (_cashReceivedAmt > 0 && _finalPrice > 0) ...[
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: _isEnough
-                                ? kSuccessColor.withAlpha(25)
-                                : kErrorColor.withAlpha(25),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
+                        if (_cashReceivedAmt > 0 && _finalPrice > 0) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
                               color: _isEnough
-                                  ? kSuccessColor.withAlpha(80)
-                                  : kErrorColor.withAlpha(80),
+                                  ? kSuccessColor.withAlpha(25)
+                                  : kErrorColor.withAlpha(25),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: _isEnough
+                                    ? kSuccessColor.withAlpha(80)
+                                    : kErrorColor.withAlpha(80),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  _isEnough ? 'Kembalian' : 'Kurang',
+                                  style: TextStyle(
+                                    color:
+                                        _isEnough ? kSuccessColor : kErrorColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  fmt.format(_isEnough
+                                      ? _change.toInt()
+                                      : (_finalPrice - _cashReceivedAmt)
+                                          .toInt()),
+                                  style: TextStyle(
+                                    color:
+                                        _isEnough ? kSuccessColor : kErrorColor,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                _isEnough ? 'Kembalian' : 'Kurang',
-                                style: TextStyle(
-                                  color: _isEnough
-                                      ? kSuccessColor
-                                      : kErrorColor,
-                                  fontWeight: FontWeight.w600,
+                        ],
+                        const SizedBox(height: 10),
+                        // Voucher field with validation
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _voucherCodeCtrl,
+                                decoration: InputDecoration(
+                                  labelText: 'Kode Voucher (opsional)',
+                                  prefixIcon: _isValidatingVoucher
+                                      ? const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: Padding(
+                                            padding: EdgeInsets.all(12),
+                                            child: CircularProgressIndicator(
+                                                strokeWidth: 2),
+                                          ),
+                                        )
+                                      : const Icon(Icons.discount_outlined),
+                                  suffixIcon: _voucher != null
+                                      ? const Icon(Icons.check_circle,
+                                          color: kSuccessColor, size: 18)
+                                      : _voucherError != null
+                                          ? const Icon(Icons.error,
+                                              color: kErrorColor, size: 18)
+                                          : null,
+                                  hintText: 'DISKON10',
+                                ),
+                                textCapitalization:
+                                    TextCapitalization.characters,
+                                onChanged: (_) {
+                                  // Debounce: validate after 500ms of no typing
+                                  setState(() {
+                                    _voucher = null;
+                                    _voucherError = null;
+                                  });
+                                },
+                                onSubmitted: (_) => _validateVoucher(),
+                              ),
+                            ),
+                            if (_voucherCodeCtrl.text.trim().isNotEmpty) ...[
+                              const SizedBox(width: 6),
+                              InkWell(
+                                onTap: () {
+                                  _voucherCodeCtrl.clear();
+                                  setState(() {
+                                    _voucher = null;
+                                    _voucherError = null;
+                                  });
+                                  context
+                                      .read<VoucherProvider>()
+                                      .clearValidation();
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: kDeepBlack,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: kBorderColor),
+                                  ),
+                                  child: const Icon(Icons.close,
+                                      size: 16, color: kTextSecondary),
                                 ),
                               ),
-                              Text(
-                                fmt.format(_isEnough
-                                    ? _change.toInt()
-                                    : (_finalPrice - _cashReceivedAmt)
-                                        .toInt()),
-                                style: TextStyle(
-                                  color: _isEnough
-                                      ? kSuccessColor
-                                      : kErrorColor,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
+                              const SizedBox(width: 6),
+                              OutlinedButton(
+                                onPressed: _isValidatingVoucher
+                                    ? null
+                                    : _validateVoucher,
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 10),
+                                  minimumSize: Size.zero,
                                 ),
+                                child: const Text('Cek',
+                                    style: TextStyle(fontSize: 12)),
                               ),
                             ],
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 10),
-                      // Voucher field with validation
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _voucherCodeCtrl,
-                              decoration: InputDecoration(
-                                labelText: 'Kode Voucher (opsional)',
-                                prefixIcon: _isValidatingVoucher
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: Padding(
-                                          padding: EdgeInsets.all(12),
-                                          child: CircularProgressIndicator(strokeWidth: 2),
-                                        ),
-                                      )
-                                    : const Icon(Icons.discount_outlined),
-                                suffixIcon: _voucher != null
-                                    ? const Icon(Icons.check_circle, color: kSuccessColor, size: 18)
-                                    : _voucherError != null
-                                        ? const Icon(Icons.error, color: kErrorColor, size: 18)
-                                        : null,
-                                hintText: 'DISKON10',
-                              ),
-                              textCapitalization: TextCapitalization.characters,
-                              onChanged: (_) {
-                                // Debounce: validate after 500ms of no typing
-                                setState(() {
-                                  _voucher = null;
-                                  _voucherError = null;
-                                });
-                              },
-                              onSubmitted: (_) => _validateVoucher(),
-                            ),
-                          ),
-                          if (_voucherCodeCtrl.text.trim().isNotEmpty) ...[
-                            const SizedBox(width: 6),
-                            InkWell(
-                              onTap: () {
-                                _voucherCodeCtrl.clear();
-                                setState(() {
-                                  _voucher = null;
-                                  _voucherError = null;
-                                });
-                                context.read<VoucherProvider>().clearValidation();
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: kDeepBlack,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: kBorderColor),
-                                ),
-                                child: const Icon(Icons.close, size: 16, color: kTextSecondary),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            OutlinedButton(
-                              onPressed: _isValidatingVoucher ? null : _validateVoucher,
-                              style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                minimumSize: Size.zero,
-                              ),
-                              child: const Text('Cek', style: TextStyle(fontSize: 12)),
-                            ),
                           ],
-                        ],
-                      ),
-                      if (_voucher != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          '✓ ${_voucher!.name} — ${_voucher!.displayValue}',
-                          style: const TextStyle(color: kSuccessColor, fontSize: 11),
                         ),
+                        if (_voucher != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            '✓ ${_voucher!.name} — ${_voucher!.displayValue}',
+                            style: const TextStyle(
+                                color: kSuccessColor, fontSize: 11),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -878,10 +1028,14 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
           width: 60,
           height: 28,
           decoration: BoxDecoration(
-            color: enabled ? kPrimaryBlue.withAlpha(30) : Colors.white.withAlpha(8),
+            color: enabled
+                ? kPrimaryBlue.withAlpha(30)
+                : Colors.white.withAlpha(8),
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
-              color: enabled ? kPrimaryBlue.withAlpha(60) : Colors.white.withAlpha(12),
+              color: enabled
+                  ? kPrimaryBlue.withAlpha(60)
+                  : Colors.white.withAlpha(12),
             ),
           ),
           child: Icon(
@@ -912,7 +1066,8 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
             color: (eligible ? kSuccessColor : kTextSecondary).withAlpha(15),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-                color: (eligible ? kSuccessColor : kTextSecondary).withAlpha(60)),
+                color:
+                    (eligible ? kSuccessColor : kTextSecondary).withAlpha(60)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -943,7 +1098,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                   ),
                   Switch(
                     value: active,
-                    activeColor: kSuccessColor,
+                    activeThumbColor: kSuccessColor,
                     onChanged: eligible
                         ? (v) => setState(() => _usePromoBonus = v)
                         : null,
@@ -988,8 +1143,11 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
         padding: EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
-            SizedBox(width: 14, height: 14,
-                child: CircularProgressIndicator(strokeWidth: 2, color: kAccentPurple)),
+            SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: kAccentPurple)),
             SizedBox(width: 8),
             Text('Memuat saldo bank waktu & poin...',
                 style: TextStyle(color: kTextSecondary, fontSize: 11)),
@@ -1014,10 +1172,14 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
           // Header
           Row(
             children: [
-              const Icon(Icons.hourglass_bottom_rounded, size: 16, color: kAccentPurple),
+              const Icon(Icons.hourglass_bottom_rounded,
+                  size: 16, color: kAccentPurple),
               const SizedBox(width: 6),
               const Text('Bank Waktu & Poin Loyalitas',
-                  style: TextStyle(color: kAccentPurple, fontSize: 12, fontWeight: FontWeight.w600)),
+                  style: TextStyle(
+                      color: kAccentPurple,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600)),
               const Spacer(),
               if (loyalty == null)
                 GestureDetector(
@@ -1025,9 +1187,11 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.refresh_rounded, size: 14, color: kPrimaryBlue),
+                      Icon(Icons.refresh_rounded,
+                          size: 14, color: kPrimaryBlue),
                       SizedBox(width: 4),
-                      Text('Muat ulang', style: TextStyle(color: kPrimaryBlue, fontSize: 11)),
+                      Text('Muat ulang',
+                          style: TextStyle(color: kPrimaryBlue, fontSize: 11)),
                     ],
                   ),
                 ),
@@ -1070,7 +1234,8 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Icon(Icons.access_time_rounded, size: 14, color: kAccentPurple),
+                  const Icon(Icons.access_time_rounded,
+                      size: 14, color: kAccentPurple),
                   const SizedBox(width: 6),
                   const Expanded(
                     child: Text('Pakai saldo bank waktu (gratis):',
@@ -1081,27 +1246,33 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                     icon: Icons.arrow_drop_down,
                     onTap: _useTimeBankMinutes > 0
                         ? () => setState(() {
-                              _useTimeBankMinutes = (_useTimeBankMinutes - 10).clamp(0, timeBalance);
+                              _useTimeBankMinutes = (_useTimeBankMinutes - 10)
+                                  .clamp(0, timeBalance);
                             })
                         : null,
                   ),
                   const SizedBox(width: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: kDeepBlack,
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(color: kAccentPurple.withAlpha(60)),
                     ),
                     child: Text('$_useTimeBankMinutes menit',
-                        style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600)),
                   ),
                   const SizedBox(width: 6),
                   _buildSpinnerArrow(
                     icon: Icons.arrow_drop_up,
                     onTap: _useTimeBankMinutes < timeBalance
                         ? () => setState(() {
-                              _useTimeBankMinutes = (_useTimeBankMinutes + 10).clamp(0, timeBalance);
+                              _useTimeBankMinutes = (_useTimeBankMinutes + 10)
+                                  .clamp(0, timeBalance);
                             })
                         : null,
                   ),
@@ -1112,9 +1283,13 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                 padding: const EdgeInsets.only(top: 4, left: 20),
                 child: Row(
                   children: [
-                    _loyaltyChip('Semua ($timeBalance mnt)', () => setState(() => _useTimeBankMinutes = timeBalance)),
+                    _loyaltyChip(
+                        'Semua ($timeBalance mnt)',
+                        () =>
+                            setState(() => _useTimeBankMinutes = timeBalance)),
                     const SizedBox(width: 6),
-                    _loyaltyChip('Reset', () => setState(() => _useTimeBankMinutes = 0)),
+                    _loyaltyChip(
+                        'Reset', () => setState(() => _useTimeBankMinutes = 0)),
                   ],
                 ),
               ),
@@ -1132,9 +1307,12 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text('Tukar poin → bonus menit:',
-                            style: TextStyle(color: kTextSecondary, fontSize: 11)),
-                        Text('$threshold poin = $redeemMins menit (maks $maxRedeem×)',
-                            style: const TextStyle(color: kTextSecondary, fontSize: 10)),
+                            style:
+                                TextStyle(color: kTextSecondary, fontSize: 11)),
+                        Text(
+                            '$threshold poin = $redeemMins menit (maks $maxRedeem×)',
+                            style: const TextStyle(
+                                color: kTextSecondary, fontSize: 10)),
                       ],
                     ),
                   ),
@@ -1143,27 +1321,34 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                     icon: Icons.arrow_drop_down,
                     onTap: _redeemPointUnits > 0
                         ? () => setState(() {
-                              _redeemPointUnits = (_redeemPointUnits - 1).clamp(0, maxRedeem);
+                              _redeemPointUnits =
+                                  (_redeemPointUnits - 1).clamp(0, maxRedeem);
                             })
                         : null,
                   ),
                   const SizedBox(width: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: kDeepBlack,
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(color: kNeonPink.withAlpha(60)),
                     ),
-                    child: Text('${_redeemPointUnits}× → ${_redeemPointUnits * redeemMins} mnt',
-                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                    child: Text(
+                        '$_redeemPointUnits× → ${_redeemPointUnits * redeemMins} mnt',
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600)),
                   ),
                   const SizedBox(width: 6),
                   _buildSpinnerArrow(
                     icon: Icons.arrow_drop_up,
                     onTap: _redeemPointUnits < maxRedeem
                         ? () => setState(() {
-                              _redeemPointUnits = (_redeemPointUnits + 1).clamp(0, maxRedeem);
+                              _redeemPointUnits =
+                                  (_redeemPointUnits + 1).clamp(0, maxRedeem);
                             })
                         : null,
                   ),
@@ -1173,9 +1358,11 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                 padding: const EdgeInsets.only(top: 4, left: 20),
                 child: Row(
                   children: [
-                    _loyaltyChip('Maks ($maxRedeem×)', () => setState(() => _redeemPointUnits = maxRedeem)),
+                    _loyaltyChip('Maks ($maxRedeem×)',
+                        () => setState(() => _redeemPointUnits = maxRedeem)),
                     const SizedBox(width: 6),
-                    _loyaltyChip('Reset', () => setState(() => _redeemPointUnits = 0)),
+                    _loyaltyChip(
+                        'Reset', () => setState(() => _redeemPointUnits = 0)),
                   ],
                 ),
               ),
@@ -1185,7 +1372,8 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
             if (_useTimeBankMinutes > 0 || _redeemPointUnits > 0) ...[
               const SizedBox(height: 10),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: kSuccessColor.withAlpha(20),
                   borderRadius: BorderRadius.circular(6),
@@ -1193,11 +1381,15 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.auto_awesome_rounded, size: 14, color: kSuccessColor),
+                    const Icon(Icons.auto_awesome_rounded,
+                        size: 14, color: kSuccessColor),
                     const SizedBox(width: 6),
                     Text(
                       'Total bonus: ${_useTimeBankMinutes + _redeemPointUnits * redeemMins} menit gratis',
-                      style: const TextStyle(color: kSuccessColor, fontSize: 12, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                          color: kSuccessColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -1229,11 +1421,17 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
             children: [
               Icon(icon, size: 14, color: color),
               const SizedBox(width: 4),
-              Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w500)),
+              Text(label,
+                  style: TextStyle(
+                      color: color, fontSize: 10, fontWeight: FontWeight.w500)),
             ],
           ),
           const SizedBox(height: 4),
-          Text(value, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+          Text(value,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -1250,7 +1448,10 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
           border: Border.all(color: kPrimaryBlue.withAlpha(50)),
         ),
         child: Text(label,
-            style: const TextStyle(color: kPrimaryBlue, fontSize: 10, fontWeight: FontWeight.w500)),
+            style: const TextStyle(
+                color: kPrimaryBlue,
+                fontSize: 10,
+                fontWeight: FontWeight.w500)),
       ),
     );
   }
@@ -1272,13 +1473,18 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
           children: [
             Row(
               children: [
-                const Icon(Icons.all_inclusive_rounded, size: 18, color: kAccentPurple),
+                const Icon(Icons.all_inclusive_rounded,
+                    size: 18, color: kAccentPurple),
                 const SizedBox(width: 8),
                 const Text('Paket Main Sepuasnya',
-                    style: TextStyle(color: kAccentPurple, fontSize: 13, fontWeight: FontWeight.w600)),
+                    style: TextStyle(
+                        color: kAccentPurple,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600)),
                 const Spacer(),
                 Text(_voucher?.name ?? '',
-                    style: const TextStyle(color: kTextSecondary, fontSize: 11)),
+                    style:
+                        const TextStyle(color: kTextSecondary, fontSize: 11)),
               ],
             ),
             const Divider(color: kBorderColor, height: 16),
@@ -1287,7 +1493,8 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
             const SizedBox(height: 4),
             const Row(
               children: [
-                Icon(Icons.access_time_rounded, size: 12, color: kTextSecondary),
+                Icon(Icons.access_time_rounded,
+                    size: 12, color: kTextSecondary),
                 SizedBox(width: 4),
                 Text('Maksimal 24 jam · Akhiri kapan saja',
                     style: TextStyle(color: kTextSecondary, fontSize: 10)),
@@ -1317,14 +1524,18 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
             // Header
             Row(
               children: [
-                const Icon(Icons.calculate_rounded, size: 14, color: kAccentPurple),
+                const Icon(Icons.calculate_rounded,
+                    size: 14, color: kAccentPurple),
                 const SizedBox(width: 6),
                 const Text('Rincian Tarif Bertingkat',
                     style: TextStyle(fontSize: 11, color: kTextSecondary)),
                 const Spacer(),
                 if (_loadingPrice)
-                  const SizedBox(width: 12, height: 12,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: kAccentPurple)),
+                  const SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: kAccentPurple)),
               ],
             ),
             const SizedBox(height: 6),
@@ -1333,22 +1544,28 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                   padding: const EdgeInsets.only(top: 3),
                   child: Row(
                     children: [
-                      Icon(b.fallback ? Icons.warning_amber_rounded : Icons.check_rounded,
+                      Icon(
+                          b.fallback
+                              ? Icons.warning_amber_rounded
+                              : Icons.check_rounded,
                           size: 12,
                           color: b.fallback ? kWarningColor : kSuccessColor),
                       const SizedBox(width: 6),
                       Text(
                           '${b.minutes} mnt × ${fmt.format(b.pricePerHour.toInt())}/jam',
-                          style: const TextStyle(color: kTextSecondary, fontSize: 11)),
+                          style: const TextStyle(
+                              color: kTextSecondary, fontSize: 11)),
                       const Spacer(),
                       Text(fmt.format(b.subtotal.toInt()),
-                          style: const TextStyle(color: kTextPrimary, fontSize: 11)),
+                          style: const TextStyle(
+                              color: kTextPrimary, fontSize: 11)),
                     ],
                   ),
                 )),
             if (_autoDiscountAmount > 0) ...[
               const Divider(color: kBorderColor, height: 12),
-              _SummaryRow('Diskon Otomatis', '-${fmt.format(_autoDiscountAmount.toInt())}',
+              _SummaryRow('Diskon Otomatis',
+                  '-${fmt.format(_autoDiscountAmount.toInt())}',
                   color: kAccentPurple),
             ],
             if (discount > 0) ...[
@@ -1378,15 +1595,19 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
         children: [
           if (_loadingPrice) ...[
             const Row(children: [
-              SizedBox(width: 12, height: 12,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: kAccentPurple)),
+              SizedBox(
+                  width: 12,
+                  height: 12,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: kAccentPurple)),
               SizedBox(width: 8),
-              Text('Menghitung tarif...', style: TextStyle(fontSize: 11, color: kTextSecondary)),
+              Text('Menghitung tarif...',
+                  style: TextStyle(fontSize: 11, color: kTextSecondary)),
             ]),
             const SizedBox(height: 8),
           ],
-          _SummaryRow(
-              '${fmt.format(price)}/jam × $_durationLabel', fmt.format(subtotal.toInt())),
+          _SummaryRow('${fmt.format(price)}/jam × $_durationLabel',
+              fmt.format(subtotal.toInt())),
           if (_autoDiscountAmount > 0) ...[
             const SizedBox(height: 4),
             _SummaryRow(
@@ -1488,7 +1709,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
       );
     }
     return DropdownButtonFormField<ConsoleModel>(
-      value: _selectedConsole,
+      initialValue: _selectedConsole,
       decoration: const InputDecoration(
         labelText: 'Pilih Konsol',
         prefixIcon: Icon(Icons.sports_esports_outlined),
@@ -1566,13 +1787,13 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
           decoration: InputDecoration(
             labelText: label,
             hintText: '0',
-            prefixIcon: Icon(isMinutes ? Icons.timer : Icons.schedule, size: 18),
+            prefixIcon:
+                Icon(isMinutes ? Icons.timer : Icons.schedule, size: 18),
           ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Batal')),
+              onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, inputCtrl.text),
             child: const Text('OK'),
@@ -1610,12 +1831,14 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
     bool isMinutes = false,
   }) {
     final val = int.tryParse(ctrl.text) ?? 0;
-    final borrowVal = borrowFromCtrl != null ? (int.tryParse(borrowFromCtrl.text) ?? 0) : 0;
+    final borrowVal =
+        borrowFromCtrl != null ? (int.tryParse(borrowFromCtrl.text) ?? 0) : 0;
     final canDecrement = val > 0 || borrowVal > 0;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: const TextStyle(color: kTextSecondary, fontSize: 11)),
+        Text(label,
+            style: const TextStyle(color: kTextSecondary, fontSize: 11)),
         const SizedBox(height: 4),
         // ▲ tombol tambah
         _buildSpinnerArrow(
@@ -1640,7 +1863,8 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
               decoration: BoxDecoration(
                 color: kDeepBlack,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: kPrimaryBlue.withAlpha(isMinutes ? 50 : 30)),
+                border: Border.all(
+                    color: kPrimaryBlue.withAlpha(isMinutes ? 50 : 30)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -1693,7 +1917,11 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
               // Pemisah ":"
               const Padding(
                 padding: EdgeInsets.only(top: 16),
-                child: Text(':', style: TextStyle(color: kTextSecondary, fontSize: 24, fontWeight: FontWeight.w300)),
+                child: Text(':',
+                    style: TextStyle(
+                        color: kTextSecondary,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w300)),
               ),
               const SizedBox(width: 24),
               // Menit
@@ -1711,16 +1939,25 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: kDeepBlack, borderRadius: BorderRadius.circular(8), border: Border.all(color: kBorderColor)),
+            decoration: BoxDecoration(
+                color: kDeepBlack,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: kBorderColor)),
             child: Row(children: [
               const Icon(Icons.info_outline, size: 14, color: kTextSecondary),
               const SizedBox(width: 8),
               Text('$_durationLabel — ${fmt.format(_baseAmount.toInt())}',
-                  style: const TextStyle(color: kPrimaryBlue, fontSize: 13, fontWeight: FontWeight.w600)),
+                  style: const TextStyle(
+                      color: kPrimaryBlue,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600)),
               if (_loadingPrice) ...[
                 const SizedBox(width: 8),
-                const SizedBox(width: 12, height: 12,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: kAccentPurple)),
+                const SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: kAccentPurple)),
               ],
             ]),
           ),
@@ -1774,15 +2011,16 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                           '${pkg.name} — ${pkg.startTime}-${pkg.endTime} '
                           '(${pkg.durationMinutes ~/ 60}j${pkg.durationMinutes % 60}m) '
                           '• Rp ${fmt.format(pkg.price.toInt())}',
-                          style: const TextStyle(color: kTextPrimary, fontSize: 12),
+                          style: const TextStyle(
+                              color: kTextPrimary, fontSize: 12),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ))
                   .toList(),
               onChanged: (v) {
                 setState(() {
-                  _selectedPackage =
-                      packages.firstWhere((x) => x.id == v, orElse: () => _selectedPackage!);
+                  _selectedPackage = packages.firstWhere((x) => x.id == v,
+                      orElse: () => _selectedPackage!);
                 });
               },
               hint: const Text('Pilih paket'),
@@ -1801,21 +2039,25 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                   children: [
                     if (_selectedPackage!.items.isNotEmpty) ...[
                       const Text('Termasuk bundling:',
-                          style: TextStyle(color: kTextSecondary, fontSize: 11)),
+                          style:
+                              TextStyle(color: kTextSecondary, fontSize: 11)),
                       const SizedBox(height: 2),
                       Text(
                         _selectedPackage!.items
                             .map((it) => '${it.menuItemName} ×${it.quantity}')
                             .join(' • '),
                         style: const TextStyle(
-                            color: kAccentPurple, fontSize: 12, fontWeight: FontWeight.w600),
+                            color: kAccentPurple,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600),
                       ),
                     ],
                     if (_selectedPackage!.description != null &&
                         _selectedPackage!.description!.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(_selectedPackage!.description!,
-                          style: const TextStyle(color: kTextSecondary, fontSize: 11)),
+                          style: const TextStyle(
+                              color: kTextSecondary, fontSize: 11)),
                     ],
                   ],
                 ),
@@ -1880,8 +2122,8 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
         optionsBuilder: (textEditingValue) {
           if (textEditingValue.text.isEmpty) return [];
           final q = textEditingValue.text.toLowerCase();
-          return customerProvider.customers.where((c) =>
-              c.name.toLowerCase().contains(q) || c.phone.contains(q));
+          return customerProvider.customers.where(
+              (c) => c.name.toLowerCase().contains(q) || c.phone.contains(q));
         },
         onSelected: (c) => setState(() {
           _selectedCustomer = c;
@@ -1911,8 +2153,7 @@ class _SummaryRow extends StatelessWidget {
   final bool isBold;
   final Color? color;
 
-  const _SummaryRow(this.label, this.value,
-      {this.isBold = false, this.color});
+  const _SummaryRow(this.label, this.value, {this.isBold = false, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -1930,4 +2171,3 @@ class _SummaryRow extends StatelessWidget {
     );
   }
 }
-

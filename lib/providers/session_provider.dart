@@ -56,6 +56,7 @@ class SessionProvider extends ChangeNotifier {
     int redeemPointUnits = 0,
     bool usePromoBonus = false,
     String paymentMethod = 'cash',
+    bool payNow = true,
   }) async {
     try {
       final session = await _service.start(
@@ -69,6 +70,7 @@ class SessionProvider extends ChangeNotifier {
         redeemPointUnits: redeemPointUnits,
         usePromoBonus: usePromoBonus,
         paymentMethod: paymentMethod,
+        payNow: payNow,
       );
       _activeSessions.insert(0, session);
       notifyListeners();
@@ -118,6 +120,37 @@ class SessionProvider extends ChangeNotifier {
       if (idx != -1) _allSessions[idx] = session;
       notifyListeners();
       return session;
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return null;
+    }
+  }
+
+  /// Kirim notifikasi sisa waktu sesi aktif ke TV client.
+  Future<RemainingNotificationResult?> notifyRemaining(String id) async {
+    _error = null;
+    try {
+      return await _service.notifyRemaining(id);
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return null;
+    }
+  }
+
+  /// Ubah (kurangi) durasi sesi aktif yang belum dibayar.
+  Future<ChangeDurationResult?> changeDuration(
+      String id, int newDurationMinutes) async {
+    _error = null;
+    try {
+      final result = await _service.changeDuration(id, newDurationMinutes);
+      final idx = _activeSessions.indexWhere((s) => s.id == id);
+      if (idx != -1) _activeSessions[idx] = result.session;
+      final allIdx = _allSessions.indexWhere((s) => s.id == id);
+      if (allIdx != -1) _allSessions[allIdx] = result.session;
+      notifyListeners();
+      return result;
     } catch (e) {
       _error = e.toString().replaceFirst('Exception: ', '');
       notifyListeners();

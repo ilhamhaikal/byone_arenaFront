@@ -57,18 +57,18 @@ class _LoginScreenState extends State<LoginScreen> {
           Container(color: kDeepBlack),
 
           // ── Ambient glow circles ─────────────────────────────
-          Positioned(
+          const Positioned(
             top: -120, left: -120,
             child: _GlowCircle(color: kAccentPurple, size: 360),
           ),
-          Positioned(
+          const Positioned(
             bottom: -100, right: -100,
             child: _GlowCircle(color: kNeonPink, size: 300),
           ),
           Positioned(
             top: size.height * 0.45,
             left: size.width * 0.55,
-            child: _GlowCircle(color: kPrimaryBlue, size: 220),
+            child: const _GlowCircle(color: kPrimaryBlue, size: 220),
           ),
 
           // ── Main content ─────────────────────────────────────
@@ -93,7 +93,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       shaderCallback: (bounds) => const LinearGradient(
                         colors: [kPrimaryBlue, kAccentPurple, kNeonPink],
                       ).createShader(bounds),
-                      child: Text(
+                      child: const Text(
                         BrandConfig.loginSubtitle,
                         style: TextStyle(
                           color: Colors.white,
@@ -112,10 +112,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                         child: Container(
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.05),
+                            color: Colors.white.withValues(alpha: 0.05),
                             borderRadius: BorderRadius.circular(24),
                             border: Border.all(
-                              color: kAccentPurple.withOpacity(0.45),
+                              color: kAccentPurple.withValues(alpha: 0.45),
                               width: 1.5,
                             ),
                           ),
@@ -140,7 +140,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         borderRadius: BorderRadius.circular(2),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: kNeonPink.withOpacity(0.6),
+                                            color: kNeonPink.withValues(alpha: 0.6),
                                             blurRadius: 10,
                                             spreadRadius: 1,
                                           ),
@@ -233,7 +233,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           children: [
                             Icon(
                               _showServerField ? Icons.dns_rounded : Icons.dns_outlined,
-                              color: kTextSecondary.withOpacity(0.6),
+                              color: kTextSecondary.withValues(alpha: 0.6),
                               size: 16,
                             ),
                             const SizedBox(width: 6),
@@ -243,7 +243,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: kTextSecondary.withOpacity(0.5),
+                                  color: kTextSecondary.withValues(alpha: 0.5),
                                   fontSize: 10,
                                   letterSpacing: 0.5,
                                 ),
@@ -252,7 +252,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             const SizedBox(width: 4),
                             Icon(
                               _showServerField ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-                              color: kTextSecondary.withOpacity(0.4),
+                              color: kTextSecondary.withValues(alpha: 0.4),
                               size: 14,
                             ),
                           ],
@@ -267,10 +267,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
                           child: Container(
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.04),
+                              color: Colors.white.withValues(alpha: 0.04),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: kPrimaryBlue.withOpacity(0.3),
+                                color: kPrimaryBlue.withValues(alpha: 0.3),
                                 width: 1,
                               ),
                             ),
@@ -290,22 +290,22 @@ class _LoginScreenState extends State<LoginScreen> {
                                       contentPadding: const EdgeInsets.symmetric(
                                           horizontal: 12, vertical: 10),
                                       filled: true,
-                                      fillColor: kDeepBlack.withOpacity(0.5),
+                                      fillColor: kDeepBlack.withValues(alpha: 0.5),
                                       hintText: 'http://192.168.1.100:8080/api/v1',
                                       hintStyle: TextStyle(
-                                        color: kTextSecondary.withOpacity(0.35),
+                                        color: kTextSecondary.withValues(alpha: 0.35),
                                         fontSize: 12,
                                       ),
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(10),
                                         borderSide: BorderSide(
-                                          color: kAccentPurple.withOpacity(0.25),
+                                          color: kAccentPurple.withValues(alpha: 0.25),
                                         ),
                                       ),
                                       enabledBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(10),
                                         borderSide: BorderSide(
-                                          color: kAccentPurple.withOpacity(0.25),
+                                          color: kAccentPurple.withValues(alpha: 0.25),
                                         ),
                                       ),
                                       focusedBorder: OutlineInputBorder(
@@ -360,7 +360,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             decoration: BoxDecoration(
                               gradient: LinearGradient(colors: [
                                 Colors.transparent,
-                                kAccentPurple.withOpacity(0.5),
+                                kAccentPurple.withValues(alpha: 0.5),
                               ]),
                             ),
                           ),
@@ -370,7 +370,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Text(
                             BrandConfig.copyrightText,
                             style: TextStyle(
-                              color: kTextSecondary.withOpacity(0.45),
+                              color: kTextSecondary.withValues(alpha: 0.45),
                               fontSize: 10,
                               letterSpacing: 2,
                             ),
@@ -381,7 +381,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             height: 1,
                             decoration: BoxDecoration(
                               gradient: LinearGradient(colors: [
-                                kNeonPink.withOpacity(0.5),
+                                kNeonPink.withValues(alpha: 0.5),
                                 Colors.transparent,
                               ]),
                             ),
@@ -413,10 +413,10 @@ class _GlowCircle extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: color.withOpacity(0.06),
+        color: color.withValues(alpha: 0.06),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.18),
+            color: color.withValues(alpha: 0.18),
             blurRadius: size * 0.7,
             spreadRadius: size * 0.15,
           ),
@@ -463,14 +463,14 @@ class _GameField extends StatelessWidget {
         prefixIcon: Icon(icon, color: kAccentPurple, size: 20),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: Colors.white.withOpacity(0.04),
+        fillColor: Colors.white.withValues(alpha: 0.04),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: kAccentPurple.withOpacity(0.3)),
+          borderSide: BorderSide(color: kAccentPurple.withValues(alpha: 0.3)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: kAccentPurple.withOpacity(0.3)),
+          borderSide: BorderSide(color: kAccentPurple.withValues(alpha: 0.3)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -514,7 +514,7 @@ class _GradientButton extends StatelessWidget {
         boxShadow: active
             ? [
                 BoxShadow(
-                  color: kNeonPink.withOpacity(0.4),
+                  color: kNeonPink.withValues(alpha: 0.4),
                   blurRadius: 24,
                   spreadRadius: 0,
                   offset: const Offset(0, 6),

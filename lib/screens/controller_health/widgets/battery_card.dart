@@ -69,15 +69,15 @@ class BatteryCard extends StatelessWidget {
                 ),
               ],
             )
-          : Row(
+          : const Row(
               children: [
-                const Icon(Icons.power_off_rounded,
+                Icon(Icons.power_off_rounded,
                     color: kTextSecondary, size: 22),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Level baterai tidak tersedia dari driver controller ini',
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: kTextSecondary, fontSize: 12),
                   ),
                 ),

@@ -9,6 +9,7 @@ class RealtimeEvent {
   final String type;
   final dynamic payload;
   final DateTime timestamp;
+
   /// Target konsol (dikirim server di level atas untuk routing).
   final String? consoleId;
 
@@ -47,6 +48,7 @@ abstract class RealtimeEventType {
   static const ping = 'PING';
   static const tvWake = 'TV_WAKE';
   static const tvSleep = 'TV_SLEEP';
+  static const tvVolume = 'TV_VOLUME';
   static const tvScreensaver = 'TV_SCREENSAVER';
   static const tvNotification = 'TV_NOTIFICATION';
 }

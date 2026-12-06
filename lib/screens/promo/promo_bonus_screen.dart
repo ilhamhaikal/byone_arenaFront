@@ -400,7 +400,7 @@ class _PromoFormDialogState extends State<_PromoFormDialog> {
               contentPadding: EdgeInsets.zero,
               title: const Text('Aktif', style: TextStyle(fontSize: 13)),
               value: _active,
-              activeColor: kSuccessColor,
+              activeThumbColor: kSuccessColor,
               onChanged: (v) => setState(() => _active = v),
             ),
             if (_error != null)

@@ -672,7 +672,7 @@ class _RecipeDialogState extends State<_RecipeDialog> {
                               Expanded(
                                 flex: 3,
                                 child: DropdownButtonFormField<String>(
-                                  value: r.ingredientId,
+                                  initialValue: r.ingredientId,
                                   decoration: const InputDecoration(
                                       labelText: 'Bahan',
                                       isDense: true),
@@ -695,7 +695,7 @@ class _RecipeDialogState extends State<_RecipeDialog> {
                                 width: 70,
                                 child: TextField(
                                   controller: r.qty,
-                                  keyboardType: TextInputType.numberWithOptions(
+                                  keyboardType: const TextInputType.numberWithOptions(
                                       decimal: true),
                                   decoration: const InputDecoration(
                                       labelText: 'Qty', isDense: true),

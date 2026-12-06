@@ -129,7 +129,7 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: _scope,
+                  initialValue: _scope,
                   decoration:
                       const InputDecoration(labelText: 'Berlaku Untuk'),
                   dropdownColor: kCardColor,
@@ -145,7 +145,7 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: _ruleType,
+                  initialValue: _ruleType,
                   decoration:
                       const InputDecoration(labelText: 'Jenis Aturan'),
                   dropdownColor: kCardColor,
@@ -167,7 +167,7 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: _discountType,
+                        initialValue: _discountType,
                         decoration:
                             const InputDecoration(labelText: 'Tipe Diskon'),
                         dropdownColor: kCardColor,
@@ -208,7 +208,7 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<int>(
-                          value: _startHour,
+                          initialValue: _startHour,
                           decoration: const InputDecoration(
                               labelText: 'Jam Mulai'),
                           dropdownColor: kCardColor,
@@ -225,7 +225,7 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: DropdownButtonFormField<int>(
-                          value: _endHour,
+                          initialValue: _endHour,
                           decoration: const InputDecoration(
                               labelText: 'Jam Selesai'),
                           dropdownColor: kCardColor,

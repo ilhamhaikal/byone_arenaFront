@@ -14,8 +14,10 @@ switch foreground/background seperti app Android biasa). INI SALAH.
   2. **Live** — saat ada sinyal "live" dari backend (sesi aktif berjalan),
      JANGAN tampilkan idle screensaver (render blank/transparent, biarkan
      konten asli terlihat).
-  3. **Warning overlay** — sisa 5 menit terakhir & sisa 10 detik terakhir
-     (overlay di atas state manapun yang sedang aktif).
+  3. **Warning overlay** — sisa 10 menit, 5 menit, & 10 detik terakhir
+     (overlay di atas state manapun yang sedang aktif). Warning 10 menit dan
+     5 menit tampil sekali selama 15 detik; warning 10 detik terakhir tampil
+     terus sampai waktu habis.
   4. **Waktu Habis** — begitu waktu habis, tampilkan layar "waktu habis",
      lalu lanjut kembali ke Idle Screensaver.
 - TIDAK ADA tombol LIVE yang di-tap user untuk minimize app. "Sinyal live"

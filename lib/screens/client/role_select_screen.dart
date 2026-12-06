@@ -74,13 +74,13 @@ class _RoleSelectScreenState extends State<RoleSelectScreen>
                         size: 56, color: Colors.white),
                   ),
                   const SizedBox(height: 24),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
                         BrandConfig.appName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
                           color: kTextPrimary,

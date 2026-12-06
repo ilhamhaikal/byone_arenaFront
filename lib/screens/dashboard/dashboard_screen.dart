@@ -38,6 +38,7 @@ import '../../services/api_service.dart';
 import '../license/license_screen.dart';
 import '../membership/membership_screen.dart';
 import '../rental/rental_screen.dart';
+import '../rental/change_duration_dialog.dart';
 import '../discount/discount_screen.dart';
 import '../voucher/voucher_screen.dart';
 import '../promo/promo_bonus_screen.dart';
@@ -250,7 +251,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // dengan layar aktivasi. Ini mencegah menu lain dibuka lewat navigasi.
     final lockStatus = context.watch<LicenseProvider>().status;
     if (lockStatus != null && lockStatus.isBlocked) {
-      return const LicenseScreen(autoStartOnline: false);
+      return const LicenseScreen(autoStartOnline: true);
     }
     final pages = [
       _HomeTab(
@@ -906,7 +907,7 @@ class _HomeTabState extends State<_HomeTab> {
               final ingredientProv = context.watch<IngredientProvider>();
               final licenseStatus = context.watch<LicenseProvider>().status;
               if (licenseStatus != null && licenseStatus.isBlocked) {
-                return const LicenseScreen(autoStartOnline: false);
+                return const LicenseScreen(autoStartOnline: true);
               }
               final fmt = NumberFormat('#,###', 'id');
               final chartRental = chartProv.rentalValues;
@@ -974,13 +975,16 @@ class _HomeTabState extends State<_HomeTab> {
                           payments: paymentProv.pendingPayments,
                         ),
                       ),
-                    // ── Banner sesi terputus (listrik/offline) ──
-                    if (auth.user?.role != 'kasir' &&
-                        dashSummary != null &&
+                    // ── Banner sesi terputus (listrik/offline/simpan waktu) ──
+                    if (dashSummary != null &&
                         dashSummary.activeInterruptedSessions.isNotEmpty)
                       SliverToBoxAdapter(
                         child: _InterruptedSessionsBanner(
                           sessions: dashSummary.activeInterruptedSessions,
+                          // Pemulihan tetap khusus admin (lihat AdminOnly di
+                          // route /sessions/:id/recover), tetapi notifikasi
+                          // simpan waktu harus tetap terlihat oleh kasir.
+                          canRecover: auth.user?.role != 'kasir',
                           onChanged: () {
                             context
                                 .read<DashboardSummaryProvider>()
@@ -1293,8 +1297,7 @@ class _PremiumStatsGrid extends StatelessWidget {
               title: 'MAKANAN',
               value: 'Rp ${fmt.format(foodRevenue.toInt())}',
               subtitle:
-                  '$foodOrders Order • Bersih Rp ${fmt.format(foodNetRevenue.toInt())}' +
-                      (pendingFood > 0 ? ' • $pendingFood Pending' : ''),
+                  '$foodOrders Order • Bersih Rp ${fmt.format(foodNetRevenue.toInt())}${pendingFood > 0 ? ' • $pendingFood Pending' : ''}',
               icon: Icons.restaurant_rounded,
               illustrationIcon: Icons.fastfood_rounded,
               gradient: const [Color(0xFFF97316), Color(0xFFF59E0B)],
@@ -2010,7 +2013,7 @@ class _QuickActions extends StatelessWidget {
             LayoutBuilder(
               builder: (context, constraints) {
                 final w = constraints.maxWidth;
-                final gap = 10.0;
+                const gap = 10.0;
                 // 4 kolom di layar lebar, 3 di sedang, 2 di kecil.
                 final columns = w >= 520 ? 4 : (w >= 380 ? 3 : 2);
                 final btnWidth = (w - ((columns - 1) * gap)) / columns;
@@ -2558,7 +2561,7 @@ class _HeaderGlowPainter extends CustomPainter {
         // Outer glow
         final glow = Paint()
           ..color = d.color.withAlpha((a * 180).round())
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 4);
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
         canvas.drawCircle(
             Offset(d.x * size.width, d.y * size.height), d.r + 2, glow);
       }
@@ -2572,287 +2575,7 @@ class _HeaderGlowPainter extends CustomPainter {
       t != oldDelegate.t;
 }
 
-// ── Old StatsSection (kept for backward compat) ────────────────────────
-class _StatsSection extends StatelessWidget {
-  final SessionProvider session;
-  final ConsoleProvider console;
-  final DashboardSummaryModel? summary;
-  const _StatsSection(
-      {required this.session, required this.console, this.summary});
-
-  @override
-  Widget build(BuildContext context) {
-    final fmt = NumberFormat('#,###', 'id');
-
-    // Value helpers — Sesi Aktif selalu dari SessionProvider (real-time),
-    // stat lainnya pakai summary jika tersedia, fallback ke provider
-    final activeCount = session.activeCount;
-    final totalConsoles = summary?.totalConsoles ?? console.overview.length;
-    final availableConsoles = summary?.availableConsoles ??
-        console.overview.where((c) => c.isAvailable).length;
-    final revenue = summary?.totalRevenue ?? 0;
-    final voucherCount = summary?.voucherUsageCount ?? 0;
-    final transactions = summary?.totalTransactions ?? 0;
-    final dailyRentalRevenue = summary?.dailyRentalRevenue ?? 0;
-    final dailyRentalCount = summary?.dailyRentalCount ?? 0;
-    final membershipRevenue = summary?.membershipRevenue ?? 0;
-    final membershipCount = summary?.membershipCount ?? 0;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final w = constraints.maxWidth;
-        final crossAxisCount = w >= 1400
-            ? 6
-            : w >= 1000
-                ? 4
-                : w >= 600
-                    ? 3
-                    : 2;
-        // Responsive aspect: mobile → card lebih lebar/pendek, desktop → lebih tinggi
-        final childAspect = w >= 1000
-            ? 1.5
-            : w >= 600
-                ? 1.6
-                : 1.8;
-
-        return GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: crossAxisCount,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          childAspectRatio: childAspect,
-          children: [
-            _StatCard(
-              label: 'Sesi Aktif',
-              value: '$activeCount',
-              icon: Icons.play_circle_rounded,
-              gradient: kGradientBlue,
-              glowColor: kPrimaryBlue,
-            ),
-            _StatCard(
-              label: 'Pendapatan',
-              value: 'Rp ${fmt.format(revenue.toInt())}',
-              icon: Icons.monetization_on_rounded,
-              gradient: kGradientGreen,
-              glowColor: kSuccessColor,
-            ),
-            _StatCard(
-              label: 'Total Konsol',
-              value: '$totalConsoles',
-              icon: Icons.sports_esports_rounded,
-              gradient: kGradientPurple,
-              glowColor: kAccentPurple,
-            ),
-            _StatCard(
-              label: 'Tersedia',
-              value: '$availableConsoles',
-              icon: Icons.check_circle_outline_rounded,
-              gradient: kGradientGreen,
-              glowColor: kSuccessColor,
-            ),
-            _StatCard(
-              label: 'Voucher Dipakai',
-              value: '$voucherCount',
-              icon: Icons.confirmation_number_rounded,
-              gradient: kGradientPink,
-              glowColor: kNeonPink,
-            ),
-            _StatCard(
-              label: 'Transaksi',
-              value: '$transactions',
-              icon: Icons.receipt_long_rounded,
-              gradient: kGradientAmber,
-              glowColor: kWarningColor,
-            ),
-            _StatCard(
-              label: 'Rental Harian',
-              value: dailyRentalCount > 0
-                  ? '${dailyRentalCount} • Rp ${fmt.format(dailyRentalRevenue.toInt())}'
-                  : '0',
-              icon: Icons.home_rounded,
-              gradient: kGradientBlue,
-              glowColor: kPrimaryBlue,
-            ),
-            _StatCard(
-              label: 'Membership',
-              value: membershipCount > 0
-                  ? '${membershipCount} • Rp ${fmt.format(membershipRevenue.toInt())}'
-                  : '0',
-              icon: Icons.card_membership_rounded,
-              gradient: kGradientPurple,
-              glowColor: kAccentPurple,
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-  final LinearGradient gradient;
-  final Color glowColor;
-
-  const _StatCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.gradient,
-    required this.glowColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFF13131F),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: glowColor.withAlpha(25), width: 0.6),
-        boxShadow: [
-          BoxShadow(
-            color: glowColor.withAlpha(10),
-            blurRadius: 16,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Icon with glow
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              gradient: gradient,
-              borderRadius: BorderRadius.circular(10),
-              boxShadow: [
-                BoxShadow(
-                  color: glowColor.withAlpha(60),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Icon(icon, color: Colors.white, size: 18),
-          ),
-          // Value + label
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  value,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    height: 1.1,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: kTextSecondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 // ─── Shared widgets ─────────────────────────────────────────────────────────
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  final int count;
-  const _SectionHeader({required this.title, required this.count});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(title,
-            style: const TextStyle(
-                color: kTextPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w600)),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(
-            gradient: kGradientBlue,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text('$count',
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600)),
-        ),
-      ],
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  final IconData icon;
-  final String message;
-  final String? sub;
-  const _EmptyState({required this.icon, required this.message, this.sub});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: kCardColor,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: kBorderColor),
-              ),
-              child: Icon(icon, size: 24, color: kTextSecondary),
-            ),
-            const SizedBox(height: 10),
-            Text(message,
-                style: const TextStyle(
-                    color: kTextPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500)),
-            if (sub != null) ...[
-              const SizedBox(height: 4),
-              Text(sub!,
-                  style: const TextStyle(color: kTextSecondary, fontSize: 11)),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 // ─── Dashboard session card (compact, stateless) ──────────────────────────
 // Tidak pakai Timer — elapsed time di-refresh oleh dashboard poll 15 detik,
 // cukup untuk overview. Menghindari setState/detik yang membebani resize.
@@ -2873,8 +2596,7 @@ class _DashSessionCard extends StatelessWidget {
     // ── Sisa waktu sesi ──
     // endScheduledAt null = sesi open-ended (tanpa batas waktu).
     final endAt = session.endScheduledAt;
-    final remainingSec =
-        endAt == null ? null : endAt.difference(DateTime.now()).inSeconds;
+    final remainingSec = endAt?.difference(DateTime.now()).inSeconds;
     final remainingMin =
         remainingSec == null ? null : (remainingSec / 60).ceil();
     final isOvertime = remainingMin != null && remainingMin <= 0;
@@ -2893,6 +2615,17 @@ class _DashSessionCard extends StatelessWidget {
             : remainingMin! <= 10
                 ? kWarningColor
                 : kSuccessColor;
+
+    // Durasi yang dibooking, ditampilkan di bawah timer elapsed supaya
+    // tidak tertukar dengan label "Sisa ..." (mis. "bermain · 2j" +
+    // "Sisa 1j 21m" = total 2 jam, sisa 1 jam 21 menit).
+    final bookedMinutes = session.bookedDurationMinutes ?? 0;
+    final bookedShort = bookedMinutes <= 0
+        ? null
+        : bookedMinutes >= 60
+            ? '${bookedMinutes ~/ 60}j'
+                '${bookedMinutes % 60 == 0 ? '' : ' ${bookedMinutes % 60}m'}'
+            : '${bookedMinutes}m';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -2923,7 +2656,7 @@ class _DashSessionCard extends StatelessWidget {
                   BoxShadow(color: typeColor.withAlpha(80), blurRadius: 8)
                 ],
               ),
-              child: Center(
+              child: const Center(
                 child: Icon(
                   Icons.sports_esports,
                   color: Colors.white,
@@ -2941,6 +2674,8 @@ class _DashSessionCard extends StatelessWidget {
                       session.consoleName.isEmpty
                           ? session.consoleType
                           : session.consoleName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           color: typeColor,
                           fontWeight: FontWeight.bold,
@@ -2948,6 +2683,8 @@ class _DashSessionCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     session.customerName ?? 'Umum (Tamu)',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: kTextSecondary, fontSize: 12),
                   ),
                 ],
@@ -2976,8 +2713,10 @@ class _DashSessionCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const Text('bermain',
-                    style: TextStyle(color: kTextSecondary, fontSize: 10)),
+                Text(
+                  bookedShort == null ? 'bermain' : 'bermain · $bookedShort',
+                  style: const TextStyle(color: kTextSecondary, fontSize: 10),
+                ),
                 const SizedBox(height: 5),
                 Container(
                   padding:
@@ -3012,8 +2751,103 @@ class _DashSessionCard extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(width: 2),
+            IconButton(
+              tooltip: (session.isPackage ||
+                      (session.bookedDurationMinutes ?? 0) <= 0)
+                  ? 'Ubah durasi tidak tersedia'
+                  : 'Ubah durasi/tagihan',
+              onPressed: (session.isPackage ||
+                      (session.bookedDurationMinutes ?? 0) <= 0)
+                  ? null
+                  : () => showChangeDurationDialog(
+                        context,
+                        sessionId: session.id,
+                        consoleName: session.consoleName.isEmpty
+                            ? session.consoleType
+                            : session.consoleName,
+                        customerName: session.customerName ?? 'Umum',
+                        currentDurationMinutes:
+                            session.bookedDurationMinutes ?? 0,
+                        elapsedMinutes: session.elapsed.inMinutes,
+                        pricePerHour: session.pricePerHour,
+                        onChanged: () {
+                          context.read<ConsoleProvider>().loadOverview();
+                          context
+                              .read<DashboardSummaryProvider>()
+                              .loadSummary();
+                        },
+                      ),
+              icon: const Icon(Icons.edit_calendar_rounded),
+              iconSize: 18,
+              color: kAccentPurple,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+            ),
+            _NotifyRemainingButton(session: session),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Tombol kecil di kartu sesi aktif untuk mengirim notifikasi "Sisa Waktu"
+/// ke TV client yang terhubung dengan konsol sesi tersebut.
+class _NotifyRemainingButton extends StatefulWidget {
+  final SessionModel session;
+  const _NotifyRemainingButton({required this.session});
+
+  @override
+  State<_NotifyRemainingButton> createState() => _NotifyRemainingButtonState();
+}
+
+class _NotifyRemainingButtonState extends State<_NotifyRemainingButton> {
+  bool _sending = false;
+
+  bool get _enabled => widget.session.endScheduledAt != null;
+
+  Future<void> _send() async {
+    if (_sending || !_enabled) return;
+    setState(() => _sending = true);
+    final sessionProvider = context.read<SessionProvider>();
+    final result = await sessionProvider.notifyRemaining(widget.session.id);
+    if (!mounted) return;
+    setState(() => _sending = false);
+    if (result == null) {
+      showErrorDialog(
+          sessionProvider.error ?? 'Gagal mengirim notifikasi sisa waktu');
+      return;
+    }
+    final consoleName = widget.session.consoleName.isEmpty
+        ? widget.session.consoleType
+        : widget.session.consoleName;
+    await showSuccessDialog(
+      'Notifikasi sisa waktu dikirim ke TV $consoleName.\n\n${result.message}',
+      title: 'Notifikasi Terkirim',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: _enabled
+          ? 'Tampilkan notifikasi sisa waktu'
+          : 'Sesi tanpa batas waktu',
+      child: IconButton(
+        onPressed: _enabled && !_sending ? _send : null,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+        iconSize: 18,
+        color: kPrimaryBlue,
+        icon: _sending
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: kPrimaryBlue),
+              )
+            : const Icon(Icons.notifications_active_rounded),
       ),
     );
   }
@@ -3029,6 +2863,8 @@ class _PendingPaymentsBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fmt = NumberFormat('#,###', 'id');
+    final total = payments.fold<double>(0, (sum, p) => sum + p.amount);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Material(
@@ -3076,7 +2912,7 @@ class _PendingPaymentsBanner extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Ada $count pembayaran extend yang belum dikonfirmasi',
+                        'Ada $count tagihan pending • Rp ${fmt.format(total.toInt())}',
                         style: const TextStyle(
                           color: kAccentPurple,
                           fontSize: 13,
@@ -3518,9 +3354,13 @@ class _InterruptedSessionsBanner extends StatefulWidget {
   final List<InterruptedSessionSummary> sessions;
   final VoidCallback onChanged;
 
+  /// Kasir menerima notifikasi, tetapi pemulihan tetap khusus admin.
+  final bool canRecover;
+
   const _InterruptedSessionsBanner({
     required this.sessions,
     required this.onChanged,
+    this.canRecover = true,
   });
 
   @override
@@ -3615,7 +3455,8 @@ class _InterruptedSessionsBannerState
                 itemBuilder: (ctx, i) {
                   final item = items[i];
                   final expiry = item.savedTimeExpiresAt;
-                  final canRecover = !item.isPackage || packageWindow;
+                  final canRecover =
+                      widget.canRecover && (!item.isPackage || packageWindow);
                   final isLoading = loadingId == item.sessionId;
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -3631,30 +3472,35 @@ class _InterruptedSessionsBannerState
                       style:
                           const TextStyle(color: kTextSecondary, fontSize: 10),
                     ),
-                    trailing: isLoading
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: kWarningColor),
-                          )
-                        : TextButton(
-                            onPressed: canRecover && loadingId == null
-                                ? () async {
-                                    final ok = await _recover(
-                                      item,
-                                      onLoading: (id) {
-                                        if (!ctx.mounted) return;
-                                        setDialogState(() => loadingId = id);
-                                      },
-                                    );
-                                    if (ok && ctx.mounted) {
-                                      Navigator.pop(ctx, true);
-                                    }
-                                  }
-                                : null,
-                            child: const Text('Pulihkan'),
-                          ),
+                    trailing: !widget.canRecover
+                        ? const Text('Khusus admin',
+                            style:
+                                TextStyle(color: kTextSecondary, fontSize: 10))
+                        : isLoading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: kWarningColor),
+                              )
+                            : TextButton(
+                                onPressed: canRecover && loadingId == null
+                                    ? () async {
+                                        final ok = await _recover(
+                                          item,
+                                          onLoading: (id) {
+                                            if (!ctx.mounted) return;
+                                            setDialogState(
+                                                () => loadingId = id);
+                                          },
+                                        );
+                                        if (ok && ctx.mounted) {
+                                          Navigator.pop(ctx, true);
+                                        }
+                                      }
+                                    : null,
+                                child: const Text('Pulihkan'),
+                              ),
                   );
                 },
               ),
@@ -3712,11 +3558,14 @@ class _InterruptedSessionsBannerState
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Sisa waktu dari listrik mati, TV offline, atau simpan waktu '
-            'non-member. Bisa dipulihkan dengan voucher GRATIS sebelum '
-            'kedaluwarsa.',
-            style: TextStyle(color: kTextSecondary, fontSize: 11),
+          Text(
+            widget.canRecover
+                ? 'Sisa waktu dari listrik mati, TV offline, atau simpan waktu '
+                    'non-member. Bisa dipulihkan dengan voucher GRATIS sebelum '
+                    'kedaluwarsa.'
+                : 'Sisa waktu dari listrik mati, TV offline, atau simpan waktu '
+                    'non-member. Minta admin memulihkan sebelum kedaluwarsa.',
+            style: const TextStyle(color: kTextSecondary, fontSize: 11),
           ),
           const SizedBox(height: 10),
           Row(

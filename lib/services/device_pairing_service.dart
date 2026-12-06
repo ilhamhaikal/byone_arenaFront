@@ -9,7 +9,7 @@ class DevicePairingService {
   /// TANPA mengikatnya ke konsol. Dipakai form Tambah Konsol agar kolom IP
   /// bisa terisi otomatis dari TV.
   Future<Map<String, dynamic>> resolveCode(String code) async {
-    final response = await _api.post(ApiConfig.devices + '/resolve-code', {
+    final response = await _api.post('${ApiConfig.devices}/resolve-code', {
       'code': code,
     });
     return (response['data'] as Map<String, dynamic>?) ?? const {};
@@ -23,7 +23,7 @@ class DevicePairingService {
     required String code,
     required String consoleId,
   }) async {
-    final response = await _api.post(ApiConfig.devices + '/bind-by-code', {
+    final response = await _api.post('${ApiConfig.devices}/bind-by-code', {
       'code': code,
       'consoleId': consoleId,
     });

@@ -179,10 +179,8 @@ class _MenuFormDialogState extends State<MenuFormDialog> {
         final created = await menuService.createMenu(data);
         menuId = created.id;
       }
-      if (menuId != null) {
-        // Kirim juga saat kosong agar resep lama benar-benar terhapus.
-        await ingredientService.setMenuIngredients(menuId, recipeItems);
-      }
+      // Kirim juga saat kosong agar resep lama benar-benar terhapus.
+      await ingredientService.setMenuIngredients(menuId, recipeItems);
       if (mounted) {
         await context.read<MenuProvider>().loadMenus();
       }
@@ -239,7 +237,7 @@ class _MenuFormDialogState extends State<MenuFormDialog> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: _category,
+                        initialValue: _category,
                         decoration:
                             const InputDecoration(labelText: 'Kategori'),
                         dropdownColor: kCardColor,
@@ -350,7 +348,7 @@ class _MenuFormDialogState extends State<MenuFormDialog> {
                             Expanded(
                               flex: 3,
                               child: DropdownButtonFormField<String>(
-                                value: r.ingredientId,
+                                initialValue: r.ingredientId,
                                 isExpanded: true,
                                 decoration: const InputDecoration(
                                     labelText: 'Bahan', isDense: true),
@@ -377,7 +375,7 @@ class _MenuFormDialogState extends State<MenuFormDialog> {
                               width: 70,
                               child: TextField(
                                 controller: r.qty,
-                                keyboardType: TextInputType.numberWithOptions(
+                                keyboardType: const TextInputType.numberWithOptions(
                                     decimal: true),
                                 decoration: const InputDecoration(
                                     labelText: 'Qty', isDense: true),

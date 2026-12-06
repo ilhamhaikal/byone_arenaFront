@@ -291,32 +291,32 @@ class _ConsoleStack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return const Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         // PS4 Slim
         _ConsoleIcon(
           icon: Icons.sports_esports,
-          gradient: const LinearGradient(colors: [kPrimaryBlue, Color(0xFF0D47A1)]),
+          gradient: LinearGradient(colors: [kPrimaryBlue, Color(0xFF0D47A1)]),
           glow: kPrimaryBlue,
           label: 'PS4',
           size: 52,
         ),
-        const SizedBox(width: 20),
+        SizedBox(width: 20),
         // PS5 (larger, center)
         _ConsoleIcon(
           icon: Icons.sports_esports,
-          gradient: const LinearGradient(colors: [Color(0xFF7C3AED), Color(0xFF4C1D95)]),
+          gradient: LinearGradient(colors: [Color(0xFF7C3AED), Color(0xFF4C1D95)]),
           glow: kAccentPurple,
           label: 'PS5',
           size: 60,
         ),
-        const SizedBox(width: 20),
+        SizedBox(width: 20),
         // Nintendo Switch
         _ConsoleIcon(
           icon: Icons.videogame_asset,
-          gradient: const LinearGradient(colors: [kNeonPink, Color(0xFF9D174D)]),
+          gradient: LinearGradient(colors: [kNeonPink, Color(0xFF9D174D)]),
           glow: kNeonPink,
           label: 'SWITCH',
           size: 48,

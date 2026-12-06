@@ -165,7 +165,7 @@ class _VoucherFormDialogState extends State<VoucherFormDialog> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: _discountType,
+                        initialValue: _discountType,
                         isExpanded: true,
                         decoration:
                             const InputDecoration(labelText: 'Tipe Diskon'),

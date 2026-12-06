@@ -19,7 +19,7 @@ class NativeOverlayService {
 
   static const MethodChannel _channel = MethodChannel('byone/device');
 
-  static bool _permissionChecked = false;
+  static bool _permissionRequested = false;
   static bool _hasPermission = false;
   static bool _overlayActive = false;
 
@@ -37,20 +37,25 @@ class NativeOverlayService {
   /// di-cache selama proses app masih hidup supaya tidak berulang kali
   /// membuka layar Settings tiap kali state berubah ke active.
   static Future<bool> ensurePermission() async {
-    if (_permissionChecked && _hasPermission) return true;
     try {
+      // Cek ulang murah setiap tick; jangan cache "false" permanen supaya
+      // izin yang baru diberikan lewat Settings langsung terdeteksi.
       _hasPermission =
           await _channel.invokeMethod<bool>('hasOverlayPermission') ?? false;
-      if (!_hasPermission) {
-        _hasPermission =
-            await _channel.invokeMethod<bool>('requestOverlayPermission') ??
-                false;
+      if (_hasPermission) {
+        return true;
+      }
+      // Buka halaman Settings HANYA SEKALI per proses aplikasi. Sebelumnya
+      // pemanggilan ini terjadi setiap tick saat izin belum ada sehingga
+      // halaman izin Android terus dibuka/refresh berulang.
+      if (!_permissionRequested) {
+        _permissionRequested = true;
+        await _channel.invokeMethod<bool>('requestOverlayPermission');
       }
     } catch (e) {
       debugPrint('NativeOverlayService.ensurePermission error: $e');
       _hasPermission = false;
     }
-    _permissionChecked = true;
     return _hasPermission;
   }
 

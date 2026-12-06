@@ -11,13 +11,17 @@ class ConsoleService {
   Future<List<ConsoleModel>> getAll() async {
     final response = await _api.get(ApiConfig.consoles);
     final list = response['data'] as List<dynamic>;
-    return list.map((e) => ConsoleModel.fromJson(e as Map<String, dynamic>)).toList();
+    return list
+        .map((e) => ConsoleModel.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   Future<List<ConsoleModel>> getAvailable() async {
     final response = await _api.get(ApiConfig.availableConsoles);
     final list = response['data'] as List<dynamic>;
-    return list.map((e) => ConsoleModel.fromJson(e as Map<String, dynamic>)).toList();
+    return list
+        .map((e) => ConsoleModel.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   Future<List<ConsoleOverviewModel>> getOverview() async {
@@ -66,7 +70,9 @@ class ConsoleService {
 
   // ── Price Preview ──────────────────────────────────────────────────────
   Future<PricePreviewModel> getPrice(String consoleId,
-      {required int durationMinutes, String? voucherCode, String? customerId}) async {
+      {required int durationMinutes,
+      String? voucherCode,
+      String? customerId}) async {
     final params = <String, String>{
       'duration': durationMinutes.toString(),
     };
@@ -76,8 +82,8 @@ class ConsoleService {
     if (customerId != null && customerId.isNotEmpty) {
       params['customerId'] = customerId;
     }
-    final response = await _api.get(
-        '${ApiConfig.consoles}/$consoleId/price', params);
+    final response =
+        await _api.get('${ApiConfig.consoles}/$consoleId/price', params);
     final data = response['data'];
     if (data is Map<String, dynamic>) {
       return PricePreviewModel.fromJson(data);
@@ -94,12 +100,16 @@ class ConsoleService {
     await _api.post('${ApiConfig.consoles}/$id/sleep', {});
   }
 
+  Future<void> volume(String id, String action) async {
+    await _api.post('${ApiConfig.consoles}/$id/volume', {'action': action});
+  }
+
   // ── TV Logs ─────────────────────────────────────────────────────────────
   Future<TvLogResponse> getTvLogs(String consoleId, {String? date}) async {
     final params = <String, String>{};
     if (date != null && date.isNotEmpty) params['date'] = date;
-    final response = await _api.get(
-        '${ApiConfig.consoles}/$consoleId/tv-logs', params);
+    final response =
+        await _api.get('${ApiConfig.consoles}/$consoleId/tv-logs', params);
     // _handleResponse returns full body: { success, data: { logs, unauthorizedLogs, unauthorizedCount, totalOnMinutes, authorizedMinutes, unauthorizedMinutes, activeSession? } }
     final data = response['data'] as Map<String, dynamic>?;
     final logsRaw = data?['logs'] as List<dynamic>?;
@@ -118,8 +128,9 @@ class ConsoleService {
       totalOnMinutes: (data?['totalOnMinutes'] as num?)?.toInt() ?? 0,
       authorizedMinutes: (data?['authorizedMinutes'] as num?)?.toInt() ?? 0,
       unauthorizedMinutes: (data?['unauthorizedMinutes'] as num?)?.toInt() ?? 0,
-      activeSession:
-          activeSessionJson != null ? TvActiveSession.fromJson(activeSessionJson) : null,
+      activeSession: activeSessionJson != null
+          ? TvActiveSession.fromJson(activeSessionJson)
+          : null,
     );
   }
 }

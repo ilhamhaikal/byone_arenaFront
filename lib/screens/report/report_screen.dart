@@ -77,7 +77,10 @@ class _ReportScreenState extends State<ReportScreen> {
           child: child!),
     );
     if (range != null) {
-      setState(() { _startDate = range.start; _endDate = range.end; });
+      setState(() {
+        _startDate = range.start;
+        _endDate = range.end;
+      });
       _load();
     }
   }
@@ -126,8 +129,7 @@ class _ReportScreenState extends State<ReportScreen> {
                     ),
                     label: Text(
                       _staffMode ? 'Ringkasan' : 'Per Petugas',
-                      style: const TextStyle(
-                          color: kPrimaryBlue, fontSize: 12),
+                      style: const TextStyle(color: kPrimaryBlue, fontSize: 12),
                     ),
                   ),
           if (!_staffMode)
@@ -154,122 +156,145 @@ class _ReportScreenState extends State<ReportScreen> {
       body: _staffMode
           ? const StaffReportView()
           : Consumer<ReportProvider>(
-        builder: (context, p, _) {
-          if (p.isLoading && p.report == null) return const Center(child: CircularProgressIndicator(color: kPrimaryBlue));
-          if (p.error != null) return _buildError(p.error!, _load);
-          final r = p.report;
-          if (r == null) return const Center(
-            child: Text('Pilih rentang tanggal', style: TextStyle(color: kTextSecondary)));
-          return RefreshIndicator(
-            color: kPrimaryBlue,
-            backgroundColor: kSurface,
-            onRefresh: _load,
-            child: SingleChildScrollView(
-              key: const PageStorageKey('report-scroll'),
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _RevenueSummaryCard(
-                    revenue: r.revenue,
-                    period: r.period,
-                    transactions: r.transactions),
-                const SizedBox(height: 16),
-                _IncomeSourcesCard(revenue: r.revenue),
-                const SizedBox(height: 16),
-                _SectionHeader('Penjualan Member', Icons.card_membership_rounded,
-                    subtitle:
-                        'Pendapatan dari penjualan membership pada periode ini.'),
-                const SizedBox(height: 10),
-                _MembershipSalesCard(revenue: r.revenue),
-                const SizedBox(height: 16),
-                _SectionHeader('Diskon & Voucher', Icons.local_offer_rounded,
-                    subtitle:
-                        'Diskon otomatis langsung mengurangi transaksi. '
-                        'Voucher dihitung dari jumlah pemakaian.'),
-                const SizedBox(height: 10),
-                _DiscountReportCard(
-                    revenue: r.revenue,
-                    transactions: r.transactions,
-                    foodSales: r.foodSales),
-                const SizedBox(height: 16),
-                if (r.paymentMethods.isNotEmpty) ...[
-                  _SectionHeader('Cara Pelanggan Membayar', Icons.payment_rounded,
-                      subtitle: 'Berapa banyak uang masuk lewat Tunai dan QRIS.'),
-                  const SizedBox(height: 10),
-                  _PaymentMethodsCard(methods: r.paymentMethods),
-                  const SizedBox(height: 24),
-                ],
-                _SectionHeader('Sesi & Durasi Bermain', Icons.timer_rounded,
-                    subtitle: 'Berapa lama pelanggan bermain pada periode ini.'),
-                const SizedBox(height: 10),
-                _SessionsCard(r.sessions),
-                const SizedBox(height: 16),
-                const _PromoBonusCard(),
-                const SizedBox(height: 24),
-                _QuickStats(r),
-                const SizedBox(height: 24),
-                if (r.foodSales != null && r.foodSales!.totalOrders > 0) ...[
-                  _SectionHeader('Penjualan Makanan & Minuman',
-                      Icons.restaurant_rounded,
-                      subtitle:
-                          'Pendapatan, HPP bahan, dan laba bersih dari menu terjual.'),
-                  const SizedBox(height: 10),
-                  _FoodSalesCard(food: r.foodSales!),
-                  if (r.foodSales!.topItems.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    _DetailAccordion(
-                      title: 'Menu Terlaris (${r.foodSales!.topItems.length})',
-                      subtitle: 'Menu paling banyak dipesan.',
-                      children: r.foodSales!.topItems
-                          .map((item) => _FoodItemTile(item))
-                          .toList(),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                ],
-                _DetailAccordion(
-                  title: 'Konsol Paling Sering Dipakai',
-                  subtitle: 'Konsol mana yang paling banyak dimainkan.',
-                  children: r.consoles.isEmpty
-                      ? [_EmptyTile('Belum ada data')]
-                      : r.consoles.map((c) => _ConsoleTile(c)).toList(),
-                ),
-                const SizedBox(height: 10),
-                _DetailAccordion(
-                  title: 'Penggunaan Voucher',
-                  subtitle:
-                      'Berapa kali voucher dipakai. Potongan harga sudah masuk transaksi.',
-                  children: r.vouchers.isEmpty
-                      ? [_EmptyTile('Belum ada penggunaan voucher')]
-                      : r.vouchers.map((v) => _VoucherTile(v)).toList(),
-                ),
-                const SizedBox(height: 10),
-                _DetailAccordion(
-                  title: 'Rincian Per Hari',
-                  subtitle: 'Pendapatan tiap tanggal dalam periode.',
-                  children: r.dailyBreakdown.isEmpty
-                      ? [_EmptyTile('Belum ada data')]
-                      : r.dailyBreakdown.map((d) => _DailyTile(d)).toList(),
-                ),
-                const SizedBox(height: 24),
-                // ── Modal awal & perbandingan bulanan ──
-                const _MonthlyCapitalSection(),
-              ]),
+              builder: (context, p, _) {
+                if (p.isLoading && p.report == null) {
+                  return const Center(
+                      child: CircularProgressIndicator(color: kPrimaryBlue));
+                }
+                if (p.error != null) return _buildError(p.error!, _load);
+                final r = p.report;
+                if (r == null) {
+                  return const Center(
+                      child: Text('Pilih rentang tanggal',
+                          style: TextStyle(color: kTextSecondary)));
+                }
+                return RefreshIndicator(
+                  color: kPrimaryBlue,
+                  backgroundColor: kSurface,
+                  onRefresh: _load,
+                  child: SingleChildScrollView(
+                    key: const PageStorageKey('report-scroll'),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _RevenueSummaryCard(
+                              revenue: r.revenue,
+                              period: r.period,
+                              transactions: r.transactions),
+                          const SizedBox(height: 16),
+                          _IncomeSourcesCard(revenue: r.revenue),
+                          const SizedBox(height: 16),
+                          const _SectionHeader(
+                              'Penjualan Member', Icons.card_membership_rounded,
+                              subtitle:
+                                  'Pendapatan dari penjualan membership pada periode ini.'),
+                          const SizedBox(height: 10),
+                          _MembershipSalesCard(revenue: r.revenue),
+                          const SizedBox(height: 16),
+                          const _SectionHeader(
+                              'Diskon & Voucher', Icons.local_offer_rounded,
+                              subtitle:
+                                  'Diskon otomatis langsung mengurangi transaksi. '
+                                  'Voucher dihitung dari jumlah pemakaian.'),
+                          const SizedBox(height: 10),
+                          _DiscountReportCard(
+                              revenue: r.revenue,
+                              transactions: r.transactions,
+                              foodSales: r.foodSales),
+                          const SizedBox(height: 16),
+                          if (r.paymentMethods.isNotEmpty) ...[
+                            const _SectionHeader('Cara Pelanggan Membayar',
+                                Icons.payment_rounded,
+                                subtitle:
+                                    'Berapa banyak uang masuk lewat Tunai dan QRIS.'),
+                            const SizedBox(height: 10),
+                            _PaymentMethodsCard(methods: r.paymentMethods),
+                            const SizedBox(height: 24),
+                          ],
+                          const _SectionHeader(
+                              'Sesi & Durasi Bermain', Icons.timer_rounded,
+                              subtitle:
+                                  'Berapa lama pelanggan bermain pada periode ini.'),
+                          const SizedBox(height: 10),
+                          _SessionsCard(r.sessions),
+                          const SizedBox(height: 16),
+                          const _PromoBonusCard(),
+                          const SizedBox(height: 24),
+                          _QuickStats(r),
+                          const SizedBox(height: 24),
+                          if (r.foodSales != null &&
+                              r.foodSales!.totalOrders > 0) ...[
+                            const _SectionHeader('Penjualan Makanan & Minuman',
+                                Icons.restaurant_rounded,
+                                subtitle:
+                                    'Pendapatan, HPP bahan, dan laba bersih dari menu terjual.'),
+                            const SizedBox(height: 10),
+                            _FoodSalesCard(food: r.foodSales!),
+                            if (r.foodSales!.topItems.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              _DetailAccordion(
+                                title:
+                                    'Menu Terlaris (${r.foodSales!.topItems.length})',
+                                subtitle: 'Menu paling banyak dipesan.',
+                                children: r.foodSales!.topItems
+                                    .map((item) => _FoodItemTile(item))
+                                    .toList(),
+                              ),
+                            ],
+                            const SizedBox(height: 24),
+                          ],
+                          _DetailAccordion(
+                            title: 'Konsol Paling Sering Dipakai',
+                            subtitle:
+                                'Konsol mana yang paling banyak dimainkan.',
+                            children: r.consoles.isEmpty
+                                ? [_emptyTile('Belum ada data')]
+                                : r.consoles
+                                    .map((c) => _ConsoleTile(c))
+                                    .toList(),
+                          ),
+                          const SizedBox(height: 10),
+                          _DetailAccordion(
+                            title: 'Penggunaan Voucher',
+                            subtitle:
+                                'Berapa kali voucher dipakai. Potongan harga sudah masuk transaksi.',
+                            children: r.vouchers.isEmpty
+                                ? [_emptyTile('Belum ada penggunaan voucher')]
+                                : r.vouchers
+                                    .map((v) => _VoucherTile(v))
+                                    .toList(),
+                          ),
+                          const SizedBox(height: 10),
+                          _DetailAccordion(
+                            title: 'Rincian Per Hari',
+                            subtitle: 'Pendapatan tiap tanggal dalam periode.',
+                            children: r.dailyBreakdown.isEmpty
+                                ? [_emptyTile('Belum ada data')]
+                                : r.dailyBreakdown
+                                    .map((d) => _DailyTile(d))
+                                    .toList(),
+                          ),
+                          const SizedBox(height: 24),
+                          // ── Modal awal & perbandingan bulanan ──
+                          const _MonthlyCapitalSection(),
+                        ]),
+                  ),
+                );
+              },
             ),
-          );
-        },
-      ),
     );
   }
 
   Widget _buildError(String msg, VoidCallback r) => Center(
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      const Icon(Icons.error_outline, size: 48, color: kErrorColor),
-      const SizedBox(height: 12),
-      Text(msg, style: const TextStyle(color: kTextSecondary)),
-      const SizedBox(height: 16),
-      ElevatedButton(onPressed: r, child: const Text('Coba Lagi')),
-    ]));
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.error_outline, size: 48, color: kErrorColor),
+        const SizedBox(height: 12),
+        Text(msg, style: const TextStyle(color: kTextSecondary)),
+        const SizedBox(height: 16),
+        ElevatedButton(onPressed: r, child: const Text('Coba Lagi')),
+      ]));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -325,7 +350,9 @@ class _PromoBonusCard extends StatelessWidget {
           Text(
             '${(minutes / 60).toStringAsFixed(minutes % 60 == 0 ? 0 : 1)} jam',
             style: const TextStyle(
-                color: kSuccessColor, fontSize: 16, fontWeight: FontWeight.bold),
+                color: kSuccessColor,
+                fontSize: 16,
+                fontWeight: FontWeight.bold),
           ),
         ],
       ),
@@ -412,10 +439,12 @@ class _RevenueSummaryCard extends StatelessWidget {
         Wrap(spacing: 22, runSpacing: 10, children: [
           _MiniStat('Nilai Awal (sebelum diskon)',
               'Rp ${f.format(revenue.totalBaseAmount.toInt())}', kTextPrimary),
-          _MiniStat('Diskon Sesi',
-              'Rp ${f.format(revenue.totalAutoDiscount.toInt())}', kWarningColor),
-          _MiniStat('Voucher Dipakai',
-              '${transactions.voucherTransactions}×', kAccentPurple),
+          _MiniStat(
+              'Diskon Sesi',
+              'Rp ${f.format(revenue.totalAutoDiscount.toInt())}',
+              kWarningColor),
+          _MiniStat('Voucher Dipakai', '${transactions.voucherTransactions}×',
+              kAccentPurple),
         ]),
         const SizedBox(height: 8),
         const Text(
@@ -533,7 +562,7 @@ class _MembershipSalesCard extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: _SessStat('${f.format(count)}', 'Member Baru'),
+            child: _SessStat(f.format(count), 'Member Baru'),
           ),
           Expanded(
             child: _SessStat('Rp ${f.format(total.toInt())}', 'Pendapatan'),
@@ -658,8 +687,8 @@ class _DiscountStat extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label,
-                    style: const TextStyle(
-                        color: kTextSecondary, fontSize: 10)),
+                    style:
+                        const TextStyle(color: kTextSecondary, fontSize: 10)),
                 Text(value,
                     style: TextStyle(
                         color: color,
@@ -700,8 +729,7 @@ class _SourceRow extends StatelessWidget {
           width: 30,
           height: 30,
           decoration: BoxDecoration(
-              gradient: item.gradient,
-              borderRadius: BorderRadius.circular(8)),
+              gradient: item.gradient, borderRadius: BorderRadius.circular(8)),
           child: Icon(item.icon, size: 15, color: Colors.white),
         ),
         const SizedBox(width: 12),
@@ -735,8 +763,7 @@ class _SourceRow extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text('${(pct * 100).round()}% dari total',
-                  style:
-                      const TextStyle(color: kTextSecondary, fontSize: 11)),
+                  style: const TextStyle(color: kTextSecondary, fontSize: 11)),
             ],
           ),
         ),
@@ -755,8 +782,7 @@ class _DetailAccordion extends StatefulWidget {
     required this.title,
     this.subtitle,
     required this.children,
-    this.initiallyExpanded = false,
-  });
+  }) : initiallyExpanded = false;
   @override
   State<_DetailAccordion> createState() => _DetailAccordionState();
 }
@@ -799,7 +825,8 @@ class _DetailAccordionState extends State<_DetailAccordion> {
               const SizedBox(width: 8),
               Text(_open ? 'Tutup' : 'Lihat',
                   style: const TextStyle(color: kPrimaryBlue, fontSize: 12)),
-              Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+              Icon(
+                  _open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
                   color: kPrimaryBlue),
             ]),
           ),
@@ -826,44 +853,91 @@ class _QuickStats extends StatelessWidget {
     final f = NumberFormat('#,###', 'id');
     return Column(children: [
       Row(children: [
-        Expanded(child: _QStat(label: 'Sesi', value: '${f.format(r.sessions.totalSessions)}', icon: Icons.play_circle_rounded, g: kGradientBlue)),
+        Expanded(
+            child: _QStat(
+                label: 'Sesi',
+                value: f.format(r.sessions.totalSessions),
+                icon: Icons.play_circle_rounded,
+                g: kGradientBlue)),
         const SizedBox(width: 8),
-        Expanded(child: _QStat(label: 'Durasi', value: _fmtMinutes(r.sessions.totalPlayMinutes), icon: Icons.timer_rounded, g: kGradientPurple)),
+        Expanded(
+            child: _QStat(
+                label: 'Durasi',
+                value: _fmtMinutes(r.sessions.totalPlayMinutes),
+                icon: Icons.timer_rounded,
+                g: kGradientPurple)),
         const SizedBox(width: 8),
-        Expanded(child: _QStat(label: 'Transaksi', value: '${f.format(r.transactions.totalTransactions)}', icon: Icons.receipt_long_rounded, g: kGradientAmber)),
+        Expanded(
+            child: _QStat(
+                label: 'Transaksi',
+                value: f.format(r.transactions.totalTransactions),
+                icon: Icons.receipt_long_rounded,
+                g: kGradientAmber)),
         const SizedBox(width: 8),
-        Expanded(child: _QStat(label: 'Voucher', value: '${f.format(r.transactions.voucherTransactions)}', icon: Icons.confirmation_number_rounded, g: kGradientPink)),
+        Expanded(
+            child: _QStat(
+                label: 'Voucher',
+                value: f.format(r.transactions.voucherTransactions),
+                icon: Icons.confirmation_number_rounded,
+                g: kGradientPink)),
       ]),
       const SizedBox(height: 8),
       Row(children: [
-        Expanded(child: _QStat(label: 'Rental Harian', value: '${f.format(r.revenue.dailyRentalCount)} rental', icon: Icons.home_rounded, g: kGradientBlue)),
+        Expanded(
+            child: _QStat(
+                label: 'Rental Harian',
+                value: '${f.format(r.revenue.dailyRentalCount)} rental',
+                icon: Icons.home_rounded,
+                g: kGradientBlue)),
         const SizedBox(width: 8),
-        Expanded(child: _QStat(label: 'Rev. Harian', value: 'Rp ${f.format(r.revenue.dailyRentalRevenue.toInt())}', icon: Icons.monetization_on_rounded, g: kGradientGreen)),
+        Expanded(
+            child: _QStat(
+                label: 'Rev. Harian',
+                value: 'Rp ${f.format(r.revenue.dailyRentalRevenue.toInt())}',
+                icon: Icons.monetization_on_rounded,
+                g: kGradientGreen)),
         const SizedBox(width: 8),
-        Expanded(child: _QStat(label: 'Membership', value: '${f.format(r.revenue.membershipCount)} member', icon: Icons.card_membership_rounded, g: kGradientPurple)),
+        Expanded(
+            child: _QStat(
+                label: 'Membership',
+                value: '${f.format(r.revenue.membershipCount)} member',
+                icon: Icons.card_membership_rounded,
+                g: kGradientPurple)),
         const SizedBox(width: 8),
-        Expanded(child: _QStat(label: 'Rev. Member', value: 'Rp ${f.format(r.revenue.membershipRevenue.toInt())}', icon: Icons.monetization_on_rounded, g: kGradientGreen)),
+        Expanded(
+            child: _QStat(
+                label: 'Rev. Member',
+                value: 'Rp ${f.format(r.revenue.membershipRevenue.toInt())}',
+                icon: Icons.monetization_on_rounded,
+                g: kGradientGreen)),
       ]),
-      if (r.revenue.foodSalesRevenue > 0 || (r.foodSales != null && r.foodSales!.totalOrders > 0)) ...[
+      if (r.revenue.foodSalesRevenue > 0 ||
+          (r.foodSales != null && r.foodSales!.totalOrders > 0)) ...[
         const SizedBox(height: 8),
         Row(children: [
-          Expanded(child: _QStat(
+          Expanded(
+              child: _QStat(
             label: 'Order Makanan',
             value: '${f.format(r.revenue.foodSalesCount)} order',
             icon: Icons.restaurant_rounded,
-            g: const LinearGradient(colors: [Color(0xFFF97316), Color(0xFFF59E0B)]),
+            g: const LinearGradient(
+                colors: [Color(0xFFF97316), Color(0xFFF59E0B)]),
           )),
           const SizedBox(width: 8),
-          Expanded(child: _QStat(
+          Expanded(
+              child: _QStat(
             label: 'Rev. Makanan',
             value: 'Rp ${f.format(r.revenue.foodSalesRevenue.toInt())}',
             icon: Icons.monetization_on_rounded,
-            g: const LinearGradient(colors: [Color(0xFF22C55E), Color(0xFF16A34A)]),
+            g: const LinearGradient(
+                colors: [Color(0xFF22C55E), Color(0xFF16A34A)]),
           )),
           const SizedBox(width: 8),
-          Expanded(child: _QStat(
+          Expanded(
+              child: _QStat(
             label: 'Rata² Order',
-            value: 'Rp ${f.format((r.foodSales?.averageOrderValue ?? 0).toInt())}',
+            value:
+                'Rp ${f.format((r.foodSales?.averageOrderValue ?? 0).toInt())}',
             icon: Icons.trending_up_rounded,
             g: kGradientAmber,
           )),
@@ -879,18 +953,35 @@ class _QStat extends StatelessWidget {
   final String label, value;
   final IconData icon;
   final LinearGradient g;
-  const _QStat({required this.label, required this.value, required this.icon, required this.g});
+  const _QStat(
+      {required this.label,
+      required this.value,
+      required this.icon,
+      required this.g});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(color: kCardColor, borderRadius: BorderRadius.circular(12), border: Border.all(color: kBorderColor)),
+      decoration: BoxDecoration(
+          color: kCardColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: kBorderColor)),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 32, height: 32, decoration: BoxDecoration(gradient: g, borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: Colors.white, size: 15)),
+        Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+                gradient: g, borderRadius: BorderRadius.circular(8)),
+            child: Icon(icon, color: Colors.white, size: 15)),
         const SizedBox(height: 8),
-        Text(value, style: const TextStyle(color: kTextPrimary, fontSize: 13, fontWeight: FontWeight.bold)),
-        Text(label, style: const TextStyle(color: kTextSecondary, fontSize: 10)),
+        Text(value,
+            style: const TextStyle(
+                color: kTextPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.bold)),
+        Text(label,
+            style: const TextStyle(color: kTextSecondary, fontSize: 10)),
       ]),
     );
   }
@@ -927,8 +1018,7 @@ class _SectionHeader extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(left: 38, top: 4),
               child: Text(subtitle!,
-                  style: const TextStyle(
-                      color: kTextSecondary, fontSize: 11)),
+                  style: const TextStyle(color: kTextSecondary, fontSize: 11)),
             ),
         ],
       );
@@ -948,8 +1038,8 @@ class _MonthlyCapitalSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _SectionHeader(
-            'Modal Awal & Perbandingan Bulanan', Icons.account_balance_wallet_rounded),
+        const _SectionHeader('Modal Awal & Perbandingan Bulanan',
+            Icons.account_balance_wallet_rounded),
         const SizedBox(height: 10),
         // Terbaru dulu (backend mengirim ASC; balik untuk tampilan).
         ...monthly.reversed.map((m) => _MonthlyCapitalTile(m)),
@@ -1045,55 +1135,98 @@ class _SessionsCard extends StatelessWidget {
   const _SessionsCard(this.s);
   @override
   Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(color: kCardColor, borderRadius: BorderRadius.circular(12), border: Border.all(color: kBorderColor)),
-    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-    child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-      _SessStat('${s.totalSessions}', 'Sesi'),
-      _SessStat(_fmtMinutes(s.totalPlayMinutes), 'Durasi'),
-      _SessStat('${s.totalPlayHours.toStringAsFixed(1)}h', 'Jam'),
-      _SessStat('${s.averageMinutes}m', 'Rata²'),
-    ]),
-  );
+        decoration: BoxDecoration(
+            color: kCardColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: kBorderColor)),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+          _SessStat('${s.totalSessions}', 'Sesi'),
+          _SessStat(_fmtMinutes(s.totalPlayMinutes), 'Durasi'),
+          _SessStat('${s.totalPlayHours.toStringAsFixed(1)}h', 'Jam'),
+          _SessStat('${s.averageMinutes}m', 'Rata²'),
+        ]),
+      );
 }
 
 class _SessStat extends StatelessWidget {
   final String v, l;
   const _SessStat(this.v, this.l);
   @override
-  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
-    Text(v, style: const TextStyle(color: kTextPrimary, fontSize: 15, fontWeight: FontWeight.bold)),
-    Text(l, style: const TextStyle(color: kTextSecondary, fontSize: 10)),
-  ]);
+  Widget build(BuildContext context) =>
+      Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(v,
+            style: const TextStyle(
+                color: kTextPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.bold)),
+        Text(l, style: const TextStyle(color: kTextSecondary, fontSize: 10)),
+      ]);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Tiles
 // ═══════════════════════════════════════════════════════════════════════════
-Widget _EmptyTile(String msg) => Container(
-  padding: const EdgeInsets.all(14),
-  decoration: BoxDecoration(color: kCardColor, borderRadius: BorderRadius.circular(10), border: Border.all(color: kBorderColor)),
-  child: Text(msg, style: const TextStyle(color: kTextSecondary, fontSize: 12), textAlign: TextAlign.center),
-);
+Widget _emptyTile(String msg) => Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+          color: kCardColor,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: kBorderColor)),
+      child: Text(msg,
+          style: const TextStyle(color: kTextSecondary, fontSize: 12),
+          textAlign: TextAlign.center),
+    );
 
 class _ConsoleTile extends StatelessWidget {
   final ReportConsoleUsage c;
   const _ConsoleTile(this.c);
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 6),
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-    decoration: BoxDecoration(color: kCardColor, borderRadius: BorderRadius.circular(10), border: Border.all(color: kBorderColor)),
-    child: Row(children: [
-      Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3), decoration: BoxDecoration(gradient: _typeGrad(c.consoleType), borderRadius: BorderRadius.circular(5)), child: Text(c.consoleType, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold))),
-      const SizedBox(width: 10),
-      Expanded(child: Text(c.consoleName, style: const TextStyle(color: kTextPrimary, fontSize: 13, fontWeight: FontWeight.w500))),
-      Text('${c.totalSessions} sesi', style: const TextStyle(color: kTextSecondary, fontSize: 11)),
-      const SizedBox(width: 10),
-      Text(_fmtMinutes(c.totalMinutes), style: const TextStyle(color: kTextSecondary, fontSize: 11)),
-    ]),
-  );
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+            color: kCardColor,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: kBorderColor)),
+        child: Row(children: [
+          Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                  gradient: _typeGrad(c.consoleType),
+                  borderRadius: BorderRadius.circular(5)),
+              child: Text(c.consoleType,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold))),
+          const SizedBox(width: 10),
+          Expanded(
+              child: Text(c.consoleName,
+                  style: const TextStyle(
+                      color: kTextPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500))),
+          Text('${c.totalSessions} sesi',
+              style: const TextStyle(color: kTextSecondary, fontSize: 11)),
+          const SizedBox(width: 10),
+          Text(_fmtMinutes(c.totalMinutes),
+              style: const TextStyle(color: kTextSecondary, fontSize: 11)),
+        ]),
+      );
 
-  LinearGradient _typeGrad(String t) { switch (t) { case 'PS5': return kGradientPurple; case 'PS3': return kGradientPink; case 'Switch': return kGradientPink; default: return kGradientBlue; } }
+  LinearGradient _typeGrad(String t) {
+    switch (t) {
+      case 'PS5':
+        return kGradientPurple;
+      case 'PS3':
+        return kGradientPink;
+      case 'Switch':
+        return kGradientPink;
+      default:
+        return kGradientBlue;
+    }
+  }
 }
 
 class _VoucherTile extends StatelessWidget {
@@ -1104,13 +1237,33 @@ class _VoucherTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(color: kCardColor, borderRadius: BorderRadius.circular(10), border: Border.all(color: kBorderColor)),
+      decoration: BoxDecoration(
+          color: kCardColor,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: kBorderColor)),
       child: Row(children: [
-        Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3), decoration: BoxDecoration(gradient: kGradientPurple, borderRadius: BorderRadius.circular(5)), child: Text(v.voucherCode, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold))),
+        Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+                gradient: kGradientPurple,
+                borderRadius: BorderRadius.circular(5)),
+            child: Text(v.voucherCode,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold))),
         const SizedBox(width: 10),
-        Expanded(child: Text(v.voucherName, style: const TextStyle(color: kTextPrimary, fontSize: 13, fontWeight: FontWeight.w500))),
+        Expanded(
+            child: Text(v.voucherName,
+                style: const TextStyle(
+                    color: kTextPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500))),
         Text('${v.usageCount}× dipakai',
-            style: const TextStyle(color: kAccentPurple, fontSize: 11, fontWeight: FontWeight.w600)),
+            style: const TextStyle(
+                color: kAccentPurple,
+                fontSize: 11,
+                fontWeight: FontWeight.w600)),
       ]),
     );
   }
@@ -1129,19 +1282,30 @@ class _DailyTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(color: kCardColor, borderRadius: BorderRadius.circular(10), border: Border.all(color: kBorderColor)),
+      decoration: BoxDecoration(
+          color: kCardColor,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: kBorderColor)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Expanded(child: Text(date, style: const TextStyle(color: kTextPrimary, fontSize: 12))),
+            Expanded(
+                child: Text(date,
+                    style: const TextStyle(color: kTextPrimary, fontSize: 12))),
             if (d.sessions > 0) ...[
-              Text('${d.sessions} sesi', style: const TextStyle(color: kTextSecondary, fontSize: 11)),
+              Text('${d.sessions} sesi',
+                  style: const TextStyle(color: kTextSecondary, fontSize: 11)),
               const SizedBox(width: 8),
-              Text(_fmtMinutes(d.playMinutes), style: const TextStyle(color: kTextSecondary, fontSize: 11)),
+              Text(_fmtMinutes(d.playMinutes),
+                  style: const TextStyle(color: kTextSecondary, fontSize: 11)),
             ],
             const SizedBox(width: 8),
-            Text('Rp ${f.format(d.revenue.toInt())}', style: const TextStyle(color: kSuccessColor, fontSize: 12, fontWeight: FontWeight.w600)),
+            Text('Rp ${f.format(d.revenue.toInt())}',
+                style: const TextStyle(
+                    color: kSuccessColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600)),
           ]),
           if (hasRental || hasMember || hasFood) ...[
             const SizedBox(height: 4),
@@ -1149,22 +1313,29 @@ class _DailyTile extends StatelessWidget {
               if (hasRental) ...[
                 const Icon(Icons.home_rounded, size: 10, color: kPrimaryBlue),
                 const SizedBox(width: 4),
-                Text('${d.dailyRentals} rental • Rp ${f.format(d.rentalRevenue.toInt())}',
+                Text(
+                    '${d.dailyRentals} rental • Rp ${f.format(d.rentalRevenue.toInt())}',
                     style: const TextStyle(color: kPrimaryBlue, fontSize: 10)),
               ],
               if (hasRental && hasMember) const SizedBox(width: 12),
               if (hasMember) ...[
-                const Icon(Icons.card_membership_rounded, size: 10, color: kAccentPurple),
+                const Icon(Icons.card_membership_rounded,
+                    size: 10, color: kAccentPurple),
                 const SizedBox(width: 4),
-                Text('${d.memberships} member • Rp ${f.format(d.membershipRevenue.toInt())}',
+                Text(
+                    '${d.memberships} member • Rp ${f.format(d.membershipRevenue.toInt())}',
                     style: const TextStyle(color: kAccentPurple, fontSize: 10)),
               ],
-              if ((hasRental || hasMember) && hasFood) const SizedBox(width: 12),
+              if ((hasRental || hasMember) && hasFood)
+                const SizedBox(width: 12),
               if (hasFood) ...[
-                const Icon(Icons.restaurant_rounded, size: 10, color: Color(0xFFF97316)),
+                const Icon(Icons.restaurant_rounded,
+                    size: 10, color: Color(0xFFF97316)),
                 const SizedBox(width: 4),
-                Text('${d.foodOrders} order • Rp ${f.format(d.foodRevenue.toInt())}',
-                    style: const TextStyle(color: Color(0xFFF97316), fontSize: 10)),
+                Text(
+                    '${d.foodOrders} order • Rp ${f.format(d.foodRevenue.toInt())}',
+                    style: const TextStyle(
+                        color: Color(0xFFF97316), fontSize: 10)),
               ],
             ]),
           ],
@@ -1199,12 +1370,13 @@ class _FoodSalesCard extends StatelessWidget {
         ]),
         const SizedBox(height: 10),
         Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-          _SessStat('${f.format(food.totalOrders)}', 'Order'),
-          _SessStat('Rp ${f.format(food.averageOrderValue.toInt())}', 'Rata²/Order'),
+          _SessStat(f.format(food.totalOrders), 'Order'),
+          _SessStat(
+              'Rp ${f.format(food.averageOrderValue.toInt())}', 'Rata²/Order'),
           _SessStat('Rp ${f.format(food.discountAmount.toInt())}', 'Diskon'),
         ]),
         const SizedBox(height: 8),
-        Text(
+        const Text(
           'Pendapatan bersih = penjualan setelah diskon - HPP bahan. '
           'HPP diambil dari resep bahan yang dipakai menu.',
           textAlign: TextAlign.center,
@@ -1236,10 +1408,14 @@ class _FoodItemTile extends StatelessWidget {
 
   String _categoryLabel(String cat) {
     switch (cat) {
-      case 'makanan': return 'Makanan';
-      case 'minuman': return 'Minuman';
-      case 'snack': return 'Snack';
-      default: return cat;
+      case 'makanan':
+        return 'Makanan';
+      case 'minuman':
+        return 'Minuman';
+      case 'snack':
+        return 'Snack';
+      default:
+        return cat;
     }
   }
 
@@ -1258,11 +1434,15 @@ class _FoodItemTile extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFFF97316), Color(0xFFF59E0B)]),
+            gradient: const LinearGradient(
+                colors: [Color(0xFFF97316), Color(0xFFF59E0B)]),
             borderRadius: BorderRadius.circular(4),
           ),
           child: Text(_categoryLabel(item.category),
-              style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 9,
+                  fontWeight: FontWeight.bold)),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -1294,7 +1474,10 @@ class _FoodItemTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('Rp ${f.format(item.revenue.toInt())}',
-                style: const TextStyle(color: kSuccessColor, fontSize: 12, fontWeight: FontWeight.w600)),
+                style: const TextStyle(
+                    color: kSuccessColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600)),
             Text('Bersih: Rp ${f.format(item.netRevenue.toInt())}',
                 style: const TextStyle(color: kTextSecondary, fontSize: 10)),
           ],

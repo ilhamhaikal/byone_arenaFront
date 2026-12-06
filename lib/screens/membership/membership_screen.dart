@@ -10,6 +10,7 @@ import '../../providers/membership_settings_provider.dart';
 import 'member_form_dialog.dart';
 
 import '../../utils/app_dialog.dart';
+
 class MembershipScreen extends StatefulWidget {
   const MembershipScreen({super.key});
   @override
@@ -35,46 +36,8 @@ class _MembershipScreenState extends State<MembershipScreen> {
   }
 
   void _openForm([CustomerModel? customer]) {
-    showDialog(context: context, builder: (_) => MemberFormDialog(customer: customer));
-  }
-
-  Future<void> _sellMembership(CustomerModel customer) async {
-    final settingsP = context.read<MembershipSettingsProvider>();
-    final price = settingsP.price;
-
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Konfirmasi Penjualan Membership'),
-        content: Text(
-            'Jual membership ke ${customer.name}?\n\n'
-            'Harga: ${price > 0 ? 'Rp ${price.toInt()}' : 'Gratis'}\n'
-            'Status: Lifetime (selamanya)'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: kAccentPurple),
-            child: const Text('Ya, Jual'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirm != true) return;
-
-    final provider = context.read<CustomerProvider>();
-    final result = await provider.sellMembership(customer.id);
-    if (mounted) {
-      if (result != null) {
-        showSuccessDialog('Membership berhasil dijual ke ${customer.name}!');
-      } else {
-        showErrorDialog(provider.error ?? 'Gagal menjual membership');
-      }
-    }
+    showDialog(
+        context: context, builder: (_) => MemberFormDialog(customer: customer));
   }
 
   Future<void> _editMembershipPrice() async {
@@ -162,7 +125,8 @@ class _MembershipScreenState extends State<MembershipScreen> {
       ),
     );
     if (ok == true && mounted) {
-      final success = await context.read<CustomerProvider>().delete(customer.id);
+      final success =
+          await context.read<CustomerProvider>().delete(customer.id);
       if (mounted) {
         if (success) {
           showSuccessDialog('Pelanggan berhasil dihapus');
@@ -188,7 +152,8 @@ class _MembershipScreenState extends State<MembershipScreen> {
         actions: [
           if (canEditPrice)
             IconButton(
-              icon: const Icon(Icons.settings_rounded, size: 18, color: kTextSecondary),
+              icon: const Icon(Icons.settings_rounded,
+                  size: 18, color: kTextSecondary),
               tooltip: 'Setting Harga Member',
               onPressed: _editMembershipPrice,
             ),
@@ -199,9 +164,12 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 decoration: BoxDecoration(
                   gradient: kGradientBlue,
                   borderRadius: BorderRadius.circular(8),
-                  boxShadow: [BoxShadow(color: kPrimaryBlue.withAlpha(80), blurRadius: 8)],
+                  boxShadow: [
+                    BoxShadow(color: kPrimaryBlue.withAlpha(80), blurRadius: 8)
+                  ],
                 ),
-                child: const Icon(Icons.person_add_rounded, size: 16, color: Colors.white),
+                child: const Icon(Icons.person_add_rounded,
+                    size: 16, color: Colors.white),
               ),
               tooltip: 'Tambah Pelanggan',
               onPressed: _openForm,
@@ -223,20 +191,24 @@ class _MembershipScreenState extends State<MembershipScreen> {
                         ),
                 child: Container(
                   color: const Color(0xFF0A0A0F),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Row(
                     children: [
-                      const Icon(Icons.card_membership_rounded, size: 16, color: kAccentPurple),
+                      const Icon(Icons.card_membership_rounded,
+                          size: 16, color: kAccentPurple),
                       const SizedBox(width: 8),
                       const Text('Harga Member:',
-                          style: TextStyle(color: kTextSecondary, fontSize: 12)),
+                          style:
+                              TextStyle(color: kTextSecondary, fontSize: 12)),
                       const SizedBox(width: 6),
                       Expanded(
                         child: p.isLoading
                             ? const Align(
                                 alignment: Alignment.centerLeft,
                                 child: SizedBox(
-                                  width: 14, height: 14,
+                                  width: 14,
+                                  height: 14,
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2, color: kAccentPurple),
                                 ),
@@ -268,18 +240,22 @@ class _MembershipScreenState extends State<MembershipScreen> {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.refresh_rounded, size: 16, color: kPrimaryBlue),
+                              Icon(Icons.refresh_rounded,
+                                  size: 16, color: kPrimaryBlue),
                               SizedBox(width: 4),
                               Text('Retry',
-                                  style: TextStyle(color: kPrimaryBlue, fontSize: 11)),
+                                  style: TextStyle(
+                                      color: kPrimaryBlue, fontSize: 11)),
                             ],
                           ),
                         )
                       else if (canEditPrice) ...[
-                        const Icon(Icons.edit_rounded, size: 16, color: kTextSecondary),
+                        const Icon(Icons.edit_rounded,
+                            size: 16, color: kTextSecondary),
                         const SizedBox(width: 4),
                         const Text('Edit',
-                            style: TextStyle(color: kTextSecondary, fontSize: 11)),
+                            style:
+                                TextStyle(color: kTextSecondary, fontSize: 11)),
                       ] else
                         const Icon(Icons.lock_outline_rounded,
                             size: 15, color: kTextSecondary),
@@ -301,7 +277,8 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 suffixIcon: _searchCtrl.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear_rounded, size: 18, color: kTextSecondary),
+                        icon: const Icon(Icons.clear_rounded,
+                            size: 18, color: kTextSecondary),
                         onPressed: () {
                           _searchCtrl.clear();
                           context.read<CustomerProvider>().setSearch('');
@@ -319,20 +296,26 @@ class _MembershipScreenState extends State<MembershipScreen> {
             child: Consumer<CustomerProvider>(
               builder: (context, p, _) {
                 if (p.isLoading && p.customers.isEmpty) {
-                  return const Center(child: CircularProgressIndicator(color: kPrimaryBlue));
+                  return const Center(
+                      child: CircularProgressIndicator(color: kPrimaryBlue));
                 }
                 if (p.customers.isEmpty) {
                   return const Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.people_outline_rounded, size: 56, color: kTextSecondary),
+                        Icon(Icons.people_outline_rounded,
+                            size: 56, color: kTextSecondary),
                         SizedBox(height: 16),
                         Text('Belum ada pelanggan',
-                            style: TextStyle(color: kTextPrimary, fontSize: 15, fontWeight: FontWeight.w500)),
+                            style: TextStyle(
+                                color: kTextPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500)),
                         SizedBox(height: 6),
                         Text('Tambahkan pelanggan baru untuk memulai',
-                            style: TextStyle(color: kTextSecondary, fontSize: 13)),
+                            style:
+                                TextStyle(color: kTextSecondary, fontSize: 13)),
                       ],
                     ),
                   );
@@ -348,7 +331,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
                     itemBuilder: (ctx, i) => _CustomerCard(
                       customer: p.customers[i],
                       onEdit: canWrite ? () => _openForm(p.customers[i]) : null,
-                      onDelete: canDelete ? () => _confirmDelete(p.customers[i]) : null,
+                      onDelete: canDelete
+                          ? () => _confirmDelete(p.customers[i])
+                          : null,
                     ),
                   ),
                 );
@@ -386,7 +371,9 @@ class _CustomerCard extends StatelessWidget {
         child: Stack(
           children: [
             Positioned(
-              left: 0, top: 0, bottom: 0,
+              left: 0,
+              top: 0,
+              bottom: 0,
               child: Container(width: 3, color: kPrimaryBlue),
             ),
             Padding(
@@ -399,13 +386,20 @@ class _CustomerCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       gradient: kGradientBlue,
                       borderRadius: BorderRadius.circular(12),
-                      boxShadow: [BoxShadow(color: kPrimaryBlue.withAlpha(80), blurRadius: 8)],
+                      boxShadow: [
+                        BoxShadow(
+                            color: kPrimaryBlue.withAlpha(80), blurRadius: 8)
+                      ],
                     ),
                     child: Center(
                       child: Text(
-                        customer.name.isNotEmpty ? customer.name[0].toUpperCase() : '?',
+                        customer.name.isNotEmpty
+                            ? customer.name[0].toUpperCase()
+                            : '?',
                         style: const TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18),
                       ),
                     ),
                   ),
@@ -426,7 +420,8 @@ class _CustomerCard extends StatelessWidget {
                             if (customer.isMember) ...[
                               const SizedBox(width: 8),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
                                   gradient: kGradientPurple,
                                   borderRadius: BorderRadius.circular(10),
@@ -434,7 +429,9 @@ class _CustomerCard extends StatelessWidget {
                                 child: const Text(
                                   'MEMBER',
                                   style: TextStyle(
-                                      color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                                      color: Colors.white,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.bold),
                                 ),
                               ),
                             ],
@@ -442,13 +439,17 @@ class _CustomerCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(customer.phone,
-                            style: const TextStyle(color: kTextSecondary, fontSize: 12)),
-                        if (customer.email != null && customer.email!.isNotEmpty) ...[
+                            style: const TextStyle(
+                                color: kTextSecondary, fontSize: 12)),
+                        if (customer.email != null &&
+                            customer.email!.isNotEmpty) ...[
                           const SizedBox(height: 2),
                           Text(customer.email!,
-                              style: const TextStyle(color: kTextSecondary, fontSize: 11)),
+                              style: const TextStyle(
+                                  color: kTextSecondary, fontSize: 11)),
                         ],
-                        if (customer.isMember && customer.membershipPrice != null) ...[
+                        if (customer.isMember &&
+                            customer.membershipPrice != null) ...[
                           const SizedBox(height: 4),
                           Row(
                             children: [
@@ -458,7 +459,9 @@ class _CustomerCard extends StatelessWidget {
                               Text(
                                 'Harga: Rp ${customer.membershipPrice?.toInt() ?? 0}',
                                 style: const TextStyle(
-                                    color: kAccentPurple, fontSize: 10, fontWeight: FontWeight.w500),
+                                    color: kAccentPurple,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w500),
                               ),
                             ],
                           ),
@@ -495,7 +498,8 @@ class _CustomerCard extends StatelessWidget {
                   ),
                   if (onEdit != null || onDelete != null)
                     PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_vert_rounded, color: kTextSecondary, size: 20),
+                      icon: const Icon(Icons.more_vert_rounded,
+                          color: kTextSecondary, size: 20),
                       onSelected: (v) {
                         if (v == 'edit') onEdit?.call();
                         if (v == 'delete') onDelete?.call();
@@ -505,7 +509,8 @@ class _CustomerCard extends StatelessWidget {
                           const PopupMenuItem(
                               value: 'edit',
                               child: Row(children: [
-                                Icon(Icons.edit_outlined, size: 16, color: kPrimaryBlue),
+                                Icon(Icons.edit_outlined,
+                                    size: 16, color: kPrimaryBlue),
                                 SizedBox(width: 8),
                                 Text('Edit'),
                               ])),
@@ -513,9 +518,11 @@ class _CustomerCard extends StatelessWidget {
                           const PopupMenuItem(
                               value: 'delete',
                               child: Row(children: [
-                                Icon(Icons.delete_outline_rounded, size: 16, color: kErrorColor),
+                                Icon(Icons.delete_outline_rounded,
+                                    size: 16, color: kErrorColor),
                                 SizedBox(width: 8),
-                                Text('Hapus', style: TextStyle(color: kErrorColor)),
+                                Text('Hapus',
+                                    style: TextStyle(color: kErrorColor)),
                               ])),
                       ],
                     ),

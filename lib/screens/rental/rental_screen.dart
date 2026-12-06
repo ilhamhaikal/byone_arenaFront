@@ -15,9 +15,11 @@ import '../../providers/promo_provider.dart';
 import '../../providers/session_provider.dart';
 import 'start_session_dialog.dart';
 import 'end_session_dialog.dart';
+import 'change_duration_dialog.dart';
 
 import '../../utils/app_dialog.dart';
 import '../../widgets/payment_method_selector.dart';
+
 class RentalScreen extends StatefulWidget {
   const RentalScreen({super.key});
   @override
@@ -29,8 +31,10 @@ class _RentalScreenState extends State<RentalScreen>
   late TabController _tabCtrl;
   Timer? _ticker;
   Timer? _autoRefresh;
-  final Set<String> _autoEnded = {}; // session yang sudah auto-ended (tanpa dialog)
-  final Set<String> _dialogShown = {}; // session yang sudah muncul dialog auto-end
+  final Set<String> _autoEnded =
+      {}; // session yang sudah auto-ended (tanpa dialog)
+  final Set<String> _dialogShown =
+      {}; // session yang sudah muncul dialog auto-end
 
   @override
   void initState() {
@@ -71,8 +75,10 @@ class _RentalScreenState extends State<RentalScreen>
         // Tidak ada pending → auto-end langsung (sekali)
         if (pendingMins == 0 && !_autoEnded.contains(sid)) {
           _autoEnded.add(sid);
-          context.read<SessionProvider>().end(sid).then((_) async {
-            context.read<ConsoleProvider>().clearActiveSessionFromOverview(sid);
+          final sessionProvider = context.read<SessionProvider>();
+          final consoleProvider = context.read<ConsoleProvider>();
+          sessionProvider.end(sid).then((_) async {
+            consoleProvider.clearActiveSessionFromOverview(sid);
             await _loadData();
           });
         }
@@ -82,7 +88,9 @@ class _RentalScreenState extends State<RentalScreen>
     }
   }
 
-  void _showAutoEndDialog(ConsoleOverviewModel console, ActiveSessionInfo sess, int pendingMins) {
+  void _showAutoEndDialog(
+      ConsoleOverviewModel console, ActiveSessionInfo sess, int pendingMins) {
+    final consoleProvider = context.read<ConsoleProvider>();
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -102,8 +110,8 @@ class _RentalScreenState extends State<RentalScreen>
       ),
     ).then((_) {
       _dialogShown.remove(sess.id);
-      context.read<ConsoleProvider>().setPendingMinutes(sess.id, 0);
-      context.read<ConsoleProvider>().clearActiveSessionFromOverview(sess.id);
+      consoleProvider.setPendingMinutes(sess.id, 0);
+      consoleProvider.clearActiveSessionFromOverview(sess.id);
       _loadData();
     });
   }
@@ -167,9 +175,9 @@ class _RentalScreenState extends State<RentalScreen>
             onReload: _loadData,
             onExtendDone: (sessionId, paid, minutes) {
               context.read<ConsoleProvider>().setPendingMinutes(
-                sessionId,
-                paid ? 0 : (minutes is int ? minutes : 0),
-              );
+                    sessionId,
+                    paid ? 0 : (minutes),
+                  );
             },
           ),
           _HistoryTab(
@@ -344,7 +352,8 @@ class _PanelTab extends StatelessWidget {
                             for (final c in row)
                               Expanded(
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 4),
                                   child: _ConsoleControlCard(
                                     console: c,
                                     canWrite: canWrite,
@@ -419,8 +428,7 @@ class _SummaryBar extends StatelessWidget {
     );
   }
 
-  Widget _divider() =>
-      Container(width: 0.5, height: 36, color: kBorderColor);
+  Widget _divider() => Container(width: 0.5, height: 36, color: kBorderColor);
 }
 
 class _SummaryItem extends StatelessWidget {
@@ -515,8 +523,7 @@ class _ConsoleControlCard extends StatelessWidget {
     }
   }
 
-  String _fmtDur(Duration d) =>
-      '${d.inHours.toString().padLeft(2, '0')}:'
+  String _fmtDur(Duration d) => '${d.inHours.toString().padLeft(2, '0')}:'
       '${(d.inMinutes % 60).toString().padLeft(2, '0')}:'
       '${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
@@ -531,8 +538,8 @@ class _ConsoleControlCard extends StatelessWidget {
 
   // ── Tersedia / OFF ────────────────────────────────────────────────────────
   Widget _buildIdle(BuildContext context) {
-    final fmt = NumberFormat.currency(
-        locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final fmt =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
@@ -577,8 +584,8 @@ class _ConsoleControlCard extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: _typeColor.withAlpha(25),
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                  color: _typeColor.withAlpha(60)),
+                              border:
+                                  Border.all(color: _typeColor.withAlpha(60)),
                             ),
                             child: Text(console.consoleType,
                                 style: TextStyle(
@@ -612,24 +619,19 @@ class _ConsoleControlCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
             child: Row(
               children: [
-                const Icon(Icons.lock_outline,
-                    size: 11, color: kTextSecondary),
+                const Icon(Icons.lock_outline, size: 11, color: kTextSecondary),
                 const SizedBox(width: 3),
                 Expanded(
                   child: Text(
-                    console.isAndroidTV
-                        ? 'TV Terkunci'
-                        : 'Siap Disewa',
-                    style: const TextStyle(
-                        color: kTextSecondary, fontSize: 11),
+                    console.isAndroidTV ? 'TV Terkunci' : 'Siap Disewa',
+                    style: const TextStyle(color: kTextSecondary, fontSize: 11),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
             ),
           ),
-          if (console.ipAddress != null &&
-              console.ipAddress!.isNotEmpty)
+          if (console.ipAddress != null && console.ipAddress!.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
               child: Row(
@@ -661,12 +663,14 @@ class _ConsoleControlCard extends StatelessWidget {
                     final screenStatus = latest?.screenStatus ?? 'off';
                     final isOn = screenStatus == 'on';
                     return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: isOn ? kSuccessColor.withAlpha(15) : kCardColor,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isOn ? kSuccessColor.withAlpha(60) : kBorderColor,
+                          color:
+                              isOn ? kSuccessColor.withAlpha(60) : kBorderColor,
                           width: 0.6,
                         ),
                       ),
@@ -680,7 +684,11 @@ class _ConsoleControlCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            isOn ? 'LIVE' : (screenStatus == 'screensaver' ? 'SCREEN' : 'OFF'),
+                            isOn
+                                ? 'LIVE'
+                                : (screenStatus == 'screensaver'
+                                    ? 'SCREEN'
+                                    : 'OFF'),
                             style: TextStyle(
                               color: isOn ? kSuccessColor : kTextSecondary,
                               fontSize: 10,
@@ -691,7 +699,8 @@ class _ConsoleControlCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           if (loading)
                             const SizedBox(
-                              width: 12, height: 12,
+                              width: 12,
+                              height: 12,
                               child: CircularProgressIndicator(
                                   strokeWidth: 1.5, color: kTextSecondary),
                             )
@@ -703,24 +712,35 @@ class _ConsoleControlCard extends StatelessWidget {
                                     : await cp.wake(console.id);
                                 if (ok) {
                                   // Beri waktu backend update, lalu refresh
-                                  await Future.delayed(const Duration(milliseconds: 500));
+                                  await Future.delayed(
+                                      const Duration(milliseconds: 500));
                                   onReload();
                                 }
                               },
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 200),
-                                width: 32, height: 18,
+                                width: 32,
+                                height: 18,
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(9),
                                   color: isOn ? kSuccessColor : kBorderColor,
                                   boxShadow: isOn
-                                      ? [BoxShadow(color: kSuccessColor.withAlpha(60), blurRadius: 6)]
+                                      ? [
+                                          BoxShadow(
+                                              color:
+                                                  kSuccessColor.withAlpha(60),
+                                              blurRadius: 6)
+                                        ]
                                       : null,
                                 ),
-                                alignment: isOn ? Alignment.centerRight : Alignment.centerLeft,
-                                padding: const EdgeInsets.symmetric(horizontal: 3),
+                                alignment: isOn
+                                    ? Alignment.centerRight
+                                    : Alignment.centerLeft,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 3),
                                 child: Container(
-                                  width: 12, height: 12,
+                                  width: 12,
+                                  height: 12,
                                   decoration: const BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: Colors.white,
@@ -733,6 +753,8 @@ class _ConsoleControlCard extends StatelessWidget {
                     );
                   },
                 ),
+                const SizedBox(width: 6),
+                _TvVolumeButtons(consoleId: console.id),
                 const SizedBox(width: 6),
                 // Mulai Sesi
                 Expanded(
@@ -750,13 +772,17 @@ class _ConsoleControlCard extends StatelessWidget {
                         child: const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.play_arrow_rounded, size: 14, color: Colors.white),
+                            Icon(Icons.play_arrow_rounded,
+                                size: 14, color: Colors.white),
                             SizedBox(width: 4),
                             Flexible(
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text('Mulai Sesi',
-                                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12)),
+                                    style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 12)),
                               ),
                             ),
                           ],
@@ -807,39 +833,90 @@ class _ConsoleControlCard extends StatelessWidget {
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
               ),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
-              border: const Border(bottom: BorderSide(color: kBorderColor, width: 0.5)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(10)),
+              border: const Border(
+                  bottom: BorderSide(color: kBorderColor, width: 0.5)),
             ),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     gradient: _typeGrad,
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(console.consoleType,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10)),
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 10)),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(console.name,
-                      style: const TextStyle(color: kTextPrimary, fontWeight: FontWeight.bold, fontSize: 13),
+                      style: const TextStyle(
+                          color: kTextPrimary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13),
                       overflow: TextOverflow.ellipsis),
                 ),
+                _TvVolumeButtons(consoleId: console.id),
+                const SizedBox(width: 4),
+                Tooltip(
+                  message: sess.isPackage
+                      ? 'Sesi paket tidak bisa diubah'
+                      : 'Ubah durasi/tagihan',
+                  child: InkWell(
+                    onTap: sess.isPackage
+                        ? null
+                        : () => showChangeDurationDialog(
+                              context,
+                              sessionId: sess.id,
+                              consoleName: console.name,
+                              customerName: sess.customerName ?? 'Umum',
+                              currentDurationMinutes:
+                                  sess.bookedDurationMinutes,
+                              elapsedMinutes: sess.elapsed.inMinutes,
+                              pricePerHour: console.pricePerHour,
+                              onChanged: onReload,
+                            ),
+                    borderRadius: BorderRadius.circular(6),
+                    child: Container(
+                      width: 27,
+                      height: 27,
+                      decoration: BoxDecoration(
+                        color: kCardColor,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: kBorderColor, width: 0.6),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.edit_calendar_rounded,
+                          size: 15, color: kAccentPurple),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: kSuccessColor.withAlpha(25),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: kSuccessColor.withAlpha(80), width: 0.5),
+                    border: Border.all(
+                        color: kSuccessColor.withAlpha(80), width: 0.5),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.circle, size: 5, color: kSuccessColor),
                       SizedBox(width: 3),
-                      Text('AKTIF', style: TextStyle(color: kSuccessColor, fontSize: 9, fontWeight: FontWeight.w600)),
+                      Text('AKTIF',
+                          style: TextStyle(
+                              color: kSuccessColor,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w600)),
                     ],
                   ),
                 ),
@@ -863,18 +940,29 @@ class _ConsoleControlCard extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(_fmtDur(elapsed),
-                            style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold),
                             overflow: TextOverflow.ellipsis),
                       ),
                       if (remaining != null)
                         Flexible(
                           child: Text(_fmtDur(remaining),
-                              style: TextStyle(color: isOvertime ? kWarningColor : kSuccessColor, fontSize: 12, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                  color: isOvertime
+                                      ? kWarningColor
+                                      : kSuccessColor,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold),
                               overflow: TextOverflow.ellipsis),
                         )
                       else
                         const Flexible(
-                          child: Text('Open', style: TextStyle(color: kTextSecondary, fontSize: 11), overflow: TextOverflow.ellipsis),
+                          child: Text('Open',
+                              style: TextStyle(
+                                  color: kTextSecondary, fontSize: 11),
+                              overflow: TextOverflow.ellipsis),
                         ),
                     ],
                   ),
@@ -886,7 +974,8 @@ class _ConsoleControlCard extends StatelessWidget {
                       value: progress,
                       minHeight: 4,
                       backgroundColor: kBorderColor,
-                      valueColor: AlwaysStoppedAnimation(isOvertime ? kWarningColor : kSuccessColor),
+                      valueColor: AlwaysStoppedAnimation(
+                          isOvertime ? kWarningColor : kSuccessColor),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -894,9 +983,13 @@ class _ConsoleControlCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('${sess.bookedDurationMinutes ~/ 60}h',
-                          style: const TextStyle(color: kTextSecondary, fontSize: 10)),
+                          style: const TextStyle(
+                              color: kTextSecondary, fontSize: 10)),
                       Text(fmt.format(cost.toInt()),
-                          style: const TextStyle(color: kTextSecondary, fontSize: 11, fontWeight: FontWeight.bold)),
+                          style: const TextStyle(
+                              color: kTextSecondary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ],
@@ -908,18 +1001,22 @@ class _ConsoleControlCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
             child: Row(
               children: [
-                const Icon(Icons.person_outline_rounded, size: 11, color: kTextSecondary),
+                const Icon(Icons.person_outline_rounded,
+                    size: 11, color: kTextSecondary),
                 const SizedBox(width: 3),
                 Expanded(
                   child: Text(sess.customerName ?? 'Umum',
-                      style: const TextStyle(color: kTextSecondary, fontSize: 10),
+                      style:
+                          const TextStyle(color: kTextSecondary, fontSize: 10),
                       overflow: TextOverflow.ellipsis),
                 ),
                 const SizedBox(width: 8),
-                const Icon(Icons.access_time_rounded, size: 11, color: kTextSecondary),
+                const Icon(Icons.access_time_rounded,
+                    size: 11, color: kTextSecondary),
                 const SizedBox(width: 3),
                 Text(DateFormat('HH:mm').format(sess.startTime),
-                    style: const TextStyle(color: kTextSecondary, fontSize: 10)),
+                    style:
+                        const TextStyle(color: kTextSecondary, fontSize: 10)),
               ],
             ),
           ),
@@ -928,69 +1025,73 @@ class _ConsoleControlCard extends StatelessWidget {
 
           // Action buttons — hanya untuk user dengan izin rental.write
           if (canWrite)
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => _cancel(context),
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: kErrorColor.withAlpha(120)),
-                      foregroundColor: kErrorColor,
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                    ),
-                    child: const Text('Batal', style: TextStyle(fontSize: 11)),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                if (!sess.isPackage) ...[
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () =>
-                          _extendSession(context, sess, console.name),
+                      onPressed: () => _cancel(context),
                       style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: kAccentPurple.withAlpha(120)),
-                        foregroundColor: kAccentPurple,
+                        side: BorderSide(color: kErrorColor.withAlpha(120)),
+                        foregroundColor: kErrorColor,
                         padding: const EdgeInsets.symmetric(vertical: 6),
                       ),
                       child:
-                          const Text('Tambah', style: TextStyle(fontSize: 11)),
+                          const Text('Batal', style: TextStyle(fontSize: 11)),
                     ),
                   ),
                   const SizedBox(width: 4),
-                ],
-                Expanded(
-                  flex: 2,
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => _end(context, elapsed),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Ink(
-                        decoration: BoxDecoration(
-                          gradient: kGradientBlue,
-                          borderRadius: BorderRadius.circular(8),
+                  if (!sess.isPackage) ...[
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () =>
+                            _extendSession(context, sess, console.name),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: kAccentPurple.withAlpha(120)),
+                          foregroundColor: kAccentPurple,
+                          padding: const EdgeInsets.symmetric(vertical: 6),
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.stop_circle_rounded, size: 14, color: Colors.white),
-                            SizedBox(width: 4),
-                            Text('Akhiri', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12)),
-                          ],
+                        child: const Text('Tambah',
+                            style: TextStyle(fontSize: 11)),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(
+                    flex: 2,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => _end(context, elapsed),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Ink(
+                          decoration: BoxDecoration(
+                            gradient: kGradientBlue,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.stop_circle_rounded,
+                                  size: 14, color: Colors.white),
+                              SizedBox(width: 4),
+                              Text('Akhiri',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12)),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          if (canWrite &&
-              !sess.isMember &&
-              _paidRemaining(sess) > 0)
+          if (canWrite && !sess.isMember && _paidRemaining(sess) > 0)
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
               child: SizedBox(
@@ -1055,12 +1156,9 @@ class _ConsoleControlCard extends StatelessWidget {
               ),
             ),
           OutlinedButton.icon(
-            onPressed: eligible
-                ? () => _applyPromo(context, sess, rule)
-                : null,
+            onPressed: eligible ? () => _applyPromo(context, sess, rule) : null,
             icon: Icon(Icons.card_giftcard_rounded,
-                size: 14,
-                color: eligible ? kSuccessColor : kTextSecondary),
+                size: 14, color: eligible ? kSuccessColor : kTextSecondary),
             label: Text(
               eligible
                   ? 'Tambah Bonus +${rule.bonusMinutes} menit gratis'
@@ -1081,8 +1179,8 @@ class _ConsoleControlCard extends StatelessWidget {
     );
   }
 
-  Future<void> _applyPromo(
-      BuildContext context, ActiveSessionInfo sess, PromoBonusRuleModel rule) async {
+  Future<void> _applyPromo(BuildContext context, ActiveSessionInfo sess,
+      PromoBonusRuleModel rule) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1157,18 +1255,25 @@ class _ConsoleControlCard extends StatelessWidget {
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(
                           color: _typeColor.withAlpha(25),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(console.consoleType,
-                            style: TextStyle(color: _typeColor, fontSize: 9, fontWeight: FontWeight.bold)),
+                            style: TextStyle(
+                                color: _typeColor,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold)),
                       ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(console.name,
-                            style: const TextStyle(color: kTextPrimary, fontWeight: FontWeight.w600, fontSize: 12),
+                            style: const TextStyle(
+                                color: kTextPrimary,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12),
                             overflow: TextOverflow.ellipsis),
                       ),
                     ],
@@ -1184,10 +1289,14 @@ class _ConsoleControlCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: kWarningColor.withAlpha(25),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: kWarningColor.withAlpha(80), width: 0.5),
+                border:
+                    Border.all(color: kWarningColor.withAlpha(80), width: 0.5),
               ),
               child: const Text('MAINT',
-                  style: TextStyle(color: kWarningColor, fontSize: 8, fontWeight: FontWeight.w600)),
+                  style: TextStyle(
+                      color: kWarningColor,
+                      fontSize: 8,
+                      fontWeight: FontWeight.w600)),
             ),
           ],
         ),
@@ -1211,23 +1320,24 @@ class _ConsoleControlCard extends StatelessWidget {
               child: const Text('Tidak')),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
-            style:
-                ElevatedButton.styleFrom(backgroundColor: kErrorColor),
+            style: ElevatedButton.styleFrom(backgroundColor: kErrorColor),
             child: const Text('Batalkan Sesi'),
           ),
         ],
       ),
     );
     if (ok == true && context.mounted) {
+      final consoleProvider = context.read<ConsoleProvider>();
       await context.read<SessionProvider>().cancel(sess.id);
       // Optimistic update: segera hapus sesi aktif dari overview
-      context.read<ConsoleProvider>().clearActiveSessionFromOverview(sess.id);
-      context.read<ConsoleProvider>().setPendingMinutes(sess.id, 0);
+      consoleProvider.clearActiveSessionFromOverview(sess.id);
+      consoleProvider.setPendingMinutes(sess.id, 0);
       onReload();
     }
   }
 
-  Future<void> _extendSession(BuildContext context, ActiveSessionInfo sess, String consoleName) async {
+  Future<void> _extendSession(
+      BuildContext context, ActiveSessionInfo sess, String consoleName) async {
     final hoursCtrl = TextEditingController(text: '0');
     final minutesCtrl = TextEditingController(text: '0');
     final cashCtrl = TextEditingController();
@@ -1246,8 +1356,7 @@ class _ConsoleControlCard extends StatelessWidget {
     // Bila server tidak terjangkau tetapi hari ini weekend, tetap tampilkan
     // opsi bonus (server akan memvalidasi saat diterapkan).
     if (promoRule == null && promoProv.activeFailed) {
-      promoRule =
-          PromoBonusRuleModel.weekendFallback(isMember: sess.isMember);
+      promoRule = PromoBonusRuleModel.weekendFallback(isMember: sess.isMember);
     }
     final paidMinutes = sess.paidDurationMinutes > 0
         ? sess.paidDurationMinutes
@@ -1260,18 +1369,16 @@ class _ConsoleControlCard extends StatelessWidget {
         builder: (ctx, setSt) {
           // Kelayakan dihitung dari menit dibayar SETELAH tambahan, sehingga
           // sesi 30 menit yang ditambah 60 menit langsung memenuhi syarat.
-          final additionalMin =
-              (int.tryParse(hoursCtrl.text) ?? 0) * 60 +
-                  (int.tryParse(minutesCtrl.text) ?? 0);
+          final additionalMin = (int.tryParse(hoursCtrl.text) ?? 0) * 60 +
+              (int.tryParse(minutesCtrl.text) ?? 0);
           // Baris bonus SELALU ditampilkan bila aturan tersedia, termasuk
           // saat sudah dipakai, agar fitur tidak pernah "hilang".
           // Bonus boleh dipakai berulang; kelayakan hanya melihat menit dibayar.
-          final promoUsed = sess.promoBonusMinutes > 0;
           final promoVisible = promoRule != null;
           final promoEligible = promoVisible &&
-              (paidMinutes + additionalMin) >= promoRule!.minPaidMinutes;
+              (paidMinutes + additionalMin) >= promoRule.minPaidMinutes;
           final promoShortfall = promoVisible && !promoEligible
-              ? promoRule!.minPaidMinutes - (paidMinutes + additionalMin)
+              ? promoRule.minPaidMinutes - (paidMinutes + additionalMin)
               : 0;
 
           return AlertDialog(
@@ -1280,14 +1387,16 @@ class _ConsoleControlCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('Tambah durasi untuk $consoleName',
-                    style: const TextStyle(color: kTextSecondary, fontSize: 12)),
+                    style:
+                        const TextStyle(color: kTextSecondary, fontSize: 12)),
                 const SizedBox(height: 12),
                 Row(children: [
                   Expanded(
                     child: TextField(
                       controller: hoursCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Jam', hintText: '0'),
+                      decoration: const InputDecoration(
+                          labelText: 'Jam', hintText: '0'),
                       onChanged: (_) => setSt(() {}),
                     ),
                   ),
@@ -1296,7 +1405,8 @@ class _ConsoleControlCard extends StatelessWidget {
                     child: TextField(
                       controller: minutesCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Menit', hintText: '0'),
+                      decoration: const InputDecoration(
+                          labelText: 'Menit', hintText: '0'),
                       onChanged: (_) => setSt(() {}),
                     ),
                   ),
@@ -1312,7 +1422,9 @@ class _ConsoleControlCard extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           decoration: BoxDecoration(
-                            color: isPaid ? kSuccessColor.withAlpha(25) : kCardColor,
+                            color: isPaid
+                                ? kSuccessColor.withAlpha(25)
+                                : kCardColor,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: isPaid ? kSuccessColor : kBorderColor,
@@ -1323,14 +1435,18 @@ class _ConsoleControlCard extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.payments_outlined,
-                                  size: 16, color: isPaid ? kSuccessColor : kTextSecondary),
+                                  size: 16,
+                                  color:
+                                      isPaid ? kSuccessColor : kTextSecondary),
                               const SizedBox(width: 6),
                               Flexible(
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
                                   child: Text('Bayar',
                                       style: TextStyle(
-                                          color: isPaid ? kSuccessColor : kTextSecondary,
+                                          color: isPaid
+                                              ? kSuccessColor
+                                              : kTextSecondary,
                                           fontWeight: FontWeight.w600,
                                           fontSize: 13)),
                                 ),
@@ -1348,7 +1464,9 @@ class _ConsoleControlCard extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           decoration: BoxDecoration(
-                            color: !isPaid ? kWarningColor.withAlpha(25) : kCardColor,
+                            color: !isPaid
+                                ? kWarningColor.withAlpha(25)
+                                : kCardColor,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: !isPaid ? kWarningColor : kBorderColor,
@@ -1359,14 +1477,18 @@ class _ConsoleControlCard extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.schedule_rounded,
-                                  size: 16, color: !isPaid ? kWarningColor : kTextSecondary),
+                                  size: 16,
+                                  color:
+                                      !isPaid ? kWarningColor : kTextSecondary),
                               const SizedBox(width: 6),
                               Flexible(
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
                                   child: Text('Belum Bayar',
                                       style: TextStyle(
-                                          color: !isPaid ? kWarningColor : kTextSecondary,
+                                          color: !isPaid
+                                              ? kWarningColor
+                                              : kTextSecondary,
                                           fontWeight: FontWeight.w600,
                                           fontSize: 13)),
                                 ),
@@ -1420,7 +1542,8 @@ class _ConsoleControlCard extends StatelessWidget {
                 if (promoVisible) ...[
                   const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: kSuccessColor.withAlpha(15),
                       borderRadius: BorderRadius.circular(8),
@@ -1442,9 +1565,9 @@ class _ConsoleControlCard extends StatelessWidget {
                                       fontWeight: FontWeight.w600)),
                               Text(
                                   promoEligible
-                                      ? '+${promoRule!.bonusMinutes} menit gratis, tanpa biaya'
+                                      ? '+${promoRule.bonusMinutes} menit gratis, tanpa biaya'
                                       : 'Tambah $promoShortfall menit lagi untuk dapat '
-                                          '${promoRule!.bonusMinutes} menit gratis',
+                                          '${promoRule.bonusMinutes} menit gratis',
                                   style: TextStyle(
                                       color: promoEligible
                                           ? kTextSecondary
@@ -1455,7 +1578,7 @@ class _ConsoleControlCard extends StatelessWidget {
                         ),
                         Switch(
                           value: usePromo && promoEligible,
-                          activeColor: kSuccessColor,
+                          activeThumbColor: kSuccessColor,
                           onChanged: promoEligible
                               ? (v) => setSt(() => usePromo = v)
                               : null,
@@ -1465,9 +1588,12 @@ class _ConsoleControlCard extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 8),
-                Text(
+                const Text(
                   'Minimal tambahan 1 menit.',
-                  style: TextStyle(color: kTextSecondary, fontSize: 10, fontStyle: FontStyle.italic),
+                  style: TextStyle(
+                      color: kTextSecondary,
+                      fontSize: 10,
+                      fontStyle: FontStyle.italic),
                 ),
               ],
             ),
@@ -1523,19 +1649,20 @@ class _ConsoleControlCard extends StatelessWidget {
     final withPromo = (result['promo'] as bool?) ?? false;
 
     final extended = await context.read<SessionProvider>().extend(
-      id: sess.id,
-      additionalMinutes: additionalMin,
-      payNow: paid,
-      cashReceived: cash,
-      paymentMethod: payMethod,
-    );
+          id: sess.id,
+          additionalMinutes: additionalMin,
+          payNow: paid,
+          cashReceived: cash,
+          paymentMethod: payMethod,
+        );
 
     if (context.mounted) {
       if (extended != null) {
         var bonusApplied = 0;
         String? bonusError;
         if (withPromo) {
-          final (perr, updated) = await context.read<PromoProvider>().applyToSession(sess.id);
+          final (perr, updated) =
+              await context.read<PromoProvider>().applyToSession(sess.id);
           if (perr != null) {
             bonusError = perr;
           } else {
@@ -1560,7 +1687,8 @@ class _ConsoleControlCard extends StatelessWidget {
           paid ? showSuccessDialog(msg) : showWarningDialog(msg);
         }
       } else {
-        showErrorDialog(context.read<SessionProvider>().error ?? 'Gagal menambah waktu');
+        showErrorDialog(
+            context.read<SessionProvider>().error ?? 'Gagal menambah waktu');
       }
     }
   }
@@ -1574,7 +1702,8 @@ class _ConsoleControlCard extends StatelessWidget {
   void _end(BuildContext context, Duration elapsed) {
     final sess = console.activeSession;
     if (sess == null) return;
-    final pendingMins = context.read<ConsoleProvider>().pendingMinutes[sess.id] ?? 0;
+    final consoleProvider = context.read<ConsoleProvider>();
+    final pendingMins = consoleProvider.pendingMinutes[sess.id] ?? 0;
     showDialog(
       context: context,
       builder: (_) => EndSessionDialog(
@@ -1593,8 +1722,8 @@ class _ConsoleControlCard extends StatelessWidget {
       ),
     ).then((_) {
       // Optimistic update: segera hapus sesi aktif dari overview
-      context.read<ConsoleProvider>().clearActiveSessionFromOverview(sess.id);
-      context.read<ConsoleProvider>().setPendingMinutes(sess.id, 0);
+      consoleProvider.clearActiveSessionFromOverview(sess.id);
+      consoleProvider.setPendingMinutes(sess.id, 0);
       onReload();
     });
   }
@@ -1602,7 +1731,8 @@ class _ConsoleControlCard extends StatelessWidget {
   void _saveTime(BuildContext context) {
     final sess = console.activeSession;
     if (sess == null) return;
-    final pendingMins = context.read<ConsoleProvider>().pendingMinutes[sess.id] ?? 0;
+    final consoleProvider = context.read<ConsoleProvider>();
+    final pendingMins = consoleProvider.pendingMinutes[sess.id] ?? 0;
     showDialog(
       context: context,
       builder: (_) => EndSessionDialog(
@@ -1621,8 +1751,8 @@ class _ConsoleControlCard extends StatelessWidget {
         paidDurationMinutes: sess.paidDurationMinutes,
       ),
     ).then((_) {
-      context.read<ConsoleProvider>().clearActiveSessionFromOverview(sess.id);
-      context.read<ConsoleProvider>().setPendingMinutes(sess.id, 0);
+      consoleProvider.clearActiveSessionFromOverview(sess.id);
+      consoleProvider.setPendingMinutes(sess.id, 0);
       onReload();
     });
   }
@@ -1641,8 +1771,7 @@ class _HistoryTab extends StatelessWidget {
           return const Center(
               child: CircularProgressIndicator(color: kPrimaryBlue));
         }
-        final history =
-            p.allSessions.where((s) => !s.isActive).toList();
+        final history = p.allSessions.where((s) => !s.isActive).toList();
         if (history.isEmpty) {
           return const Center(
             child: Column(
@@ -1651,8 +1780,7 @@ class _HistoryTab extends StatelessWidget {
                 Icon(Icons.history_rounded, size: 64, color: kTextSecondary),
                 SizedBox(height: 12),
                 Text('Belum ada riwayat sesi',
-                    style:
-                        TextStyle(color: kTextSecondary, fontSize: 14)),
+                    style: TextStyle(color: kTextSecondary, fontSize: 14)),
               ],
             ),
           );
@@ -1717,8 +1845,7 @@ class _HistoryCard extends StatelessWidget {
         border: Border.all(color: kBorderColor, width: 0.5),
       ),
       child: ListTile(
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         leading: Container(
           width: 44,
           height: 44,
@@ -1740,19 +1867,15 @@ class _HistoryCard extends StatelessWidget {
               ? session.consoleName
               : session.consoleType,
           style: const TextStyle(
-              color: kTextPrimary,
-              fontWeight: FontWeight.w600,
-              fontSize: 14),
+              color: kTextPrimary, fontWeight: FontWeight.w600, fontSize: 14),
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(fmt.format(session.startTime),
-                style:
-                    const TextStyle(color: kTextSecondary, fontSize: 11)),
+                style: const TextStyle(color: kTextSecondary, fontSize: 11)),
             Text(session.customerName ?? 'Umum',
-                style:
-                    const TextStyle(color: kTextSecondary, fontSize: 11)),
+                style: const TextStyle(color: kTextSecondary, fontSize: 11)),
             if (isInterrupted && session.remainingRecoveryMinutes > 0)
               Text(
                 'Sisa ${session.remainingRecoveryMinutes} menit'
@@ -1774,8 +1897,7 @@ class _HistoryCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 color: statusColor.withAlpha(25),
                 borderRadius: BorderRadius.circular(6),
@@ -1796,4 +1918,64 @@ class _HistoryCard extends StatelessWidget {
   }
 }
 
+// ── Tombol volume TV per unit ──────────────────────────────────────────────
+class _TvVolumeButtons extends StatelessWidget {
+  final String consoleId;
+  const _TvVolumeButtons({required this.consoleId});
 
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ConsoleProvider>(
+      builder: (context, cp, _) {
+        final busy = cp.volumeTarget == consoleId;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _button(context, cp, busy, 'down', Icons.volume_down_rounded,
+                'Turunkan volume TV'),
+            const SizedBox(width: 2),
+            _button(context, cp, busy, 'up', Icons.volume_up_rounded,
+                'Naikkan volume TV'),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _button(BuildContext context, ConsoleProvider cp, bool busy,
+      String action, IconData icon, String tooltip) {
+    final active = busy && cp.volumeAction == action;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: busy
+            ? null
+            : () async {
+                final ok = await cp.volume(consoleId, action);
+                if (!ok && context.mounted) {
+                  showErrorDialog(cp.error ?? 'Gagal mengatur volume TV');
+                }
+              },
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          width: 27,
+          height: 27,
+          decoration: BoxDecoration(
+            color: kCardColor,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: kBorderColor, width: 0.6),
+          ),
+          alignment: Alignment.center,
+          child: active
+              ? const SizedBox(
+                  width: 12,
+                  height: 12,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 1.5, color: kTextSecondary),
+                )
+              : Icon(icon, size: 15, color: kTextSecondary),
+        ),
+      ),
+    );
+  }
+}

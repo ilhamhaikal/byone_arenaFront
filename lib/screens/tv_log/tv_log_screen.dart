@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../config/app_theme.dart';
-import '../../models/console_overview_model.dart';
 import '../../models/tv_log_model.dart';
 import '../../providers/console_provider.dart';
 import '../../services/console_service.dart';
@@ -90,7 +89,8 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
     if (!silent) setState(() => _loading = true);
     try {
       final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
-      final result = await _service.getTvLogs(_selectedConsoleId!, date: dateStr);
+      final result =
+          await _service.getTvLogs(_selectedConsoleId!, date: dateStr);
       if (mounted) setState(() => _response = result);
     } catch (_) {
       if (!silent && mounted) setState(() => _response = null);
@@ -111,7 +111,8 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
     final allLogs = response?.logs ?? [];
     final unauthorizedLogsRaw = response?.unauthorizedLogs ?? [];
     // UI section unauthorized HANYA untuk ON (sesuai dokumentasi: OFF selalu authorized)
-    final unauthorizedLogs = unauthorizedLogsRaw.where((l) => l.action == 'on').toList();
+    final unauthorizedLogs =
+        unauthorizedLogsRaw.where((l) => l.action == 'on').toList();
     // Pisahkan: logs utama hanya yang authorized (hindari duplikasi dengan unauthorizedLogs)
     final authorizedLogs = allLogs.where((l) => !l.unauthorized).toList();
     final activeSession = response?.activeSession;
@@ -128,13 +129,19 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
             Row(
               children: [
                 Container(
-                  width: 40, height: 40,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [kPrimaryBlue, kAccentPurple]),
+                    gradient: const LinearGradient(
+                        colors: [kPrimaryBlue, kAccentPurple]),
                     borderRadius: BorderRadius.circular(10),
-                    boxShadow: [BoxShadow(color: kPrimaryBlue.withAlpha(50), blurRadius: 8)],
+                    boxShadow: [
+                      BoxShadow(
+                          color: kPrimaryBlue.withAlpha(50), blurRadius: 8)
+                    ],
                   ),
-                  child: const Icon(Icons.tv_rounded, color: Colors.white, size: 20),
+                  child: const Icon(Icons.tv_rounded,
+                      color: Colors.white, size: 20),
                 ),
                 const SizedBox(width: 14),
                 const Expanded(
@@ -159,7 +166,8 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
                       lastDate: DateTime.now(),
                       builder: (ctx, child) => Theme(
                         data: Theme.of(context).copyWith(
-                          colorScheme: const ColorScheme.dark(primary: kPrimaryBlue),
+                          colorScheme:
+                              const ColorScheme.dark(primary: kPrimaryBlue),
                         ),
                         child: child!,
                       ),
@@ -170,7 +178,8 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
                     }
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
                       color: kCardColor,
                       borderRadius: BorderRadius.circular(8),
@@ -179,7 +188,8 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.calendar_today_rounded, color: kPrimaryBlue, size: 16),
+                        const Icon(Icons.calendar_today_rounded,
+                            color: kPrimaryBlue, size: 16),
                         const SizedBox(width: 8),
                         Text(
                             compact
@@ -211,14 +221,21 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
                       underline: const SizedBox(),
                       dropdownColor: kCardColor,
                       style: const TextStyle(color: kTextPrimary, fontSize: 14),
-                      hint: const Text('Pilih Konsol', style: TextStyle(color: kTextSecondary)),
+                      hint: const Text('Pilih Konsol',
+                          style: TextStyle(color: kTextSecondary)),
                       items: consoles.map((c) {
                         return DropdownMenuItem(
                           value: c.id,
                           child: Row(
                             children: [
-                              Icon(c.isAndroidTV ? Icons.tv_outlined : Icons.sports_esports,
-                                  color: c.isInUse ? kSuccessColor : kTextSecondary, size: 16),
+                              Icon(
+                                  c.isAndroidTV
+                                      ? Icons.tv_outlined
+                                      : Icons.sports_esports,
+                                  color: c.isInUse
+                                      ? kSuccessColor
+                                      : kTextSecondary,
+                                  size: 16),
                               const SizedBox(width: 8),
                               Text(c.name.isEmpty ? c.consoleType : c.name),
                             ],
@@ -239,7 +256,8 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
                   label: const Text('Refresh'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: kPrimaryBlue,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
                   ),
                 ),
               ],
@@ -249,7 +267,8 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
               Row(
                 children: [
                   Container(
-                    width: 6, height: 6,
+                    width: 6,
+                    height: 6,
                     decoration: const BoxDecoration(
                       color: kSuccessColor,
                       shape: BoxShape.circle,
@@ -265,20 +284,24 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
             ],
             const SizedBox(height: 20),
             // ── Active Session Banner ─────────────────────────────────
-            if (activeSession != null) _buildActiveSessionBanner(activeSession!),
+            if (activeSession != null) _buildActiveSessionBanner(activeSession),
             if (activeSession != null) const SizedBox(height: 16),
             // ── Log list ──────────────────────────────────────────────
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator(color: kPrimaryBlue))
+                  ? const Center(
+                      child: CircularProgressIndicator(color: kPrimaryBlue))
                   : _selectedConsoleId == null
                       ? const Center(
-                          child: Text('Pilih konsol untuk melihat log aktivitas TV',
-                              style: TextStyle(color: kTextSecondary, fontSize: 14)))
+                          child: Text(
+                              'Pilih konsol untuk melihat log aktivitas TV',
+                              style: TextStyle(
+                                  color: kTextSecondary, fontSize: 14)))
                       : !hasData
                           ? const Center(
                               child: Text('Tidak ada log untuk tanggal ini',
-                                  style: TextStyle(color: kTextSecondary, fontSize: 14)))
+                                  style: TextStyle(
+                                      color: kTextSecondary, fontSize: 14)))
                           : ListView(
                               key: const PageStorageKey('tv-log-scroll'),
                               children: [
@@ -292,13 +315,16 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
                                   const SizedBox(height: 6),
                                   ...unauthorizedLogs.map(_buildLogItem),
                                   // Tampilkan indikator jika total backend > yang ditampilkan
-                                  if (response!.unauthorizedCount > unauthorizedLogs.length)
+                                  if (response.unauthorizedCount >
+                                      unauthorizedLogs.length)
                                     Padding(
                                       padding: const EdgeInsets.only(top: 4),
                                       child: Text(
-                                        '+ ${response!.unauthorizedCount - unauthorizedLogs.length} lainnya tidak ditampilkan',
+                                        '+ ${response.unauthorizedCount - unauthorizedLogs.length} lainnya tidak ditampilkan',
                                         style: const TextStyle(
-                                            color: kTextSecondary, fontSize: 10, fontStyle: FontStyle.italic),
+                                            color: kTextSecondary,
+                                            fontSize: 10,
+                                            fontStyle: FontStyle.italic),
                                       ),
                                     ),
                                   const SizedBox(height: 12),
@@ -306,7 +332,8 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
                                 // ── Authorized Section ────────────────
                                 if (authorizedLogs.isNotEmpty) ...[
                                   _buildSectionHeader(
-                                      'AKTIVITAS (${authorizedLogs.length})', kSuccessColor),
+                                      'AKTIVITAS (${authorizedLogs.length})',
+                                      kSuccessColor),
                                   const SizedBox(height: 6),
                                   ...authorizedLogs.map(_buildLogItem),
                                 ],
@@ -334,7 +361,8 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
       child: Row(
         children: [
           Container(
-            width: 44, height: 44,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
               color: kSuccessColor.withAlpha(20),
               borderRadius: BorderRadius.circular(12),
@@ -375,7 +403,9 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
                             fontSize: 12,
                             fontWeight: FontWeight.w600)),
                     if (session.bookedMinutes > 0) ...[
-                      const Text(' / ', style: TextStyle(color: kTextSecondary, fontSize: 12)),
+                      const Text(' / ',
+                          style:
+                              TextStyle(color: kTextSecondary, fontSize: 12)),
                       Text('${session.bookedMinutes} mnt',
                           style: const TextStyle(
                               color: kTextSecondary, fontSize: 12)),
@@ -413,14 +443,13 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
         spacing: 8,
         runSpacing: 8,
         children: [
-          _statChip(Icons.flash_on_rounded, '${response.totalOnMinutes} mnt total',
-              kPrimaryBlue),
+          _statChip(Icons.flash_on_rounded,
+              '${response.totalOnMinutes} mnt total', kPrimaryBlue),
           _statChip(Icons.check_circle_outline_rounded,
               '${response.authorizedMinutes} mnt live', kSuccessColor),
           _statChip(Icons.warning_amber_rounded,
               '${response.unauthorizedMinutes} mnt unauthorized', kErrorColor),
-          _statChip(Icons.list_alt_rounded, '$totalLogs log',
-              kTextSecondary),
+          _statChip(Icons.list_alt_rounded, '$totalLogs log', kTextSecondary),
         ],
       ),
     );
@@ -451,8 +480,6 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
   Widget _buildLogItem(TvLogEntry log) {
     final fmt = DateFormat('HH:mm:ss', 'id');
     final isOn = log.action == 'on';
-    // sleep dan screensaver disamakan dengan off (sesuai dokumentasi backend)
-    final isOff = log.action == 'off' || log.action == 'sleep' || log.action == 'screensaver';
     final color = isOn ? kSuccessColor : kErrorColor;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -466,7 +493,8 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
         children: [
           // Status icon
           Container(
-            width: 40, height: 40,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
               color: color.withAlpha(20),
               borderRadius: BorderRadius.circular(10),
@@ -492,7 +520,8 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
                             fontWeight: FontWeight.w700,
                             fontSize: 13)),
                     // Duration badge
-                    if (log.durationMinutes != null && log.durationMinutes! > 0) ...[
+                    if (log.durationMinutes != null &&
+                        log.durationMinutes! > 0) ...[
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -531,8 +560,8 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
                 if (log.consoleName != null) ...[
                   const SizedBox(height: 2),
                   Text(log.consoleName!,
-                      style: const TextStyle(
-                          color: kTextSecondary, fontSize: 12)),
+                      style:
+                          const TextStyle(color: kTextSecondary, fontSize: 12)),
                 ],
               ],
             ),
@@ -555,7 +584,8 @@ class _TvLogScreenState extends State<TvLogScreen> with WidgetsBindingObserver {
       child: Row(
         children: [
           Container(
-            width: 4, height: 16,
+            width: 4,
+            height: 16,
             decoration: BoxDecoration(
               color: color,
               borderRadius: BorderRadius.circular(2),

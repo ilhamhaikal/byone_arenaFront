@@ -442,7 +442,7 @@ class _ConsoleCard extends StatelessWidget {
                       Text(
                           console.pricingTiers.isNotEmpty
                               ? '${console.pricingTiers.length} tier tarif'
-                              : fmt.format(console.pricePerHour) + '/jam',
+                              : '${fmt.format(console.pricePerHour)}/jam',
                           style: const TextStyle(
                               color: kTextSecondary, fontSize: 12)),
                     ],

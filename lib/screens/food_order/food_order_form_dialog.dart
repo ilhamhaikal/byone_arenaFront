@@ -13,12 +13,13 @@ import '../../services/api_service.dart';
 
 import '../../utils/app_dialog.dart';
 import '../../widgets/payment_method_selector.dart';
+
 class _OrderItem {
   final MenuModel menu;
   int quantity;
   String? notes;
 
-  _OrderItem({required this.menu, this.quantity = 1, this.notes});
+  _OrderItem({required this.menu}) : quantity = 1;
 }
 
 class FoodOrderFormDialog extends StatefulWidget {
@@ -44,7 +45,8 @@ class _FoodOrderFormDialogState extends State<FoodOrderFormDialog> {
 
   double get _cashReceived =>
       double.tryParse(_cashCtrl.text.replaceAll(',', '')) ?? 0;
-  double get _change => (_cashReceived - _finalAmount).clamp(0, double.infinity);
+  double get _change =>
+      (_cashReceived - _finalAmount).clamp(0, double.infinity);
   bool get _isEnough => _cashReceived >= _finalAmount;
   // Metode pembayaran: cash (default) atau qris.
   String _paymentMethod = PaymentMethodSelector.cash;
@@ -92,7 +94,9 @@ class _FoodOrderFormDialogState extends State<FoodOrderFormDialog> {
     _fetchPricePreview();
     // Defer setState — hindari bentrok dengan MouseTracker update
     // yang terjadi saat callback onTap dari GestureDetector.
-    Future.microtask(() { if (mounted) setState(() {}); });
+    Future.microtask(() {
+      if (mounted) setState(() {});
+    });
   }
 
   void _showStockError() {
@@ -101,12 +105,6 @@ class _FoodOrderFormDialogState extends State<FoodOrderFormDialog> {
 
   void _showExpiredError() {
     showErrorDialog('Menu sudah kadaluarsa, tidak bisa dipesan');
-  }
-
-  void _removeItem(int index) {
-    _items.removeAt(index);
-    _fetchPricePreview();
-    Future.microtask(() { if (mounted) setState(() {}); });
   }
 
   void _changeQty(int index, int delta) {
@@ -118,7 +116,9 @@ class _FoodOrderFormDialogState extends State<FoodOrderFormDialog> {
     item.quantity += delta;
     if (item.quantity <= 0) _items.removeAt(index);
     _fetchPricePreview();
-    Future.microtask(() { if (mounted) setState(() {}); });
+    Future.microtask(() {
+      if (mounted) setState(() {});
+    });
   }
 
   Future<void> _fetchPricePreview() async {
@@ -132,15 +132,17 @@ class _FoodOrderFormDialogState extends State<FoodOrderFormDialog> {
     setState(() => _isLoadingPrice = true);
     try {
       final api = ApiService();
-      final sessionId = (_selectedSessionId == null ||
-              _selectedSessionId == _noSessionValue)
-          ? null
-          : _selectedSessionId;
+      final sessionId =
+          (_selectedSessionId == null || _selectedSessionId == _noSessionValue)
+              ? null
+              : _selectedSessionId;
       final response = await api.post('${ApiConfig.foodOrders}/price-preview', {
-        'items': _items.map((i) => {
-          'menuId': i.menu.id,
-          'quantity': i.quantity,
-        }).toList(),
+        'items': _items
+            .map((i) => {
+                  'menuId': i.menu.id,
+                  'quantity': i.quantity,
+                })
+            .toList(),
         if (sessionId != null) 'sessionId': sessionId,
       });
       final data = response['data'];
@@ -167,7 +169,8 @@ class _FoodOrderFormDialogState extends State<FoodOrderFormDialog> {
     }
     // Uang tunai hanya wajib untuk metode Tunai. QRIS cukup memilih metode.
     if (_isCash && _cashReceived < _finalAmount) {
-      showErrorDialog('Uang kurang! Total: Rp ${NumberFormat('#,###', 'id').format(_finalAmount.toInt())}');
+      showErrorDialog(
+          'Uang kurang! Total: Rp ${NumberFormat('#,###', 'id').format(_finalAmount.toInt())}');
       return;
     }
 
@@ -175,10 +178,10 @@ class _FoodOrderFormDialogState extends State<FoodOrderFormDialog> {
 
     // sessionId: null bila user memilih "Tanpa Sesi (Walk-in)".
     // Jika pembelian terikat ke sesi aktif tertentu, kirim ID sesi tersebut.
-    final sessionId = (_selectedSessionId == null ||
-            _selectedSessionId == _noSessionValue)
-        ? null
-        : _selectedSessionId;
+    final sessionId =
+        (_selectedSessionId == null || _selectedSessionId == _noSessionValue)
+            ? null
+            : _selectedSessionId;
 
     final data = {
       'sessionId': sessionId,
@@ -187,8 +190,7 @@ class _FoodOrderFormDialogState extends State<FoodOrderFormDialog> {
           .map((i) => {
                 'menuItemId': i.menu.id,
                 'quantity': i.quantity,
-                if (i.notes != null && i.notes!.isNotEmpty)
-                  'notes': i.notes,
+                if (i.notes != null && i.notes!.isNotEmpty) 'notes': i.notes,
               })
           .toList(),
       if (_notesCtrl.text.trim().isNotEmpty) 'notes': _notesCtrl.text.trim(),
@@ -220,12 +222,9 @@ class _FoodOrderFormDialogState extends State<FoodOrderFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final sessions = context
-        .watch<SessionProvider>()
-        .activeSessions;
+    final sessions = context.watch<SessionProvider>().activeSessions;
     final menus = context.watch<MenuProvider>().menus;
-    final availableMenus =
-        menus.where((m) => m.isAvailable).toList();
+    final availableMenus = menus.where((m) => m.isAvailable).toList();
 
     final moneyFmt = _MoneyFmt();
 
@@ -241,325 +240,357 @@ class _FoodOrderFormDialogState extends State<FoodOrderFormDialog> {
           ),
           child: SingleChildScrollView(
             child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-            // Session selector — opsional. Default "Tanpa Sesi (Walk-in)".
-            DropdownButtonFormField<String>(
-              value: _selectedSessionId ?? _noSessionValue,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Sesi Aktif (opsional)',
-                labelStyle: TextStyle(color: kTextSecondary, fontSize: 13),
-                filled: true,
-                fillColor: kCardColor,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(8)),
-                  borderSide: BorderSide(color: kBorderColor),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(8)),
-                  borderSide: BorderSide(color: kBorderColor),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(8)),
-                  borderSide: BorderSide(color: kPrimaryBlue),
-                ),
-                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              ),
-              dropdownColor: kCardColor,
-              style: const TextStyle(color: kTextPrimary, fontSize: 13),
-              icon: const Icon(Icons.arrow_drop_down_rounded, color: kPrimaryBlue),
-              items: [
-                const DropdownMenuItem<String>(
-                  value: _noSessionValue,
-                  child: Text(
-                    'Tanpa Sesi (Walk-in)',
-                    style: TextStyle(color: kTextSecondary, fontSize: 13),
-                    overflow: TextOverflow.ellipsis,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Session selector — opsional. Default "Tanpa Sesi (Walk-in)".
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedSessionId ?? _noSessionValue,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Sesi Aktif (opsional)',
+                    labelStyle: TextStyle(color: kTextSecondary, fontSize: 13),
+                    filled: true,
+                    fillColor: kCardColor,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(8)),
+                      borderSide: BorderSide(color: kBorderColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(8)),
+                      borderSide: BorderSide(color: kBorderColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(8)),
+                      borderSide: BorderSide(color: kPrimaryBlue),
+                    ),
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   ),
-                ),
-                ...sessions.map((s) => DropdownMenuItem<String>(
-                      value: s.id,
+                  dropdownColor: kCardColor,
+                  style: const TextStyle(color: kTextPrimary, fontSize: 13),
+                  icon: const Icon(Icons.arrow_drop_down_rounded,
+                      color: kPrimaryBlue),
+                  items: [
+                    const DropdownMenuItem<String>(
+                      value: _noSessionValue,
                       child: Text(
-                        '${s.consoleName.isNotEmpty ? s.consoleName : s.consoleId}${s.customerName != null ? ' — ${s.customerName}' : ''}',
-                        style: const TextStyle(color: kTextPrimary, fontSize: 13),
+                        'Tanpa Sesi (Walk-in)',
+                        style: TextStyle(color: kTextSecondary, fontSize: 13),
                         overflow: TextOverflow.ellipsis,
                       ),
-                    )),
-              ],
-              onChanged: (v) {
-                setState(() {
-                  _selectedSessionId =
-                      (v == null || v == _noSessionValue) ? null : v;
-                });
-                // Customer sesi bisa mengubah status member → diskon berubah.
-                _fetchPricePreview();
-              },
-              hint: const Text(
-                'Pilih sesi',
-                style: TextStyle(color: kTextSecondary, fontSize: 13),
-              ),
-            ),
-            const SizedBox(height: 10),
-            // Menu grid to select
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text('Pilih Menu:',
-                  style:
-                      TextStyle(color: kTextSecondary, fontSize: 12)),
-            ),
-            const SizedBox(height: 6),
-            // Menu grid — responsive, semua item terlihat (wrap, tidak terpotong)
-            if (availableMenus.isEmpty)
-              const Center(
-                  child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('Tidak ada menu tersedia',
-                    style: TextStyle(color: kTextSecondary)),
-              ))
-            else
-              LayoutBuilder(
-                builder: (ctx, constraints) {
-                  // Lebar kartu menu tetap, jumlah kolom menyesuaikan lebar dialog.
-                  const cardWidth = 116.0;
-                  const spacing = 8.0;
-                  return Wrap(
-                    spacing: spacing,
-                    runSpacing: spacing,
-                    children: [
-                      for (final m in availableMenus)
-                        SizedBox(
-                          width: cardWidth,
-                          child: _MenuCard(
-                            menu: m,
-                            moneyFmt: moneyFmt,
-                            onTap: () => _addMenu(m),
+                    ),
+                    ...sessions.map((s) => DropdownMenuItem<String>(
+                          value: s.id,
+                          child: Text(
+                            '${s.consoleName.isNotEmpty ? s.consoleName : s.consoleId}${s.customerName != null ? ' — ${s.customerName}' : ''}',
+                            style: const TextStyle(
+                                color: kTextPrimary, fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            const SizedBox(height: 10),
-            // Selected items list
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text('Item Pesanan:',
-                  style:
-                      TextStyle(color: kTextSecondary, fontSize: 12)),
-            ),
-            const SizedBox(height: 6),
-            // Items list — bounded height (scrollable di dalam dialog)
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: _items.isEmpty ? 40 : (_items.length * 56.0).clamp(80, 220),
-              ),
-              child: _items.isEmpty
-                  ? const Center(
-                      child: Text('Belum ada item',
-                          style: TextStyle(color: kTextSecondary)))
-                  : ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _items.length,
-                      itemBuilder: (ctx, i) {
-                        final item = _items[i];
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 6),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: kCardColor,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: kBorderColor),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    Text(item.menu.name,
-                                        style: const TextStyle(
-                                            color: kTextPrimary,
-                                            fontSize: 12,
-                                            fontWeight:
-                                                FontWeight.w600)),
-                                    Text(
-                                      'Rp ${moneyFmt.format((item.menu.price * item.quantity).toInt())}',
-                                      style: const TextStyle(
-                                          color: kSuccessColor,
-                                          fontSize: 11),
-                                    ),
-                                  ],
-                                ),
+                        )),
+                  ],
+                  onChanged: (v) {
+                    setState(() {
+                      _selectedSessionId =
+                          (v == null || v == _noSessionValue) ? null : v;
+                    });
+                    // Customer sesi bisa mengubah status member → diskon berubah.
+                    _fetchPricePreview();
+                  },
+                  hint: const Text(
+                    'Pilih sesi',
+                    style: TextStyle(color: kTextSecondary, fontSize: 13),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                // Menu grid to select
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Pilih Menu:',
+                      style: TextStyle(color: kTextSecondary, fontSize: 12)),
+                ),
+                const SizedBox(height: 6),
+                // Menu grid — responsive, semua item terlihat (wrap, tidak terpotong)
+                if (availableMenus.isEmpty)
+                  const Center(
+                      child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Text('Tidak ada menu tersedia',
+                        style: TextStyle(color: kTextSecondary)),
+                  ))
+                else
+                  LayoutBuilder(
+                    builder: (ctx, constraints) {
+                      // Lebar kartu menu tetap, jumlah kolom menyesuaikan lebar dialog.
+                      const cardWidth = 116.0;
+                      const spacing = 8.0;
+                      return Wrap(
+                        spacing: spacing,
+                        runSpacing: spacing,
+                        children: [
+                          for (final m in availableMenus)
+                            SizedBox(
+                              width: cardWidth,
+                              child: _MenuCard(
+                                menu: m,
+                                moneyFmt: moneyFmt,
+                                onTap: () => _addMenu(m),
                               ),
-                              // Qty control
-                              Row(
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                const SizedBox(height: 10),
+                // Selected items list
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Item Pesanan:',
+                      style: TextStyle(color: kTextSecondary, fontSize: 12)),
+                ),
+                const SizedBox(height: 6),
+                // Items list — bounded height (scrollable di dalam dialog)
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: _items.isEmpty
+                        ? 40
+                        : (_items.length * 56.0).clamp(80, 220),
+                  ),
+                  child: _items.isEmpty
+                      ? const Center(
+                          child: Text('Belum ada item',
+                              style: TextStyle(color: kTextSecondary)))
+                      : ListView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: _items.length,
+                          itemBuilder: (ctx, i) {
+                            final item = _items[i];
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 6),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: kCardColor,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: kBorderColor),
+                              ),
+                              child: Row(
                                 children: [
-                                  IconButton(
-                                    icon: const Icon(
-                                        Icons.remove_circle_outline,
-                                        size: 18,
-                                        color: kErrorColor),
-                                    onPressed: () => _changeQty(i, -1),
-                                    padding: EdgeInsets.zero,
-                                    constraints:
-                                        const BoxConstraints(),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8),
-                                    child: Text(
-                                      '${item.quantity}',
-                                      style: const TextStyle(
-                                          color: kTextPrimary,
-                                          fontWeight: FontWeight.bold),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(item.menu.name,
+                                            style: const TextStyle(
+                                                color: kTextPrimary,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600)),
+                                        Text(
+                                          'Rp ${moneyFmt.format((item.menu.price * item.quantity).toInt())}',
+                                          style: const TextStyle(
+                                              color: kSuccessColor,
+                                              fontSize: 11),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  IconButton(
-                                    icon: const Icon(
-                                        Icons.add_circle_outline,
-                                        size: 18,
-                                        color: kSuccessColor),
-                                    onPressed: () => _changeQty(i, 1),
-                                    padding: EdgeInsets.zero,
-                                    constraints:
-                                        const BoxConstraints(),
+                                  // Qty control
+                                  Row(
+                                    children: [
+                                      IconButton(
+                                        icon: const Icon(
+                                            Icons.remove_circle_outline,
+                                            size: 18,
+                                            color: kErrorColor),
+                                        onPressed: () => _changeQty(i, -1),
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8),
+                                        child: Text(
+                                          '${item.quantity}',
+                                          style: const TextStyle(
+                                              color: kTextPrimary,
+                                              fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(
+                                            Icons.add_circle_outline,
+                                            size: 18,
+                                            color: kSuccessColor),
+                                        onPressed: () => _changeQty(i, 1),
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-            ),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _notesCtrl,
-              decoration: const InputDecoration(
-                  labelText: 'Catatan (opsional)',
-                  contentPadding:
-                      EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
-              maxLines: 1,
-            ),
-            const SizedBox(height: 6),
-            // ── Ringkasan + Diskon ──
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: kCardColor,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: kBorderColor),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            );
+                          },
+                        ),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _notesCtrl,
+                  decoration: const InputDecoration(
+                      labelText: 'Catatan (opsional)',
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+                  maxLines: 1,
+                ),
+                const SizedBox(height: 6),
+                // ── Ringkasan + Diskon ──
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: kCardColor,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: kBorderColor),
+                  ),
+                  child: Column(
                     children: [
-                      const Text('Subtotal', style: TextStyle(color: kTextSecondary, fontSize: 12)),
-                      Text('Rp ${moneyFmt.format(_total.toInt())}',
-                          style: const TextStyle(color: kTextPrimary, fontSize: 12)),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Subtotal',
+                              style: TextStyle(
+                                  color: kTextSecondary, fontSize: 12)),
+                          Text('Rp ${moneyFmt.format(_total.toInt())}',
+                              style: const TextStyle(
+                                  color: kTextPrimary, fontSize: 12)),
+                        ],
+                      ),
+                      if (_autoDiscount > 0) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Row(children: [
+                              Icon(Icons.local_offer_rounded,
+                                  size: 12, color: kAccentPurple),
+                              SizedBox(width: 4),
+                              Text('Diskon Otomatis',
+                                  style: TextStyle(
+                                      color: kAccentPurple, fontSize: 12)),
+                            ]),
+                            Text(
+                                '-Rp ${moneyFmt.format(_autoDiscount.toInt())}',
+                                style: const TextStyle(
+                                    color: kAccentPurple,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                      ],
+                      const Divider(color: kBorderColor, height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Total',
+                              style: TextStyle(
+                                  color: kTextPrimary,
+                                  fontWeight: FontWeight.w600)),
+                          if (_isLoadingPrice)
+                            const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: kAccentPurple))
+                          else
+                            Text('Rp ${moneyFmt.format(_finalAmount.toInt())}',
+                                style: const TextStyle(
+                                    color: kSuccessColor,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16)),
+                        ],
+                      ),
                     ],
                   ),
-                  if (_autoDiscount > 0) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Row(children: [
-                          Icon(Icons.local_offer_rounded, size: 12, color: kAccentPurple),
-                          SizedBox(width: 4),
-                          Text('Diskon Otomatis', style: TextStyle(color: kAccentPurple, fontSize: 12)),
-                        ]),
-                        Text('-Rp ${moneyFmt.format(_autoDiscount.toInt())}',
-                            style: const TextStyle(color: kAccentPurple, fontSize: 12, fontWeight: FontWeight.w600)),
-                      ],
+                ),
+                const SizedBox(height: 8),
+                // ── Metode Pembayaran ──
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Metode Pembayaran:',
+                      style: TextStyle(color: kTextSecondary, fontSize: 12)),
+                ),
+                const SizedBox(height: 6),
+                PaymentMethodSelector(
+                  value: _paymentMethod,
+                  onChanged: (v) => setState(() => _paymentMethod = v),
+                ),
+                const SizedBox(height: 8),
+                // ── Pembayaran ──
+                if (_isCash) ...[
+                  TextField(
+                    controller: _cashCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Uang Diterima',
+                      prefixIcon: Icon(Icons.payments_outlined, size: 18),
+                      hintText: '0',
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  if (_cashReceived > 0) ...[
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: _isEnough
+                            ? kSuccessColor.withAlpha(20)
+                            : kErrorColor.withAlpha(20),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                            color: _isEnough
+                                ? kSuccessColor.withAlpha(60)
+                                : kErrorColor.withAlpha(60)),
+                      ),
+                      child: Text(
+                        _isEnough
+                            ? 'Kembalian: Rp ${moneyFmt.format(_change.toInt())}'
+                            : 'Kurang: Rp ${moneyFmt.format((_finalAmount - _cashReceived).toInt())}',
+                        style: TextStyle(
+                            color: _isEnough ? kSuccessColor : kErrorColor,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13),
+                      ),
                     ),
                   ],
-                  const Divider(color: kBorderColor, height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Total', style: TextStyle(color: kTextPrimary, fontWeight: FontWeight.w600)),
-                      if (_isLoadingPrice)
-                        const SizedBox(width: 14, height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: kAccentPurple))
-                      else
-                        Text('Rp ${moneyFmt.format(_finalAmount.toInt())}',
-                            style: const TextStyle(color: kSuccessColor, fontWeight: FontWeight.bold, fontSize: 16)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            // ── Metode Pembayaran ──
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text('Metode Pembayaran:',
-                  style: TextStyle(color: kTextSecondary, fontSize: 12)),
-            ),
-            const SizedBox(height: 6),
-            PaymentMethodSelector(
-              value: _paymentMethod,
-              onChanged: (v) => setState(() => _paymentMethod = v),
-            ),
-            const SizedBox(height: 8),
-            // ── Pembayaran ──
-            if (_isCash) ...[
-              TextField(
-                controller: _cashCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Uang Diterima',
-                  prefixIcon: Icon(Icons.payments_outlined, size: 18),
-                  hintText: '0',
-                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
-              if (_cashReceived > 0) ...[
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: _isEnough ? kSuccessColor.withAlpha(20) : kErrorColor.withAlpha(20),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: _isEnough ? kSuccessColor.withAlpha(60) : kErrorColor.withAlpha(60)),
-                  ),
-                  child: Text(
-                    _isEnough ? 'Kembalian: Rp ${moneyFmt.format(_change.toInt())}'
-                        : 'Kurang: Rp ${moneyFmt.format((_finalAmount - _cashReceived).toInt())}',
-                    style: TextStyle(color: _isEnough ? kSuccessColor : kErrorColor, fontWeight: FontWeight.w600, fontSize: 13),
-                  ),
-                ),
-              ],
-            ] else
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: kAccentPurple.withAlpha(20),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: kAccentPurple.withAlpha(60)),
-                ),
-                child: const Row(children: [
-                  Icon(Icons.qr_code_2_rounded, size: 16, color: kAccentPurple),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Pembayaran via QRIS — tidak perlu uang tunai.',
-                      style: TextStyle(color: kAccentPurple, fontSize: 12),
+                ] else
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: kAccentPurple.withAlpha(20),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: kAccentPurple.withAlpha(60)),
                     ),
+                    child: const Row(children: [
+                      Icon(Icons.qr_code_2_rounded,
+                          size: 16, color: kAccentPurple),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Pembayaran via QRIS — tidak perlu uang tunai.',
+                          style: TextStyle(color: kAccentPurple, fontSize: 12),
+                        ),
+                      ),
+                    ]),
                   ),
-                ]),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
-      ),
-      ),
       ),
       actions: [
         TextButton(

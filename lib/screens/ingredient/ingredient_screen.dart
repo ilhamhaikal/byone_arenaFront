@@ -68,8 +68,7 @@ class _IngredientScreenState extends State<IngredientScreen> {
                     if (d != null) setSt(() => date = d);
                   },
                   child: InputDecorator(
-                    decoration:
-                        const InputDecoration(labelText: 'Tanggal'),
+                    decoration: const InputDecoration(labelText: 'Tanggal'),
                     child: Text(DateFormat('dd MMM yyyy', 'id').format(date)),
                   ),
                 ),
@@ -126,9 +125,9 @@ class _IngredientScreenState extends State<IngredientScreen> {
                 TextField(
                   controller: qty,
                   keyboardType:
-                      TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                      labelText: 'Jumlah (${ing.unit})'),
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration:
+                      InputDecoration(labelText: 'Jumlah (${ing.unit})'),
                 ),
                 const SizedBox(height: 12),
                 InkWell(
@@ -150,8 +149,8 @@ class _IngredientScreenState extends State<IngredientScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: notes,
-                  decoration: const InputDecoration(
-                      labelText: 'Catatan (opsional)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Catatan (opsional)'),
                 ),
               ],
             ),
@@ -169,19 +168,22 @@ class _IngredientScreenState extends State<IngredientScreen> {
       ),
     );
     if (ok == true) {
-      final success = await context.read<IngredientProvider>().addStock(
-            ing.id,
-            {
-              'quantity': double.tryParse(qty.text) ?? 0,
-              'expiresAt': DateFormat('yyyy-MM-dd').format(expiry),
-              if (notes.text.trim().isNotEmpty) 'notes': notes.text.trim(),
-            },
-          );
+      if (!mounted) return;
+      final provider = context.read<IngredientProvider>();
+      final menuProvider = context.read<MenuProvider>();
+      final success = await provider.addStock(
+        ing.id,
+        {
+          'quantity': double.tryParse(qty.text) ?? 0,
+          'expiresAt': DateFormat('yyyy-MM-dd').format(expiry),
+          if (notes.text.trim().isNotEmpty) 'notes': notes.text.trim(),
+        },
+      );
       if (mounted) {
         if (success) {
           // Stok menu dihitung dari stok bahan — refresh MenuProvider supaya
           // halaman Menu langsung menampilkan stok baru tanpa edit+simpan.
-          unawaited(context.read<MenuProvider>().loadMenus());
+          unawaited(menuProvider.loadMenus());
           showSuccessDialog('Stok ditambahkan');
         } else {
           showErrorDialog('Gagal menambah stok');
@@ -209,7 +211,8 @@ class _IngredientScreenState extends State<IngredientScreen> {
               : ListView.separated(
                   shrinkWrap: true,
                   itemCount: batches.length,
-                  separatorBuilder: (_, __) => const Divider(color: kBorderColor),
+                  separatorBuilder: (_, __) =>
+                      const Divider(color: kBorderColor),
                   itemBuilder: (ctx, i) {
                     final b = batches[i];
                     final statusColor = b.isConsumed
@@ -245,8 +248,7 @@ class _IngredientScreenState extends State<IngredientScreen> {
                         if (!b.isConsumed)
                           Text(
                             'Kadaluarsa: ${DateFormat('dd MMM yyyy', 'id').format(b.expiresAt)}',
-                            style: TextStyle(
-                                color: statusColor, fontSize: 11),
+                            style: TextStyle(color: statusColor, fontSize: 11),
                           ),
                         if (b.notes != null && b.notes!.isNotEmpty)
                           Text('Catatan: ${b.notes}',
@@ -271,8 +273,7 @@ class _IngredientScreenState extends State<IngredientScreen> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: kSurface,
-        title: const Text('Hapus Bahan',
-            style: TextStyle(color: kTextPrimary)),
+        title: const Text('Hapus Bahan', style: TextStyle(color: kTextPrimary)),
         content: Text('Hapus bahan "${ing.name}"?',
             style: const TextStyle(color: kTextSecondary)),
         actions: [
@@ -336,7 +337,8 @@ class _IngredientScreenState extends State<IngredientScreen> {
                   gradient: kGradientGreen,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.add_rounded, size: 16, color: Colors.white),
+                child: const Icon(Icons.add_rounded,
+                    size: 16, color: Colors.white),
               ),
               onPressed: _openForm,
             ),
@@ -346,14 +348,16 @@ class _IngredientScreenState extends State<IngredientScreen> {
       body: Consumer<IngredientProvider>(
         builder: (context, p, _) {
           if (p.isLoading && p.ingredients.isEmpty) {
-            return const Center(child: CircularProgressIndicator(color: kPrimaryBlue));
+            return const Center(
+                child: CircularProgressIndicator(color: kPrimaryBlue));
           }
           if (p.ingredients.isEmpty) {
             return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.egg_outlined, size: 48, color: kTextSecondary),
+                  const Icon(Icons.egg_outlined,
+                      size: 48, color: kTextSecondary),
                   const SizedBox(height: 12),
                   const Text('Belum ada bahan',
                       style: TextStyle(color: kTextPrimary)),
@@ -493,8 +497,7 @@ class _IngredientFormDialogState extends State<_IngredientFormDialog> {
       'name': _nameCtrl.text.trim(),
       'unit': _unitCtrl.text.trim().isEmpty ? 'pcs' : _unitCtrl.text.trim(),
       'category': _category,
-      'costPerUnit':
-          double.tryParse(_costCtrl.text.replaceAll(',', '')) ?? 0.0,
+      'costPerUnit': double.tryParse(_costCtrl.text.replaceAll(',', '')) ?? 0.0,
     };
     bool success;
     if (_isEdit) {
@@ -536,20 +539,19 @@ class _IngredientFormDialogState extends State<_IngredientFormDialog> {
             const SizedBox(height: 12),
             TextField(
               controller: _unitCtrl,
-              decoration: const InputDecoration(
-                  labelText: 'Satuan (pcs/kg/ml)'),
+              decoration:
+                  const InputDecoration(labelText: 'Satuan (pcs/kg/ml)'),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _category,
+              initialValue: _category,
               decoration: const InputDecoration(labelText: 'Kategori Bahan'),
               dropdownColor: kCardColor,
               items: const [
                 DropdownMenuItem(value: 'food', child: Text('Makanan')),
                 DropdownMenuItem(value: 'drink', child: Text('Minuman')),
                 DropdownMenuItem(
-                    value: 'spice',
-                    child: Text('Bumbu (tidak dihitung HPP)')),
+                    value: 'spice', child: Text('Bumbu (tidak dihitung HPP)')),
               ],
               onChanged: (v) => setState(() => _category = v ?? 'food'),
             ),

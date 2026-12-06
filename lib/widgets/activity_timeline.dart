@@ -65,12 +65,12 @@ class ActivityTimeline extends StatelessWidget {
           const SizedBox(height: 20),
           Expanded(
             child: events.isEmpty
-                ? Center(
+                ? const Center(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
-                        children: const [
+                        children: [
                           Icon(Icons.hourglass_empty_rounded,
                               color: kTextSecondary, size: 28),
                           SizedBox(height: 8),

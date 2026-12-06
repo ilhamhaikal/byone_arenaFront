@@ -271,7 +271,7 @@ class _AppRootState extends State<_AppRoot> {
                 return const DashboardScreen();
 
               case AuthStatus.unauthenticated:
-                return LoginScreen();
+                return const LoginScreen();
             }
           },
         ),
@@ -294,7 +294,7 @@ class _SplashScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: kHighlightColor.withOpacity(0.15),
+                color: kHighlightColor.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
                 border: Border.all(color: kHighlightColor, width: 2),
               ),
@@ -305,9 +305,9 @@ class _SplashScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            Text(
+            const Text(
               BrandConfig.appName,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
                 color: kTextPrimary,

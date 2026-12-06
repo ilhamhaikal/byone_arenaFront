@@ -2,19 +2,78 @@ import '../config/api_config.dart';
 import '../models/session_model.dart';
 import 'api_service.dart';
 
+/// Hasil endpoint kirim notifikasi sisa waktu sesi ke TV.
+class RemainingNotificationResult {
+  final String message;
+  final int remainingMinutes;
+  final int remainingSeconds;
+
+  const RemainingNotificationResult({
+    required this.message,
+    required this.remainingMinutes,
+    required this.remainingSeconds,
+  });
+
+  factory RemainingNotificationResult.fromJson(Map<String, dynamic> json) {
+    return RemainingNotificationResult(
+      message: json['message'] as String? ?? '',
+      remainingMinutes: (json['remainingMinutes'] as num?)?.toInt() ?? 0,
+      remainingSeconds: (json['remainingSeconds'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// Hasil endpoint ubah durasi sesi (pengurangan booking + penyesuaian tagihan).
+class ChangeDurationResult {
+  final SessionModel session;
+  final int oldDurationMinutes;
+  final int newDurationMinutes;
+  final double oldTotalPrice;
+  final double totalPrice;
+  final double pendingAmount;
+  final String message;
+
+  const ChangeDurationResult({
+    required this.session,
+    required this.oldDurationMinutes,
+    required this.newDurationMinutes,
+    required this.oldTotalPrice,
+    required this.totalPrice,
+    required this.pendingAmount,
+    required this.message,
+  });
+
+  factory ChangeDurationResult.fromJson(Map<String, dynamic> json) {
+    return ChangeDurationResult(
+      session: SessionModel.fromJson(
+          json['session'] as Map<String, dynamic>),
+      oldDurationMinutes: (json['oldDurationMinutes'] as num?)?.toInt() ?? 0,
+      newDurationMinutes: (json['newDurationMinutes'] as num?)?.toInt() ?? 0,
+      oldTotalPrice: (json['oldTotalPrice'] as num?)?.toDouble() ?? 0,
+      totalPrice: (json['totalPrice'] as num?)?.toDouble() ?? 0,
+      pendingAmount: (json['pendingAmount'] as num?)?.toDouble() ?? 0,
+      message: json['message'] as String? ?? '',
+    );
+  }
+}
+
 class SessionService {
   final ApiService _api = ApiService();
 
   Future<List<SessionModel>> getAll() async {
     final response = await _api.get(ApiConfig.sessions);
     final list = response['data'] as List<dynamic>;
-    return list.map((e) => SessionModel.fromJson(e as Map<String, dynamic>)).toList();
+    return list
+        .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   Future<List<SessionModel>> getActive() async {
     final response = await _api.get(ApiConfig.activeSessions);
     final list = response['data'] as List<dynamic>;
-    return list.map((e) => SessionModel.fromJson(e as Map<String, dynamic>)).toList();
+    return list
+        .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   Future<SessionModel> getById(String id) async {
@@ -33,14 +92,17 @@ class SessionService {
     int redeemPointUnits = 0,
     bool usePromoBonus = false,
     String paymentMethod = 'cash',
+    bool payNow = true,
   }) async {
     final response = await _api.post(ApiConfig.startSession, {
       'consoleId': consoleId,
       'bookedDurationMinutes': bookedDurationMinutes,
-      'cashReceived': cashReceived,
+      'cashReceived': payNow ? cashReceived : 0,
+      'payNow': payNow,
       if (customerId != null) 'customerId': customerId,
       if (notes != null && notes.isNotEmpty) 'notes': notes,
-      if (voucherCode != null && voucherCode.isNotEmpty) 'voucherCode': voucherCode,
+      if (voucherCode != null && voucherCode.isNotEmpty)
+        'voucherCode': voucherCode,
       if (useTimeBankMinutes > 0) 'useTimeBankMinutes': useTimeBankMinutes,
       if (redeemPointUnits > 0) 'redeemPointUnits': redeemPointUnits,
       if (usePromoBonus) 'usePromoBonus': true,
@@ -66,6 +128,31 @@ class SessionService {
   Future<SessionModel> saveTime(String id) async {
     final response = await _api.post('${ApiConfig.sessions}/$id/save-time', {});
     return SessionModel.fromJson(response['data'] as Map<String, dynamic>);
+  }
+
+  /// Kirim notifikasi "Sisa Waktu" ke TV client yang terhubung dengan sesi.
+  Future<RemainingNotificationResult> notifyRemaining(String id) async {
+    final response = await _api.post(
+      '${ApiConfig.sessions}/$id/notify-remaining',
+      {},
+    );
+    return RemainingNotificationResult.fromJson(
+      response['data'] as Map<String, dynamic>,
+    );
+  }
+
+  /// Ubah (kurangi) durasi sesi aktif yang belum dibayar + sesuaikan tagihan.
+  Future<ChangeDurationResult> changeDuration(
+    String id,
+    int newDurationMinutes,
+  ) async {
+    final response = await _api.post(
+      '${ApiConfig.sessions}/$id/change-duration',
+      {'durationMinutes': newDurationMinutes},
+    );
+    return ChangeDurationResult.fromJson(
+      response['data'] as Map<String, dynamic>,
+    );
   }
 
   /// Pulihkan sesi yang terputus (listrik mati / TV offline) memakai voucher

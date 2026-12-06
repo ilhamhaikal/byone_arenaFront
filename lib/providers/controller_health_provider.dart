@@ -23,16 +23,19 @@ const String _controllerSourceMode = String.fromEnvironment(
 
 /// State & logika halaman Controller Health Check.
 class ControllerHealthProvider extends ChangeNotifier {
-  ControllerHealthProvider({ControllerProfile? profile})
-      : profile = profile ?? ControllerProfiles.ds4;
+  ControllerHealthProvider({
+    ControllerProfile? profile,
+    ControllerInputSource? source,
+  })  : profile = profile ?? ControllerProfiles.ds4,
+        _source = source ??
+            switch (_controllerSourceMode) {
+              'mock' => MockControllerInputSource(),
+              'ws' => WsControllerInputSource(),
+              _ => GamepadsInputSource(),
+            };
 
   final ControllerProfile profile;
-
-  late final ControllerInputSource _source = switch (_controllerSourceMode) {
-    'mock' => MockControllerInputSource(),
-    'ws' => WsControllerInputSource(),
-    _ => GamepadsInputSource(),
-  };
+  final ControllerInputSource _source;
 
   StreamSubscription<ControllerEvent>? _sub;
   Timer? _vibrationTimer;
@@ -92,9 +95,8 @@ class ControllerHealthProvider extends ChangeNotifier {
   bool get allAnalogsTested =>
       profile.requiredAnalogs.every(_movedAnalogs.contains);
 
-  int get testedButtonCount => profile.requiredButtons
-      .where(_checkedButtons.contains)
-      .length;
+  int get testedButtonCount =>
+      profile.requiredButtons.where(_checkedButtons.contains).length;
 
   /// 0–100. Koneksi 20, tombol 40, trigger 20, analog 20.
   int get healthScore {

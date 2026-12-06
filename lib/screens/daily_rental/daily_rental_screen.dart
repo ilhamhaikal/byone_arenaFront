@@ -431,7 +431,7 @@ class _RentalFormDialogState extends State<_RentalFormDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
-                  value: _consoleId,
+                  initialValue: _consoleId,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Konsol'),
                   items: consoles
@@ -467,7 +467,7 @@ class _RentalFormDialogState extends State<_RentalFormDialog> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String?>(
-                  value: _customerId,
+                  initialValue: _customerId,
                   isExpanded: true,
                   decoration:
                       const InputDecoration(labelText: 'Pelanggan (opsional)'),

@@ -3,13 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:kiosk_ps/providers/controller_health_provider.dart';
+import 'package:kiosk_ps/services/controller_input_source.dart';
 import 'package:kiosk_ps/screens/controller_health/controller_health_page.dart';
 
 void main() {
   testWidgets('Controller Health Check tampil tanpa error', (tester) async {
     await tester.pumpWidget(
       ChangeNotifierProvider(
-        create: (_) => ControllerHealthProvider(),
+        create: (_) =>
+            ControllerHealthProvider(source: MockControllerInputSource()),
         child: const MaterialApp(home: ControllerHealthPage()),
       ),
     );
@@ -28,6 +30,7 @@ void main() {
 
   _regressionTabSwitch();
 }
+
 /// Regresi: berpindah tab (isActive true -> false) memanggil stop() saat
 /// fase build. Sebelumnya stop() memanggil notifyListeners() sehingga muncul
 /// "setState() called during build" dari ControllerHealthProvider.

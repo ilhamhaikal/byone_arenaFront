@@ -23,7 +23,11 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
   int _lastNotifSeq = 0;
   Timer? _warningDismissTimer;
   String? _warningText;
-  bool _warningDismissed = false;
+  // Warning bertingkat: 10 menit, lalu 5 menit, lalu 10 detik terakhir.
+  // Flag terpisah supaya warning 5 menit tetap muncul setelah warning 10
+  // menit, dan keduanya muncul lagi setelah sesi di-extend.
+  bool _warning10Shown = false;
+  bool _warning5Shown = false;
 
   // ── Local remaining-time tracker (clock-sync safe) ─────────────────
   // JANGAN hitung sisa waktu dari endScheduledAt.difference(DateTime.now())
@@ -201,10 +205,11 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
 
     // Reset warning saat tidak aktif
     if (p.state != ClientDisplayState.active) {
-      if (_warningText != null || _warningDismissed) {
+      if (_warningText != null || _warning10Shown || _warning5Shown) {
         setState(() {
           _warningText = null;
-          _warningDismissed = false;
+          _warning10Shown = false;
+          _warning5Shown = false;
           _localRemainingSeconds = -1;
           _displayRemainingSeconds = -1;
         });
@@ -222,7 +227,8 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
         _trackedSessionId = sess.id;
         _localRemainingSeconds = -1;
         _localRemainingUpdatedAt = DateTime.now();
-        _warningDismissed = false;
+        _warning10Shown = false;
+        _warning5Shown = false;
         _warningText = null;
         _warningDismissTimer?.cancel();
       }
@@ -260,20 +266,14 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
           // Jam sync → presisi detik penuh dari endScheduledAt
           effectiveRemainingSeconds = absSec.clamp(0, 999999);
         } else {
-          // Jam ngaco → tracker dari seed backend.
-          // Reseed hanya saat nilai berubah; toleransi +5 detik supaya
-          // fluktuasi kecil (ceil ±1 detik tiap poll) TIDAK me-reset
-          // warning — hanya reset saat waktu benar-benar bertambah
-          // (mis. sesi di-extend).
+          // Jam ngaco → tracker dari seed backend. Reseed hanya saat nilai
+          // berubah; toleransi +5 detik supaya fluktuasi kecil (ceil ±1 detik
+          // tiap poll) TIDAK me-reset warning. Reset warning saat waktu
+          // benar-benar bertambah dilakukan terpusat di bawah (berlaku juga
+          // untuk perangkat yang jamnya sync).
           if (srvSec != _localRemainingSeconds) {
-            final oldSeed = _localRemainingSeconds;
             _localRemainingSeconds = srvSec;
             _localRemainingUpdatedAt = DateTime.now();
-            if (oldSeed == -1 || srvSec > oldSeed + 5) {
-              _warningDismissed = false;
-              _warningText = null;
-              _warningDismissTimer?.cancel();
-            }
           }
           final elapsed =
               DateTime.now().difference(_localRemainingUpdatedAt).inSeconds;
@@ -284,6 +284,20 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
         // Fallback ke perhitungan absolut (kalau backend tidak kirim
         // remainingMinutes/remainingSeconds — seharusnya tidak terjadi).
         effectiveRemainingSeconds = sess?.remaining?.inSeconds;
+      }
+
+      // Sesi di-extend → sisa waktu melompat naik. Reset penanda warning
+      // supaya warning 10 menit & 5 menit muncul lagi pada sisa waktu baru.
+      // Sebelumnya reset hanya ada di cabang jam-tidak-sync, sehingga pada
+      // TV yang jamnya sync warning tidak pernah muncul lagi setelah
+      // perpanjangan.
+      if (effectiveRemainingSeconds != null &&
+          _displayRemainingSeconds >= 0 &&
+          effectiveRemainingSeconds > _displayRemainingSeconds + 5) {
+        _warning10Shown = false;
+        _warning5Shown = false;
+        _warningText = null;
+        _warningDismissTimer?.cancel();
       }
 
       _displayRemainingSeconds = effectiveRemainingSeconds ?? -1;
@@ -322,7 +336,7 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
         String variant = 'live';
         if (effectiveRemainingSeconds != null && effectiveRemainingSeconds <= 10) {
           variant = 'danger';
-        } else if (effectiveRemainingSeconds != null && effectiveRemainingSeconds <= 300) {
+        } else if (effectiveRemainingSeconds != null && effectiveRemainingSeconds <= 600) {
           variant = 'warning';
         }
         final notif = p.currentNotification;
@@ -366,7 +380,11 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
     } else if (_notifTimer == null || p.notificationSeq != _lastNotifSeq) {
       _lastNotifSeq = p.notificationSeq;
       _notifTimer?.cancel();
-      _notifTimer = Timer(const Duration(seconds: 8), () {
+      // Notifikasi high-priority (mis. "Sesi Diperpanjang") tampil lebih
+      // lama supaya tidak terlewat saat pemain sedang fokus ke game.
+      final displaySeconds =
+          p.currentNotification?.priority == 'high' ? 20 : 12;
+      _notifTimer = Timer(Duration(seconds: displaySeconds), () {
         if (!mounted) return;
         context.read<ClientProvider>().dismissNotification();
         _notifTimer = null;
@@ -377,7 +395,7 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
   }
 
   void _updateWarning(int remainingSeconds) {
-    // 10 detik — warning selalu muncul
+    // 10 detik terakhir — warning selalu tampil.
     if (remainingSeconds <= 10 && remainingSeconds > 0) {
       final min = remainingSeconds ~/ 60;
       final sec = remainingSeconds % 60;
@@ -389,29 +407,42 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
       return;
     }
 
-    // 5 menit — muncul sekali 10 detik
-    if (remainingSeconds <= 300 && remainingSeconds > 10 && !_warningDismissed) {
-      final min = remainingSeconds ~/ 60;
-      if (_warningText == null) {
-        setState(() => _warningText = 'Sisa $min menit');
-        _warningDismissTimer?.cancel();
-        _warningDismissTimer = Timer(const Duration(seconds: 10), () {
-          if (mounted) {
-            setState(() {
-              _warningText = null;
-              _warningDismissed = true;
-            });
-          }
-        });
+    // 10 menit terakhir — tampil sekali 15 detik.
+    // ceil() supaya saat pertama terdeteksi di 9:59 tetap tampil
+    // "Sisa 10 menit", bukan "Sisa 9 menit".
+    if (remainingSeconds <= 600 && remainingSeconds > 300) {
+      if (!_warning10Shown) {
+        _warning10Shown = true;
+        _showTimedWarning(_warningMinutes(remainingSeconds));
       }
       return;
     }
 
-    // Normal — clear warning
-    if (_warningText != null && remainingSeconds > 300) {
+    // 5 menit terakhir — tampil sekali 15 detik.
+    if (remainingSeconds <= 300 && remainingSeconds > 10) {
+      if (!_warning5Shown) {
+        _warning5Shown = true;
+        _showTimedWarning(_warningMinutes(remainingSeconds));
+      }
+      return;
+    }
+
+    // Normal — clear warning.
+    if (_warningText != null && remainingSeconds > 600) {
       _warningDismissTimer?.cancel();
       setState(() => _warningText = null);
     }
+  }
+
+  int _warningMinutes(int remainingSeconds) =>
+      (remainingSeconds / 60).ceil().clamp(1, 10);
+
+  void _showTimedWarning(int minutes) {
+    _warningDismissTimer?.cancel();
+    setState(() => _warningText = 'Sisa $minutes menit');
+    _warningDismissTimer = Timer(const Duration(seconds: 15), () {
+      if (mounted) setState(() => _warningText = null);
+    });
   }
 
   @override

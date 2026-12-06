@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/payment_model.dart';
-import '../models/pending_payments_response.dart';
 import '../models/session_payments_summary.dart';
 import '../services/payment_service.dart';
 

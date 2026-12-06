@@ -363,7 +363,7 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
-                  value: _consoleId,
+                  initialValue: _consoleId,
                   decoration: const InputDecoration(labelText: 'Konsol'),
                   items: consoles.map((c) => DropdownMenuItem(
                         value: c.id,
@@ -374,7 +374,7 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String?>(
-                  value: _customerId,
+                  initialValue: _customerId,
                   decoration: const InputDecoration(labelText: 'Pelanggan (opsional)'),
                   items: [
                     const DropdownMenuItem(value: null, child: Text('Umum (walk-in)')),

@@ -7,6 +7,7 @@ import '../models/console_overview_model.dart';
 import '../models/realtime_event.dart';
 import '../models/tv_notification_model.dart';
 import '../services/realtime_service.dart';
+import '../services/device_control_service.dart';
 import '../services/notification_policy.dart';
 import '../services/device_secret_service.dart';
 import '../services/pairing_service.dart';
@@ -166,6 +167,14 @@ class ClientProvider extends ChangeNotifier {
           realtime: true,
           preferredId: event.payloadMap['id']?.toString(),
         );
+        break;
+      case RealtimeEventType.tvVolume:
+        if (_isRelevantToThisConsole(event)) {
+          final action = event.payloadMap['action']?.toString() ?? '';
+          if (action.isNotEmpty) {
+            DeviceControlService.adjustVolume(action);
+          }
+        }
         break;
       case RealtimeEventType.sessionEnded:
       case RealtimeEventType.sessionCancelled:

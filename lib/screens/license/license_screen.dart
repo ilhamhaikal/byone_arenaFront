@@ -9,6 +9,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../config/app_theme.dart';
 import '../../models/license_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/license_provider.dart';
 import '../../services/license_service.dart';
 import '../../utils/app_dialog.dart';
@@ -92,7 +93,9 @@ class _LicenseScreenState extends State<LicenseScreen> {
             'revoked',
             'inactive'
           }.contains(status.state);
-      if (widget.autoStartOnline && needsActivation) {
+      final auth = context.read<AuthProvider>();
+      final canStartOnline = auth.user?.role == 'superadmin';
+      if (widget.autoStartOnline && needsActivation && canStartOnline) {
         await _startOnline();
       }
     });

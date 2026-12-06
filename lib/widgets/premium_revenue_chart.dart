@@ -97,10 +97,10 @@ class PremiumRevenueChart extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           // ── Legenda dua seri ──
-          Wrap(
+          const Wrap(
             spacing: 16,
             runSpacing: 4,
-            children: const [
+            children: [
               _LegendDot(colors: [kPrimaryBlue, kAccentPurple], label: 'Rental & Harian'),
               _LegendDot(colors: [_memberColor, _memberColor2], label: 'Member'),
               _LegendDot(colors: [_foodColor, _foodColor2], label: 'Makanan'),

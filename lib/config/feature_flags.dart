@@ -1,8 +1,6 @@
-import 'package:flutter/foundation.dart';
-
-/// Feature flag: halaman Controller Health Check hanya tampil di debug atau
-/// bila build eksplisit memakai `--dart-define=CONTROLLER_HEALTH=true`.
+/// Feature flag: halaman Controller Health Check tampil di build produksi.
 ///
-/// Build release biasa (produksi) tidak akan menampilkan menu ini.
+/// Bisa dinonaktifkan saat build eksplisit dengan
+/// `--dart-define=CONTROLLER_HEALTH=false`.
 const bool kControllerHealthEnabled =
-    bool.fromEnvironment('CONTROLLER_HEALTH', defaultValue: kDebugMode);
+    bool.fromEnvironment('CONTROLLER_HEALTH', defaultValue: true);

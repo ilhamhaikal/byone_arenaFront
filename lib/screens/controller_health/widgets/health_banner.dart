@@ -308,7 +308,7 @@ class _BannerPainter extends CustomPainter {
       ..strokeWidth = 1.4
       ..color = kPrimaryBlue.withAlpha(90);
     canvas.drawLine(
-        Offset(8, size.height * 0.18), Offset(34, 2), accent);
+        Offset(8, size.height * 0.18), const Offset(34, 2), accent);
     canvas.drawLine(Offset(size.width - 8, size.height * 0.18),
         Offset(size.width - 34, 2), accent);
   }

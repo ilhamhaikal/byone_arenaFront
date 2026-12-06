@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/app_theme.dart';
-import '../../models/controller_event.dart';
 import '../../providers/controller_health_provider.dart';
 import '../../widgets/premium_background.dart';
 import 'widgets/analog_monitor_card.dart';
@@ -81,8 +80,8 @@ class _ControllerHealthPageState extends State<ControllerHealthPage> {
         title: const Text('Controller'),
         actions: [
           if (p.isSimulated)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
+            const Padding(
+              padding: EdgeInsets.only(right: 12),
               child: Center(
                 child: HealthPill(
                   label: 'SIMULASI',
@@ -111,8 +110,8 @@ class _ControllerHealthPageState extends State<ControllerHealthPage> {
                 child: const ControllerVisualization(),
               );
 
-              final leftColumn = Column(
-                children: const [
+              const leftColumn = Column(
+                children: [
                   ConnectionStatusCard(),
                   SizedBox(height: 12),
                   AnalogMonitorCard(
@@ -127,8 +126,8 @@ class _ControllerHealthPageState extends State<ControllerHealthPage> {
                 ],
               );
 
-              final rightColumn = Column(
-                children: const [
+              const rightColumn = Column(
+                children: [
                   BatteryCard(),
                   SizedBox(height: 12),
                   AnalogMonitorCard(
@@ -165,28 +164,28 @@ class _ControllerHealthPageState extends State<ControllerHealthPage> {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(flex: 3, child: leftColumn),
+                          const Expanded(flex: 3, child: leftColumn),
                           const SizedBox(width: 14),
                           Expanded(flex: 9, child: Center(child: controller)),
                           const SizedBox(width: 14),
-                          Expanded(flex: 3, child: rightColumn),
+                          const Expanded(flex: 3, child: rightColumn),
                         ],
                       )
                     else if (medium) ...[
-                      Row(
+                      const Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Expanded(child: ConnectionStatusCard()),
-                          const SizedBox(width: 12),
-                          const Expanded(child: BatteryCard()),
+                          Expanded(child: ConnectionStatusCard()),
+                          SizedBox(width: 12),
+                          Expanded(child: BatteryCard()),
                         ],
                       ),
                       const SizedBox(height: 14),
                       Center(child: controller),
                       const SizedBox(height: 14),
-                      Row(
+                      const Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
+                        children: [
                           Expanded(
                             child: AnalogMonitorCard(
                               controlId: 'leftStick',
@@ -305,13 +304,13 @@ class _ControllerHealthPageState extends State<ControllerHealthPage> {
                   color: Colors.white, size: 20),
             ),
             const SizedBox(width: 10),
-            Flexible(
+            const Flexible(
               child: Text(
                 'Cek Kesehatan Controller',
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: kTextPrimary,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,

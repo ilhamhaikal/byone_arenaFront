@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.input.InputManager
+import android.media.AudioManager
 import android.media.tv.TvContract
 import android.media.tv.TvInputInfo
 import android.media.tv.TvInputManager
@@ -116,6 +117,33 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
                         )
                         moveTaskToBack(true)
                         result.success(true)
+                    }
+                }
+
+                // ── Volume TV (tombol per unit di aplikasi admin) ────────
+                "adjustVolume" -> {
+                    val action = (call.arguments as? String)?.lowercase()
+                    val direction = when (action) {
+                        "up" -> AudioManager.ADJUST_RAISE
+                        "down" -> AudioManager.ADJUST_LOWER
+                        "mute" -> AudioManager.ADJUST_TOGGLE_MUTE
+                        else -> null
+                    }
+                    if (direction == null) {
+                        result.error("INVALID_ACTION", "Aksi volume tidak valid", null)
+                    } else {
+                        try {
+                            val audio =
+                                getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                            audio.adjustStreamVolume(
+                                AudioManager.STREAM_MUSIC,
+                                direction,
+                                AudioManager.FLAG_SHOW_UI
+                            )
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("VOLUME_ERROR", e.message, null)
+                        }
                     }
                 }
 

@@ -35,9 +35,9 @@ class VibrationTestCard extends StatelessWidget {
   Widget _action(BuildContext context, ControllerHealthProvider p) {
     switch (p.vibration) {
       case VibrationState.testing:
-        return Row(
+        return const Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
+          children: [
             SizedBox(
               width: 14,
               height: 14,

@@ -6,6 +6,7 @@ import '../../providers/customer_provider.dart';
 import '../../providers/membership_settings_provider.dart';
 
 import '../../utils/app_dialog.dart';
+
 class MemberFormDialog extends StatefulWidget {
   final CustomerModel? customer;
 
@@ -57,8 +58,7 @@ class _MemberFormDialogState extends State<MemberFormDialog> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Konfirmasi Penjualan Membership'),
-        content: Text(
-            'Jual membership ke ${widget.customer!.name}?\n\n'
+        content: Text('Jual membership ke ${widget.customer!.name}?\n\n'
             'Harga: Rp ${price.toInt()}\n'
             'Status: Lifetime (selamanya)'),
         actions: [
@@ -76,12 +76,14 @@ class _MemberFormDialogState extends State<MemberFormDialog> {
     );
 
     if (confirm != true) return;
+    if (!mounted) return;
 
     setState(() => _isSellingMembership = true);
     final provider = context.read<CustomerProvider>();
     final result = await provider.sellMembership(widget.customer!.id);
+    if (!mounted) return;
     setState(() => _isSellingMembership = false);
-    if (mounted) {
+    {
       if (result != null) {
         setState(() => _isMember = result.isMember);
         showSuccessDialog('Membership berhasil dijual!');
@@ -119,8 +121,7 @@ class _MemberFormDialogState extends State<MemberFormDialog> {
           context: context,
           builder: (ctx) => AlertDialog(
             title: const Text('Konfirmasi Penjualan Membership'),
-            content: Text(
-                'Tambah ${_nameCtrl.text.trim()} sebagai Member?\n\n'
+            content: Text('Tambah ${_nameCtrl.text.trim()} sebagai Member?\n\n'
                 'Harga: ${settingsP.price > 0 ? 'Rp ${settingsP.price.toInt()}' : 'Gratis'}\n'
                 'Status: Lifetime (selamanya)'),
             actions: [
@@ -166,8 +167,8 @@ class _MemberFormDialogState extends State<MemberFormDialog> {
       provider.loadAll();
 
       showSuccessDialog(_isMember
-            ? '${newCustomer.name} terdaftar sebagai Member!'
-            : '${newCustomer.name} berhasil ditambahkan');
+          ? '${newCustomer.name} terdaftar sebagai Member!'
+          : '${newCustomer.name} berhasil ditambahkan');
     }
   }
 
@@ -253,7 +254,8 @@ class _MemberFormDialogState extends State<MemberFormDialog> {
                           if (!_isEdit) ...[
                             const Text(
                               'Aktifkan jika customer langsung bayar membership.',
-                              style: TextStyle(fontSize: 11, color: kTextSecondary),
+                              style: TextStyle(
+                                  fontSize: 11, color: kTextSecondary),
                             ),
                             const SizedBox(height: 4),
                             Material(
@@ -261,15 +263,17 @@ class _MemberFormDialogState extends State<MemberFormDialog> {
                               child: SwitchListTile(
                                 contentPadding: EdgeInsets.zero,
                                 title: const Text('Jadikan Member',
-                                    style: TextStyle(fontSize: 13, color: kTextPrimary)),
+                                    style: TextStyle(
+                                        fontSize: 13, color: kTextPrimary)),
                                 subtitle: Text(
                                   _isMember
                                       ? 'Backend akan auto-charge dari harga settings'
                                       : 'Customer biasa (non-member)',
-                                  style: const TextStyle(fontSize: 11, color: kTextSecondary),
+                                  style: const TextStyle(
+                                      fontSize: 11, color: kTextSecondary),
                                 ),
                                 value: _isMember,
-                                activeColor: kAccentPurple,
+                                activeThumbColor: kAccentPurple,
                                 onChanged: (v) => setState(() => _isMember = v),
                               ),
                             ),
@@ -292,27 +296,33 @@ class _MemberFormDialogState extends State<MemberFormDialog> {
                             else ...[
                               const Text(
                                 'Customer ini belum member.',
-                                style: TextStyle(fontSize: 11, color: kTextSecondary),
+                                style: TextStyle(
+                                    fontSize: 11, color: kTextSecondary),
                               ),
                               const SizedBox(height: 8),
                               SizedBox(
                                 width: double.infinity,
                                 child: ElevatedButton.icon(
-                                  onPressed: _isSellingMembership ? null : _sellMembership,
+                                  onPressed: _isSellingMembership
+                                      ? null
+                                      : _sellMembership,
                                   icon: _isSellingMembership
                                       ? const SizedBox(
                                           width: 16,
                                           height: 16,
                                           child: CircularProgressIndicator(
-                                              strokeWidth: 2, color: Colors.white))
-                                      : const Icon(Icons.sell_rounded, size: 18),
+                                              strokeWidth: 2,
+                                              color: Colors.white))
+                                      : const Icon(Icons.sell_rounded,
+                                          size: 18),
                                   label: Text(_isSellingMembership
                                       ? 'Memproses...'
                                       : 'Jual Membership'),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: kAccentPurple,
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 10),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10),
                                     shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(8)),
                                   ),
@@ -340,7 +350,8 @@ class _MemberFormDialogState extends State<MemberFormDialog> {
               ? const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white))
               : Text(_isEdit ? 'Simpan' : 'Tambah'),
         ),
       ],

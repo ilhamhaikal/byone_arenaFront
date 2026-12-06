@@ -200,10 +200,11 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
         _isLoading = false;
         _cashCtrl.clear();
       });
-      showSuccessDialog(_isCash
+      await showSuccessDialog(_isCash
           ? 'Pembayaran berhasil — Kembalian: Rp ${NumberFormat('#,###', 'id').format(changeAmount.toInt())}'
           : 'Pembayaran ${_paymentMethod == PaymentMethodSelector.qris ? 'QRIS' : 'non-tunai'} berhasil');
-      // Lanjut akhiri sesi
+      // Lanjut akhiri sesi. Dialog pembayaran ditunggu sampai ditutup agar
+      // notifikasi simpan waktu tidak menumpuk/tertutup oleh pop berikutnya.
       await _finish();
     } else {
       setState(() {
