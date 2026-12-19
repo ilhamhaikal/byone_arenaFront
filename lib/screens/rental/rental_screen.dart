@@ -18,6 +18,7 @@ import 'start_session_dialog.dart';
 import 'end_session_dialog.dart';
 import 'change_duration_dialog.dart';
 import 'add_stick_dialog.dart';
+import 'move_session_dialog.dart';
 
 import '../../utils/app_dialog.dart';
 import '../../widgets/payment_method_selector.dart';
@@ -904,6 +905,34 @@ class _ConsoleControlCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
+                if (canWrite) ...[
+                  Tooltip(
+                    message: 'Pindah konsol',
+                    child: InkWell(
+                      onTap: () => showMoveSessionDialog(
+                        context,
+                        sessionId: sess.id,
+                        sourceConsoleName: console.name,
+                        isPackage: sess.isPackage,
+                        onChanged: onReload,
+                      ),
+                      borderRadius: BorderRadius.circular(6),
+                      child: Container(
+                        width: 27,
+                        height: 27,
+                        decoration: BoxDecoration(
+                          color: kCardColor,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: kBorderColor, width: 0.6),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(Icons.swap_horiz_rounded,
+                            size: 15, color: kPrimaryBlue),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                ],
                 if (stickEnabled)
                   Tooltip(
                     message: 'Tambah stik',

@@ -41,6 +41,7 @@ import '../membership/membership_screen.dart';
 import '../rental/rental_screen.dart';
 import '../rental/change_duration_dialog.dart';
 import '../rental/add_stick_dialog.dart';
+import '../rental/move_session_dialog.dart';
 import '../discount/discount_screen.dart';
 import '../voucher/voucher_screen.dart';
 import '../promo/promo_bonus_screen.dart';
@@ -2797,6 +2798,27 @@ class _DashSessionCard extends StatelessWidget {
               icon: const Icon(Icons.edit_calendar_rounded),
               iconSize: 18,
               color: kAccentPurple,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+            ),
+            IconButton(
+              tooltip: 'Pindah konsol',
+              onPressed: () => showMoveSessionDialog(
+                context,
+                sessionId: session.id,
+                sourceConsoleName: session.consoleName.isEmpty
+                    ? session.consoleType
+                    : session.consoleName,
+                isPackage: session.isPackage,
+                onChanged: () {
+                  context.read<ConsoleProvider>().loadOverview();
+                  context.read<SessionProvider>().loadActive();
+                  context.read<DashboardSummaryProvider>().loadSummary();
+                },
+              ),
+              icon: const Icon(Icons.swap_horiz_rounded),
+              iconSize: 18,
+              color: kPrimaryBlue,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
             ),

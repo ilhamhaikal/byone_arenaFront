@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/console_model.dart';
 import '../models/session_model.dart';
 import '../services/session_service.dart';
 
@@ -173,6 +174,37 @@ class SessionProvider extends ChangeNotifier {
         cashReceived: cashReceived,
         notes: notes,
       );
+      final idx = _activeSessions.indexWhere((s) => s.id == id);
+      if (idx != -1) _activeSessions[idx] = result.session;
+      final allIdx = _allSessions.indexWhere((s) => s.id == id);
+      if (allIdx != -1) _allSessions[allIdx] = result.session;
+      notifyListeners();
+      return result;
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return null;
+    }
+  }
+
+  /// Konsol tujuan pindah sesi aktif.
+  Future<List<ConsoleModel>?> getMoveTargets(String id) async {
+    _error = null;
+    try {
+      return await _service.getMoveTargets(id);
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return null;
+    }
+  }
+
+  /// Pindahkan sesi aktif ke konsol lain.
+  Future<MoveSessionResult?> moveSession(
+      String id, String targetConsoleId) async {
+    _error = null;
+    try {
+      final result = await _service.move(id, targetConsoleId);
       final idx = _activeSessions.indexWhere((s) => s.id == id);
       if (idx != -1) _activeSessions[idx] = result.session;
       final allIdx = _allSessions.indexWhere((s) => s.id == id);

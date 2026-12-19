@@ -1,4 +1,5 @@
 import '../config/api_config.dart';
+import '../models/console_model.dart';
 import '../models/session_model.dart';
 import 'api_service.dart';
 
@@ -90,6 +91,29 @@ class AddStickResult {
       paymentAmount: (payment['amount'] as num?)?.toDouble() ?? 0,
       cashReceived: (payment['cashReceived'] as num?)?.toDouble() ?? 0,
       changeAmount: (payment['changeAmount'] as num?)?.toDouble() ?? 0,
+      message: json['message'] as String? ?? '',
+    );
+  }
+}
+
+class MoveSessionResult {
+  final SessionModel session;
+  final String sourceConsoleId;
+  final String targetConsoleId;
+  final String message;
+
+  const MoveSessionResult({
+    required this.session,
+    required this.sourceConsoleId,
+    required this.targetConsoleId,
+    required this.message,
+  });
+
+  factory MoveSessionResult.fromJson(Map<String, dynamic> json) {
+    return MoveSessionResult(
+      session: SessionModel.fromJson(json['session'] as Map<String, dynamic>),
+      sourceConsoleId: json['sourceConsoleId'] as String? ?? '',
+      targetConsoleId: json['targetConsoleId'] as String? ?? '',
       message: json['message'] as String? ?? '',
     );
   }
@@ -209,6 +233,26 @@ class SessionService {
       },
     );
     return AddStickResult.fromJson(
+      response['data'] as Map<String, dynamic>,
+    );
+  }
+
+  /// Konsol kosong yang boleh menjadi tujuan pindah sesi aktif.
+  Future<List<ConsoleModel>> getMoveTargets(String id) async {
+    final response = await _api.get('${ApiConfig.sessions}/$id/move-targets');
+    final list = response['data'] as List<dynamic>;
+    return list
+        .map((e) => ConsoleModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Pindahkan sesi aktif ke konsol lain tanpa mengubah waktu/pembayaran.
+  Future<MoveSessionResult> move(String id, String targetConsoleId) async {
+    final response = await _api.post(
+      '${ApiConfig.sessions}/$id/move',
+      {'targetConsoleId': targetConsoleId},
+    );
+    return MoveSessionResult.fromJson(
       response['data'] as Map<String, dynamic>,
     );
   }
