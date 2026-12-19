@@ -30,6 +30,7 @@ import 'providers/booking_provider.dart';
 import 'providers/daily_rental_provider.dart';
 import 'providers/membership_settings_provider.dart';
 import 'providers/daily_price_settings_provider.dart';
+import 'providers/stick_price_provider.dart';
 import 'providers/activity_provider.dart';
 import 'providers/revenue_chart_provider.dart';
 import 'providers/user_provider.dart';
@@ -77,6 +78,7 @@ class KioskApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => DailyRentalProvider()),
         ChangeNotifierProvider(create: (_) => MembershipSettingsProvider()),
         ChangeNotifierProvider(create: (_) => DailyPriceSettingsProvider()),
+        ChangeNotifierProvider(create: (_) => StickPriceProvider()),
         ChangeNotifierProvider(create: (_) => ClientProvider()),
         ChangeNotifierProvider(create: (_) => DashboardSummaryProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),

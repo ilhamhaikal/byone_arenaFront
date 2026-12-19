@@ -7,8 +7,10 @@ import '../../models/console_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/console_provider.dart';
 import '../../providers/license_provider.dart';
+import '../../providers/stick_price_provider.dart';
 import 'console_form_dialog.dart';
 import 'connect_tv_dialog.dart';
+import 'stick_price_dialog.dart';
 
 import '../../utils/app_dialog.dart';
 
@@ -28,6 +30,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ConsoleProvider>().loadAll();
+      context.read<StickPriceProvider>().load();
     });
   }
 
@@ -43,8 +46,10 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
     // Membuat konsol berarti menentukan harga awal; backend mewajibkan
     // console.price. Sembunyikan tombol tambah bila izin itu tidak ada.
     final canCreate = canManage && canEditPermission(user, 'console.price');
+    final canEditPrice = canEditPermission(user, 'console.price');
     final canDelete = canDeleteMenu(user, 'console');
     final license = context.watch<LicenseProvider>().status;
+    final stickPrice = context.watch<StickPriceProvider>().price;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -104,6 +109,50 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
             children: [
               // ─── Status summary bar ──────────────────────────────────────
               _SummaryBar(consoles: provider.consoles),
+
+              // ─── Harga tambah stik (global) ─────────────────────────────
+              Container(
+                color: kSecondaryColor,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: kSuccessColor.withAlpha(12),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: kSuccessColor.withAlpha(50)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.sports_esports_rounded,
+                          size: 16, color: kSuccessColor),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Harga tambah stik: '
+                          'Rp ${NumberFormat('#,###', 'id').format(stickPrice.toInt())}/stik'
+                          ' • 2 stik bawaan per konsol',
+                          style: const TextStyle(
+                              color: kTextPrimary, fontSize: 11),
+                        ),
+                      ),
+                      if (canEditPrice)
+                        TextButton.icon(
+                          onPressed: () => showStickPriceDialog(context),
+                          icon: const Icon(Icons.edit_rounded, size: 14),
+                          label: const Text('Ubah',
+                              style: TextStyle(fontSize: 11)),
+                          style: TextButton.styleFrom(
+                            foregroundColor: kSuccessColor,
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
 
               // ─── Filter chips ────────────────────────────────────────────
               Container(
@@ -448,14 +497,6 @@ class _ConsoleCard extends StatelessWidget {
                         'Sewa harian: ${fmt.format(console.dailyPrice.toInt())}/hari',
                         style:
                             const TextStyle(color: kPrimaryBlue, fontSize: 10)),
-                  ],
-                  if (console.extraStickPrice > 0) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                        'Stik: ${console.includedSticks} bawaan • '
-                        'tambahan ${fmt.format(console.extraStickPrice.toInt())}/stik',
-                        style: const TextStyle(
-                            color: kSuccessColor, fontSize: 10)),
                   ],
                   if (console.pricingTiers.isNotEmpty) ...[
                     const SizedBox(height: 2),

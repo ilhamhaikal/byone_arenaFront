@@ -25,7 +25,6 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
   final _priceCtrl = TextEditingController();
   final _dailyPriceCtrl = TextEditingController();
   final _stickCountCtrl = TextEditingController();
-  final _stickPriceCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _ipCtrl = TextEditingController();
   final _typeCtrl = TextEditingController();
@@ -54,9 +53,6 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
         ? c.dailyPrice.toInt().toString()
         : '';
     _stickCountCtrl.text = (c?.includedSticks ?? 2).toString();
-    _stickPriceCtrl.text = c?.extraStickPrice != null && c!.extraStickPrice > 0
-        ? c.extraStickPrice.toInt().toString()
-        : '';
     _descCtrl.text = c?.description ?? '';
     _ipCtrl.text = c?.ipAddress ?? '';
     _typeCtrl.text = c?.consoleType ?? 'PS4';
@@ -103,7 +99,6 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
     _priceCtrl.dispose();
     _dailyPriceCtrl.dispose();
     _stickCountCtrl.dispose();
-    _stickPriceCtrl.dispose();
     _descCtrl.dispose();
     _ipCtrl.dispose();
     _typeCtrl.dispose();
@@ -188,8 +183,6 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
         }
         fields['includedSticks'] =
             int.tryParse(_stickCountCtrl.text.trim()) ?? 2;
-        fields['extraStickPrice'] =
-            double.tryParse(_stickPriceCtrl.text.trim()) ?? 0;
       }
       final success = await provider.update(widget.console!.id, fields);
       setState(() => _isLoading = false);
@@ -210,9 +203,6 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
         ? double.tryParse(_dailyPriceCtrl.text)
         : null;
     final includedSticks = int.tryParse(_stickCountCtrl.text.trim()) ?? 2;
-    final extraStickPrice = _stickPriceCtrl.text.isNotEmpty
-        ? double.tryParse(_stickPriceCtrl.text)
-        : 0.0;
     final created = await provider.create(
       name: _nameCtrl.text.trim(),
       consoleType: _typeCtrl.text.trim(),
@@ -225,7 +215,6 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
       pricingTiers: _buildPricingTiers(),
       dailyPrice: dailyPrice,
       includedSticks: includedSticks,
-      extraStickPrice: extraStickPrice,
     );
 
     if (created == null) {
@@ -389,56 +378,28 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
                   keyboardType: TextInputType.number,
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _stickCountCtrl,
-                        readOnly: priceLocked,
-                        decoration: InputDecoration(
-                          labelText: 'Stik Bawaan',
-                          prefixIcon: const Icon(Icons.sports_esports_outlined),
-                          suffixIcon: priceLocked
-                              ? const Icon(Icons.lock_outline_rounded, size: 18)
-                              : null,
-                        ),
-                        keyboardType: TextInputType.number,
-                        validator: (v) {
-                          final n = int.tryParse(v?.trim() ?? '');
-                          if (n == null || n < 0) return 'Angka tidak valid';
-                          return null;
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _stickPriceCtrl,
-                        readOnly: priceLocked,
-                        decoration: InputDecoration(
-                          labelText: 'Harga Stik Tambahan',
-                          hintText: '0 = nonaktif',
-                          prefixIcon: const Icon(Icons.add_circle_outline),
-                          suffixIcon: priceLocked
-                              ? const Icon(Icons.lock_outline_rounded, size: 18)
-                              : null,
-                        ),
-                        keyboardType: TextInputType.number,
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) return null;
-                          final n = double.tryParse(v.trim());
-                          if (n == null || n < 0) return 'Angka tidak valid';
-                          return null;
-                        },
-                      ),
-                    ),
-                  ],
+                TextFormField(
+                  controller: _stickCountCtrl,
+                  readOnly: priceLocked,
+                  decoration: InputDecoration(
+                    labelText: 'Stik Bawaan',
+                    prefixIcon: const Icon(Icons.sports_esports_outlined),
+                    suffixIcon: priceLocked
+                        ? const Icon(Icons.lock_outline_rounded, size: 18)
+                        : null,
+                  ),
+                  keyboardType: TextInputType.number,
+                  validator: (v) {
+                    final n = int.tryParse(v?.trim() ?? '');
+                    if (n == null || n < 0) return 'Angka tidak valid';
+                    return null;
+                  },
                 ),
                 const Padding(
                   padding: EdgeInsets.only(top: 4, left: 4),
                   child: Text(
-                    'Harga stik tambahan = biaya flat sekali tambah, bukan per jam. '
-                    'Tidak ditagih ulang saat waktu diperpanjang.',
+                    'Default 2 stik per konsol. Harga tambah stik diatur global '
+                    'di bagian atas menu Konsol.',
                     style: TextStyle(color: kTextSecondary, fontSize: 10),
                   ),
                 ),

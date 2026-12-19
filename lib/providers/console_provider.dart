@@ -89,7 +89,6 @@ class ConsoleProvider extends ChangeNotifier {
     List<Map<String, dynamic>>? pricingTiers,
     double? dailyPrice,
     int? includedSticks,
-    double? extraStickPrice,
   }) async {
     try {
       final console = await _service.create(
@@ -101,7 +100,6 @@ class ConsoleProvider extends ChangeNotifier {
         pricingTiers: pricingTiers,
         dailyPrice: dailyPrice,
         includedSticks: includedSticks,
-        extraStickPrice: extraStickPrice,
       );
       _consoles.insert(0, console);
       notifyListeners();

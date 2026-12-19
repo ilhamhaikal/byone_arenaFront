@@ -104,6 +104,7 @@ class ApiConfig {
   // Settings (pengaturan global)
   static const String membershipSettings = '/settings/membership';
   static const String dailyPriceSettings = '/settings/daily-price';
+  static const String stickPriceSettings = '/settings/stick-price';
 
   // Legacy mock (belum ada di backend)
   static const String members = '/members';

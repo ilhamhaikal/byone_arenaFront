@@ -105,7 +105,6 @@ class ConsoleOverviewModel {
   final bool manualLive;
   final List<PricingTierEntry> pricingTiers; // tarif bertingkat
   final int includedSticks;
-  final double extraStickPrice;
   final DateTime createdAt;
   final DateTime updatedAt;
   final ActiveSessionInfo? activeSession;
@@ -122,7 +121,6 @@ class ConsoleOverviewModel {
     this.manualLive = false,
     this.pricingTiers = const [],
     this.includedSticks = 2,
-    this.extraStickPrice = 0,
     required this.createdAt,
     required this.updatedAt,
     this.activeSession,
@@ -144,7 +142,6 @@ class ConsoleOverviewModel {
               .toList() ??
           [],
       includedSticks: (json['includedSticks'] as num?)?.toInt() ?? 2,
-      extraStickPrice: (json['extraStickPrice'] as num?)?.toDouble() ?? 0,
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)
           : DateTime.now(),

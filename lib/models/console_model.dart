@@ -16,7 +16,6 @@ class ConsoleModel {
   final List<PricingTierEntry> pricingTiers; // tarif bertingkat
   final double dailyPrice; // harga sewa harian
   final int includedSticks; // jumlah stik bawaan
-  final double extraStickPrice; // biaya flat per stik tambahan
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -36,7 +35,6 @@ class ConsoleModel {
     this.pricingTiers = const [],
     this.dailyPrice = 0,
     this.includedSticks = 2,
-    this.extraStickPrice = 0,
     this.createdAt,
     this.updatedAt,
   });
@@ -61,7 +59,6 @@ class ConsoleModel {
           [],
       dailyPrice: (json['dailyPrice'] as num?)?.toDouble() ?? 0,
       includedSticks: (json['includedSticks'] as num?)?.toInt() ?? 2,
-      extraStickPrice: (json['extraStickPrice'] as num?)?.toDouble() ?? 0,
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString())
           : null,
@@ -83,7 +80,6 @@ class ConsoleModel {
         if (adbPort != null) 'adbPort': adbPort,
         'screenStatus': screenStatus,
         'includedSticks': includedSticks,
-        'extraStickPrice': extraStickPrice,
       };
 
   bool get isAvailable => status == 'available';

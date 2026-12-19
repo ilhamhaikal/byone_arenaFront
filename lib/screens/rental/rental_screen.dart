@@ -13,6 +13,7 @@ import '../../providers/ingredient_provider.dart';
 import '../../providers/menu_provider.dart';
 import '../../providers/promo_provider.dart';
 import '../../providers/session_provider.dart';
+import '../../providers/stick_price_provider.dart';
 import 'start_session_dialog.dart';
 import 'end_session_dialog.dart';
 import 'change_duration_dialog.dart';
@@ -130,8 +131,11 @@ class _RentalScreenState extends State<RentalScreen>
     final sessionProv = context.read<SessionProvider>();
     final ingProv = context.read<IngredientProvider>();
     final menuProv = context.read<MenuProvider>();
+    final promoProv = context.read<PromoProvider>();
+    final stickProv = context.read<StickPriceProvider>();
 
-    await context.read<PromoProvider>().loadActive();
+    await promoProv.loadActive();
+    await stickProv.load();
     await consoleProv.loadOverview();
     await sessionProv.loadAll();
     await sessionProv.loadActive(); // refresh active sessions
@@ -900,9 +904,7 @@ class _ConsoleControlCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Tooltip(
-                  message: console.extraStickPrice > 0
-                      ? 'Tambah stik • Rp ${NumberFormat('#,###', 'id').format(console.extraStickPrice.toInt())}/stik'
-                      : 'Harga stik belum diatur di menu Konsol',
+                  message: 'Tambah stik',
                   child: InkWell(
                     onTap: () => showAddStickDialog(
                       context,
@@ -911,7 +913,6 @@ class _ConsoleControlCard extends StatelessWidget {
                       customerName: sess.customerName ?? 'Umum',
                       includedSticks: console.includedSticks,
                       extraStickCount: sess.extraStickCount,
-                      pricePerStick: console.extraStickPrice,
                       onChanged: onReload,
                     ),
                     borderRadius: BorderRadius.circular(6),

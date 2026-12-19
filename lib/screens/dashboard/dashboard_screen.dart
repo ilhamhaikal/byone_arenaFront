@@ -27,6 +27,7 @@ import '../../widgets/premium_revenue_chart.dart';
 import '../../providers/console_provider.dart';
 import '../../providers/dashboard_summary_provider.dart';
 import '../../providers/session_provider.dart';
+import '../../providers/stick_price_provider.dart';
 import '../../providers/activity_provider.dart';
 import '../../providers/revenue_chart_provider.dart';
 import '../../providers/ingredient_provider.dart';
@@ -148,6 +149,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         console.loadOverview();
       }
       dashSummary.loadSummary();
+      context.read<StickPriceProvider>().load();
       context.read<FoodOrderProvider>().loadOrders();
       // Mulai polling pembayaran pending untuk banner persistent
       context.read<PaymentProvider>().startPendingPolling(interval: 10);
@@ -2808,7 +2810,6 @@ class _DashSessionCard extends StatelessWidget {
                 customerName: session.customerName ?? 'Umum',
                 includedSticks: session.console?.includedSticks ?? 2,
                 extraStickCount: session.extraStickCount,
-                pricePerStick: session.console?.extraStickPrice ?? 0,
                 onChanged: () {
                   context.read<ConsoleProvider>().loadOverview();
                   context.read<SessionProvider>().loadActive();

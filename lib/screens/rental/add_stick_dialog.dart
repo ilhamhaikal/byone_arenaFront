@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../config/app_theme.dart';
 import '../../providers/session_provider.dart';
+import '../../providers/stick_price_provider.dart';
 import '../../utils/app_dialog.dart';
 
 /// Dialog tambah stik/controller pada sesi aktif.
@@ -19,13 +20,19 @@ Future<void> showAddStickDialog(
   required String customerName,
   required int includedSticks,
   required int extraStickCount,
-  required double pricePerStick,
   VoidCallback? onChanged,
 }) async {
+  final priceProvider = context.read<StickPriceProvider>();
+  if (priceProvider.price <= 0) {
+    await priceProvider.load();
+  }
+  if (!context.mounted) return;
+  final pricePerStick = priceProvider.price;
+
   if (pricePerStick <= 0) {
     await showWarningDialog(
-      'Harga tambah stik untuk $consoleName belum diatur.\n\n'
-      'Atur di menu Konsol → Edit → Harga Stik Tambahan.',
+      'Harga tambah stik belum diatur atau gagal dimuat.\n\n'
+      'Atur di menu Konsol → Harga Tambah Stik.',
       title: 'Harga Stik Belum Diatur',
     );
     return;
