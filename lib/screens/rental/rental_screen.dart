@@ -1759,41 +1759,157 @@ class _ConsoleControlCard extends StatelessWidget {
 }
 
 // ─── History Tab ─────────────────────────────────────────────────────────────
-class _HistoryTab extends StatelessWidget {
+class _HistoryTab extends StatefulWidget {
   final VoidCallback onRefresh;
   const _HistoryTab({required this.onRefresh});
 
   @override
+  State<_HistoryTab> createState() => _HistoryTabState();
+}
+
+class _HistoryTabState extends State<_HistoryTab> {
+  DateTime? _selectedDate;
+
+  bool _sameDay(DateTime a, DateTime b) {
+    final x = a.toLocal();
+    return x.year == b.year && x.month == b.month && x.day == b.day;
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate ?? now,
+      firstDate: DateTime(2024),
+      lastDate: now,
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx)
+            .copyWith(colorScheme: const ColorScheme.dark(primary: kPrimaryBlue)),
+        child: child!,
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final fmt = NumberFormat('#,###', 'id');
     return Consumer<SessionProvider>(
       builder: (context, p, _) {
-        if (p.isLoading && p.allSessions.isEmpty) {
-          return const Center(
-              child: CircularProgressIndicator(color: kPrimaryBlue));
-        }
-        final history = p.allSessions.where((s) => !s.isActive).toList();
-        if (history.isEmpty) {
-          return const Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.history_rounded, size: 64, color: kTextSecondary),
-                SizedBox(height: 12),
-                Text('Belum ada riwayat sesi',
-                    style: TextStyle(color: kTextSecondary, fontSize: 14)),
-              ],
+        final all = p.allSessions.where((s) => !s.isActive).toList();
+        final history = _selectedDate == null
+            ? all
+            : all
+                .where((s) => _sameDay(s.startTime, _selectedDate!))
+                .toList();
+        final totalPaid =
+            history.fold<double>(0, (sum, s) => sum + s.paidAmount);
+        final totalBill =
+            history.fold<double>(0, (sum, s) => sum + (s.totalPrice ?? 0));
+
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text('Riwayat Sesi',
+                            style: TextStyle(
+                                color: kTextPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700)),
+                      ),
+                      if (_selectedDate != null)
+                        TextButton(
+                          onPressed: () =>
+                              setState(() => _selectedDate = null),
+                          child: const Text('Semua tanggal',
+                              style: TextStyle(fontSize: 11)),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${history.length} sesi • Dibayar Rp '
+                          '${fmt.format(totalPaid.toInt())}'
+                          '${totalBill != totalPaid ? ' • Tagihan Rp ${fmt.format(totalBill.toInt())}' : ''}',
+                          style: const TextStyle(
+                              color: kTextSecondary, fontSize: 11),
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _pickDate,
+                        icon: const Icon(Icons.calendar_month_rounded,
+                            size: 15),
+                        label: Text(
+                          _selectedDate == null
+                              ? 'Pilih tanggal'
+                              : DateFormat('dd/MM/yyyy')
+                                  .format(_selectedDate!),
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: kPrimaryBlue,
+                          side: BorderSide(
+                              color: kPrimaryBlue.withAlpha(80)),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 8),
+                          minimumSize: Size.zero,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          );
-        }
-        return RefreshIndicator(
-          color: kPrimaryBlue,
-          backgroundColor: kSurface,
-          onRefresh: () async => onRefresh(),
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            itemCount: history.length,
-            itemBuilder: (ctx, i) => _HistoryCard(session: history[i]),
-          ),
+            const SizedBox(height: 6),
+            Expanded(
+              child: p.isLoading && all.isEmpty
+                  ? const Center(
+                      child:
+                          CircularProgressIndicator(color: kPrimaryBlue))
+                  : history.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.history_rounded,
+                                  size: 64, color: kTextSecondary),
+                              const SizedBox(height: 12),
+                              Text(
+                                all.isEmpty
+                                    ? 'Belum ada riwayat sesi'
+                                    : 'Tidak ada sesi pada tanggal '
+                                        '${DateFormat('dd/MM/yyyy').format(_selectedDate!)}',
+                                style: const TextStyle(
+                                    color: kTextSecondary, fontSize: 14),
+                              ),
+                            ],
+                          ),
+                        )
+                      : RefreshIndicator(
+                          color: kPrimaryBlue,
+                          backgroundColor: kSurface,
+                          onRefresh: () async => widget.onRefresh(),
+                          child: ListView.builder(
+                            padding:
+                                const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                            itemCount: history.length,
+                            itemBuilder: (ctx, i) =>
+                                _HistoryCard(session: history[i]),
+                          ),
+                        ),
+            ),
+          ],
         );
       },
     );
@@ -1889,12 +2005,23 @@ class _HistoryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              'Rp ${NumberFormat('#,###', 'id').format((session.totalPrice ?? 0).toInt())}',
+              'Rp ${NumberFormat('#,###', 'id').format(session.paidAmount.toInt())}',
               style: const TextStyle(
                   color: kTextPrimary,
                   fontWeight: FontWeight.bold,
                   fontSize: 13),
             ),
+            const Text('dibayar',
+                style: TextStyle(color: kTextSecondary, fontSize: 9)),
+            if ((session.totalPrice ?? 0).round() !=
+                session.paidAmount.round()) ...[
+              const SizedBox(height: 1),
+              Text(
+                'tagihan Rp ${NumberFormat('#,###', 'id').format((session.totalPrice ?? 0).toInt())}',
+                style:
+                    const TextStyle(color: kTextSecondary, fontSize: 9),
+              ),
+            ],
             const SizedBox(height: 4),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

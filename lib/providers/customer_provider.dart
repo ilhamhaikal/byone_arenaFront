@@ -11,6 +11,10 @@ class CustomerProvider extends ChangeNotifier {
   String _searchQuery = '';
 
   List<CustomerModel> get customers => _filtered;
+
+  /// Daftar lengkap tanpa filter pencarian global. Dipakai dialog mulai sesi
+  /// agar sisa kata kunci dari layar lain tidak menyembunyikan member.
+  List<CustomerModel> get allCustomers => _customers;
   bool get isLoading => _isLoading;
   String? get error => _error;
 

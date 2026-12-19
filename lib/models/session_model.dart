@@ -14,6 +14,8 @@ class SessionModel {
   final int? bookedDurationMinutes; // durasi yang dipesan di awal
   final DateTime? endScheduledAt; // waktu selesai yang direncanakan
   final double? totalPrice;
+  /// Total pembayaran yang benar-benar lunas untuk sesi ini.
+  final double paidAmount;
   final String? notes;
   // Bank Waktu & Poin Loyalitas
   final int paidDurationMinutes; // durasi yang benar-benar DIBAYAR (menit)
@@ -48,6 +50,7 @@ class SessionModel {
     this.bookedDurationMinutes,
     this.endScheduledAt,
     this.totalPrice,
+    this.paidAmount = 0,
     this.notes,
     this.paidDurationMinutes = 0,
     this.timeBankMinutesUsed = 0,
@@ -92,6 +95,7 @@ class SessionModel {
       totalPrice: json['totalPrice'] != null
           ? (json['totalPrice'] as num).toDouble()
           : null,
+      paidAmount: (json['paidAmount'] as num?)?.toDouble() ?? 0,
       notes: json['notes'] as String?,
       paidDurationMinutes: (json['paidDurationMinutes'] as int?) ?? 0,
       timeBankMinutesUsed: (json['timeBankMinutesUsed'] as int?) ?? 0,

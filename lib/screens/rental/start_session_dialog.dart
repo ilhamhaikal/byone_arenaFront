@@ -186,6 +186,10 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
     if (!_hasPreselected) _loadAvailableConsoles();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<PromoProvider>().loadActive();
+      // Pastikan daftar pelanggan/member fresh saat dialog dibuka. Sebelumnya
+      // dialog hanya memakai cache dashboard, sehingga member yang baru
+      // ditambahkan (mis. Adam) tidak muncul untuk kasir.
+      context.read<CustomerProvider>().loadAll();
       _fetchPricePreview();
     });
   }
@@ -2156,9 +2160,11 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
       builder: (ctx, customerProvider, _) => Autocomplete<CustomerModel>(
         displayStringForOption: (c) => '${c.name} - ${c.phone}',
         optionsBuilder: (textEditingValue) {
-          if (textEditingValue.text.isEmpty) return [];
-          final q = textEditingValue.text.toLowerCase();
-          return customerProvider.customers.where(
+          final q = textEditingValue.text.trim().toLowerCase();
+          // Tampilkan semua pelanggan saat kolom masih kosong supaya member
+          // seperti Adam langsung terlihat; filter hanya saat mengetik.
+          if (q.isEmpty) return customerProvider.allCustomers;
+          return customerProvider.allCustomers.where(
               (c) => c.name.toLowerCase().contains(q) || c.phone.contains(q));
         },
         onSelected: (c) => setState(() {
