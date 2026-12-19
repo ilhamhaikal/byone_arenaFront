@@ -9,9 +9,7 @@ import '../../utils/app_dialog.dart';
 /// Dialog pengaturan global harga tambah stik.
 Future<void> showStickPriceDialog(BuildContext context) async {
   final provider = context.read<StickPriceProvider>();
-  if (provider.price <= 0) {
-    await provider.load();
-  }
+  await provider.load();
   if (!context.mounted) return;
 
   final fmt = NumberFormat('#,###', 'id');

@@ -15,7 +15,6 @@ class StickPriceProvider extends ChangeNotifier {
   String? get error => _error;
 
   Future<void> load() async {
-    if (_loading) return;
     _loading = true;
     _error = null;
     notifyListeners();

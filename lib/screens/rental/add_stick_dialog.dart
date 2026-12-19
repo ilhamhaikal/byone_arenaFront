@@ -23,9 +23,7 @@ Future<void> showAddStickDialog(
   VoidCallback? onChanged,
 }) async {
   final priceProvider = context.read<StickPriceProvider>();
-  if (priceProvider.price <= 0) {
-    await priceProvider.load();
-  }
+  await priceProvider.load();
   if (!context.mounted) return;
   final pricePerStick = priceProvider.price;
 
