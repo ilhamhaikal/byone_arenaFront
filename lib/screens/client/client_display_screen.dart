@@ -36,7 +36,8 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
   // sebagai seed, lalu hitung mundur secara lokal dengan stopwatch relatif.
   int _localRemainingSeconds = -1;
   DateTime _localRemainingUpdatedAt = DateTime.now();
-  int _displayRemainingSeconds = -1; // hasil countdown clock-safe utk UI fallback
+  int _displayRemainingSeconds =
+      -1; // hasil countdown clock-safe utk UI fallback
   String? _trackedSessionId; // ID sesi yang sedang di-track countdown-nya
 
   // ── Waktu Habis → auto kembali ke Idle Screensaver setelah beberapa saat ──
@@ -159,10 +160,16 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
         notifTitle: notif?.title,
         notifMessage: notif?.message,
         consoleType: p.console?.consoleType,
+        // Seed countdown native: tetap jalan walau Activity di-background.
+        countdownSeconds:
+            isSessionActive ? (p.activeSession?.remainingSeconds ?? -1) : -1,
       );
       if (mounted) {
         _overlayStarted = started;
-        if (started) setState(() {}); // trigger rebuild → _buildActiveFallback → SizedBox.expand
+        if (started) {
+          // Trigger rebuild → _buildActiveFallback → SizedBox.expand.
+          setState(() {});
+        }
       }
     } finally {
       _activatingOverlay = false;
@@ -259,8 +266,7 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
         final srvSec = serverSeedSec;
         final absSec = sess?.remaining?.inSeconds;
         // Deteksi: kalau selisih < 120 detik, clock device sync
-        final bool clockOk =
-            absSec != null && (absSec - srvSec).abs() < 120;
+        final bool clockOk = absSec != null && (absSec - srvSec).abs() < 120;
 
         if (clockOk) {
           // Jam sync → presisi detik penuh dari endScheduledAt
@@ -334,9 +340,11 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
       // hidup tapi flag false karena di-reset di _onStateChanged).
       {
         String variant = 'live';
-        if (effectiveRemainingSeconds != null && effectiveRemainingSeconds <= 10) {
+        if (effectiveRemainingSeconds != null &&
+            effectiveRemainingSeconds <= 10) {
           variant = 'danger';
-        } else if (effectiveRemainingSeconds != null && effectiveRemainingSeconds <= 600) {
+        } else if (effectiveRemainingSeconds != null &&
+            effectiveRemainingSeconds <= 600) {
           variant = 'warning';
         }
         final notif = p.currentNotification;
@@ -347,6 +355,9 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
           badgeVariant: variant,
           notifTitle: notif?.title,
           notifMessage: notif?.message,
+          // Native countdown: 10 detik terakhir tetap tampil walau timer
+          // Dart/Activity sedang di-background.
+          countdownSeconds: effectiveRemainingSeconds ?? -1,
         );
       }
     }
@@ -502,7 +513,8 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
             // ── Animated body crossfade ──────────────────────────────
             AnimatedBuilder(
               animation: _transFade,
-              builder: (_, child) => Opacity(opacity: _transFade.value, child: child),
+              builder: (_, child) =>
+                  Opacity(opacity: _transFade.value, child: child),
               child: KeyedSubtree(key: ValueKey(stateKey), child: body),
             ),
             // ── System indicator ─────────────────────────────────────
@@ -560,12 +572,11 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
                 const SizedBox(height: 10),
                 if (p.console != null)
                   Text(p.console!.name,
-                      style: const TextStyle(
-                          fontSize: 16, color: kTextSecondary)),
+                      style:
+                          const TextStyle(fontSize: 16, color: kTextSecondary)),
                 const SizedBox(height: 12),
                 const Text('Hubungi admin untuk memperpanjang sesi',
-                    style: TextStyle(
-                        color: kTextSecondary, fontSize: 12)),
+                    style: TextStyle(color: kTextSecondary, fontSize: 12)),
               ],
             ),
           ),
@@ -610,31 +621,36 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
               children: [
                 // Indikator LIVE
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
                   decoration: BoxDecoration(
                     color: const Color(0xFF22C55E).withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(30),
-                    border: Border.all(color: const Color(0xFF22C55E).withValues(alpha: 0.5)),
+                    border: Border.all(
+                        color: const Color(0xFF22C55E).withValues(alpha: 0.5)),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.circle, size: 10, color: Color(0xFF22C55E)),
                       SizedBox(width: 10),
-                      Text('LIVE', style: TextStyle(
-                        color: Color(0xFF22C55E),
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 4,
-                      )),
+                      Text('LIVE',
+                          style: TextStyle(
+                            color: Color(0xFF22C55E),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 4,
+                          )),
                     ],
                   ),
                 ),
                 const SizedBox(height: 24),
                 if (console != null)
-                  Text(console.name,
+                  Text(
+                    console.name,
                     style: const TextStyle(
-                      fontSize: 18, color: kTextSecondary,
+                      fontSize: 18,
+                      color: kTextSecondary,
                     ),
                   ),
                 if (remainingMin != null) ...[
@@ -649,12 +665,14 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text('sisa waktu',
+                  const Text(
+                    'sisa waktu',
                     style: TextStyle(fontSize: 12, color: kTextSecondary),
                   ),
                 ],
                 const SizedBox(height: 28),
-                const Text('Sesi sedang berjalan',
+                const Text(
+                  'Sesi sedang berjalan',
                   style: TextStyle(fontSize: 13, color: kTextSecondary),
                 ),
               ],
@@ -697,9 +715,7 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
             const SizedBox(height: 6),
             const Text('DALAM PERBAIKAN',
                 style: TextStyle(
-                    fontSize: 13,
-                    color: kWarningColor,
-                    letterSpacing: 3)),
+                    fontSize: 13, color: kWarningColor, letterSpacing: 3)),
           ],
         ),
       ),
@@ -731,11 +747,9 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
                       color: kPrimaryBlue, strokeWidth: 3)),
               const SizedBox(height: 20),
               const Text('Menghubungkan...',
-                  style: TextStyle(
-                      color: kTextSecondary, fontSize: 14)),
+                  style: TextStyle(color: kTextSecondary, fontSize: 14)),
             ] else ...[
-              const Icon(Icons.tv_off_rounded,
-                  size: 56, color: kTextSecondary),
+              const Icon(Icons.tv_off_rounded, size: 56, color: kTextSecondary),
               const SizedBox(height: 20),
               const Text('Konsol Tidak Ditemukan',
                   style: TextStyle(
@@ -746,8 +760,7 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
             if (p.error != null) ...[
               const SizedBox(height: 8),
               Text(p.error!,
-                  style: const TextStyle(
-                      color: kErrorColor, fontSize: 11),
+                  style: const TextStyle(color: kErrorColor, fontSize: 11),
                   textAlign: TextAlign.center),
             ],
             const SizedBox(height: 14),
@@ -775,8 +788,7 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.gpp_bad_rounded,
-                  color: kWarningColor, size: 64),
+              const Icon(Icons.gpp_bad_rounded, color: kWarningColor, size: 64),
               const SizedBox(height: 20),
               const Text(
                 'PERANGKAT PERLU DIHUBUNGKAN ULANG',
@@ -838,8 +850,8 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
                     ),
                   ],
                 ),
-                child: const Icon(Icons.tv_rounded,
-                    color: Colors.white, size: 44),
+                child:
+                    const Icon(Icons.tv_rounded, color: Colors.white, size: 44),
               ),
               const SizedBox(height: 22),
               const Text(
@@ -911,7 +923,8 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
               OutlinedButton.icon(
                 onPressed: () => p.requestNewPairingCode(),
                 icon: const Icon(Icons.refresh_rounded, size: 15),
-                label: const Text('Minta Kode Baru', style: TextStyle(fontSize: 12)),
+                label: const Text('Minta Kode Baru',
+                    style: TextStyle(fontSize: 12)),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: kTextPrimary,
                   side: BorderSide(color: kTextSecondary.withAlpha(90)),
@@ -956,7 +969,7 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
               // Console status card
               Container(
                 padding:
-                const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                    const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
                 decoration: BoxDecoration(
                   color: kCardColor.withAlpha(180),
                   borderRadius: BorderRadius.circular(14),
@@ -998,8 +1011,8 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
                         ),
                         const SizedBox(width: 8),
                         const Text('Tersedia — Hubungi Admin',
-                            style: TextStyle(
-                                color: kTextSecondary, fontSize: 12)),
+                            style:
+                                TextStyle(color: kTextSecondary, fontSize: 12)),
                       ],
                     ),
                   ],
@@ -1012,8 +1025,6 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
     );
   }
 }
-
-
 
 // ═════════════════════════════════════════════════════════════════
 // Notification Overlay — modern glass card, top-left
@@ -1353,7 +1364,9 @@ class _TimeWarningState extends State<_TimeWarning>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    urgent ? Icons.hourglass_bottom_rounded : Icons.timer_rounded,
+                    urgent
+                        ? Icons.hourglass_bottom_rounded
+                        : Icons.timer_rounded,
                     color: accent,
                     size: 18,
                   ),
@@ -1600,7 +1613,8 @@ class _LogoRingPainter extends CustomPainter {
           kNeonPink.withAlpha(80),
           kPrimaryBlue.withAlpha(80),
         ],
-      ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: pulseRadius))
+      ).createShader(
+          Rect.fromCircle(center: Offset(cx, cy), radius: pulseRadius))
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
     canvas.drawCircle(Offset(cx, cy), pulseRadius, pulsePaint);
 
@@ -1611,8 +1625,12 @@ class _LogoRingPainter extends CustomPainter {
       ..shader = SweepGradient(
         startAngle: rotation,
         colors: const [
-          kPrimaryBlue, kAccentPurple, kNeonPink,
-          kPrimaryBlue, kAccentPurple, kNeonPink,
+          kPrimaryBlue,
+          kAccentPurple,
+          kNeonPink,
+          kPrimaryBlue,
+          kAccentPurple,
+          kNeonPink,
         ],
       ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: radius));
 
@@ -1651,15 +1669,18 @@ class _LogoRingPainter extends CustomPainter {
       final colors = [kPrimaryBlue, kAccentPurple, kNeonPink];
 
       // Small orbit dot
-      canvas.drawCircle(Offset(dx, dy), 3.5,
-          Paint()..color = colors[i].withAlpha(200));
+      canvas.drawCircle(
+          Offset(dx, dy), 3.5, Paint()..color = colors[i].withAlpha(200));
       // Glow
-      canvas.drawCircle(Offset(dx, dy), 8,
+      canvas.drawCircle(
+          Offset(dx, dy),
+          8,
           Paint()
             ..shader = RadialGradient(colors: [
-              colors[i].withAlpha(100), Colors.transparent,
-            ]).createShader(Rect.fromCircle(
-                center: Offset(dx, dy), radius: 8)));
+              colors[i].withAlpha(100),
+              Colors.transparent,
+            ]).createShader(
+                Rect.fromCircle(center: Offset(dx, dy), radius: 8)));
     }
   }
 
@@ -1678,8 +1699,7 @@ class _BrandText extends StatefulWidget {
   State<_BrandText> createState() => _BrandTextState();
 }
 
-class _BrandTextState extends State<_BrandText>
-    with TickerProviderStateMixin {
+class _BrandTextState extends State<_BrandText> with TickerProviderStateMixin {
   late final AnimationController _ctrl;
   late final Animation<double> _fade;
 

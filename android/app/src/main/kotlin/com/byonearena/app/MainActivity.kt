@@ -258,6 +258,10 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
             putExtra(OverlayService.EXTRA_VARIANT, args?.get("badgeVariant") as? String ?: "live")
             putExtra(OverlayService.EXTRA_NOTIF_TITLE, args?.get("notifTitle") as? String ?: "")
             putExtra(OverlayService.EXTRA_NOTIF_MESSAGE, args?.get("notifMessage") as? String ?: "")
+            putExtra(
+                OverlayService.EXTRA_COUNTDOWN_SECONDS,
+                (args?.get("countdownSeconds") as? Number)?.toInt() ?: -1
+            )
         }
         if (startForeground && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent)

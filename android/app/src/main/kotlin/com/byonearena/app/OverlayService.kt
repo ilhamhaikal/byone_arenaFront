@@ -10,12 +10,16 @@ import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import kotlin.math.ceil
 
 /**
  * Foreground Service yang menggambar badge kecil ("LIVE" + sisa waktu /
@@ -43,6 +47,7 @@ class OverlayService : Service() {
         const val EXTRA_VARIANT = "variant" // "live" | "warning" | "danger"
         const val EXTRA_NOTIF_TITLE = "notifTitle"
         const val EXTRA_NOTIF_MESSAGE = "notifMessage"
+        const val EXTRA_COUNTDOWN_SECONDS = "countdownSeconds"
 
         private const val NOTIF_CHANNEL_ID = "byone_overlay_channel"
         private const val NOTIF_ID = 5501
@@ -64,6 +69,40 @@ class OverlayService : Service() {
     private var notifView: View? = null
     private var notifTitleView: TextView? = null
     private var notifMessageView: TextView? = null
+
+    // Countdown native 10 detik terakhir. Dibuat di service supaya warning
+    // tetap tampil walau Activity Flutter sedang di-background/ter-throttle.
+    private val countdownHandler = Handler(Looper.getMainLooper())
+    private var countdownEndElapsed = 0L
+    private var countdownActive = false
+    private val countdownRunnable = object : Runnable {
+        override fun run() {
+            if (!countdownActive) return
+            val remainingMs = countdownEndElapsed - SystemClock.elapsedRealtime()
+            val remaining = ceil(remainingMs / 1000.0).toInt().coerceAtLeast(0)
+            if (remaining > 10) {
+                countdownHandler.postDelayed(this, 1000L)
+                return
+            }
+            if (remaining > 0) {
+                badgeTitleView?.text = "LIVE"
+                badgeSubtitleView?.text = "Sisa $remaining detik"
+                badgeSubtitleView?.visibility = View.VISIBLE
+                badgeDotView?.background =
+                    ovalDrawable(Color.parseColor("#EF4444"))
+                badgeView?.visibility = View.VISIBLE
+                countdownHandler.postDelayed(this, 1000L)
+            } else {
+                badgeTitleView?.text = "LIVE"
+                badgeSubtitleView?.text = "Waktu habis"
+                badgeSubtitleView?.visibility = View.VISIBLE
+                badgeDotView?.background =
+                    ovalDrawable(Color.parseColor("#EF4444"))
+                badgeView?.visibility = View.VISIBLE
+                countdownActive = false
+            }
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -90,15 +129,38 @@ class OverlayService : Service() {
         val notifMessage = intent?.getStringExtra(EXTRA_NOTIF_MESSAGE) ?: ""
         updateNotif(notifTitle, notifMessage)
 
+        // Sinkronkan countdown native. Nilai -1 berarti tidak ada hitungan
+        // (mis. live tanpa sesi / sesi open-ended).
+        val countdownSeconds = intent?.getIntExtra(EXTRA_COUNTDOWN_SECONDS, -1) ?: -1
+        if (countdownSeconds >= 0) {
+            startNativeCountdown(countdownSeconds)
+        } else {
+            stopNativeCountdown()
+        }
+
         return START_STICKY
     }
 
     override fun onDestroy() {
+        stopNativeCountdown()
         removeOverlayView(badgeView)
         removeOverlayView(notifView)
         badgeView = null
         notifView = null
         super.onDestroy()
+    }
+
+    private fun startNativeCountdown(seconds: Int) {
+        countdownEndElapsed = SystemClock.elapsedRealtime() + (seconds * 1000L)
+        if (!countdownActive) {
+            countdownActive = true
+            countdownHandler.post(countdownRunnable)
+        }
+    }
+
+    private fun stopNativeCountdown() {
+        countdownActive = false
+        countdownHandler.removeCallbacks(countdownRunnable)
     }
 
     private fun buildNotification(): Notification {

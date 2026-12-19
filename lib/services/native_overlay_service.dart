@@ -78,6 +78,7 @@ class NativeOverlayService {
     String? notifTitle,
     String? notifMessage,
     String? consoleType,
+    int countdownSeconds = -1,
   }) async {
     final granted = await ensurePermission();
     if (!granted) {
@@ -95,6 +96,7 @@ class NativeOverlayService {
               notifTitle: notifTitle,
               notifMessage: notifMessage,
               consoleType: consoleType,
+              countdownSeconds: countdownSeconds,
             ),
           ) ??
           false;
@@ -116,6 +118,7 @@ class NativeOverlayService {
     String badgeVariant = 'live',
     String? notifTitle,
     String? notifMessage,
+    int countdownSeconds = -1,
   }) async {
     if (!_overlayActive) return;
     try {
@@ -128,6 +131,7 @@ class NativeOverlayService {
           badgeVariant: badgeVariant,
           notifTitle: notifTitle,
           notifMessage: notifMessage,
+          countdownSeconds: countdownSeconds,
         ),
       );
     } catch (e) {
@@ -143,6 +147,7 @@ class NativeOverlayService {
     String? notifTitle,
     String? notifMessage,
     String? consoleType,
+    int countdownSeconds = -1,
   }) {
     return {
       'badgeVisible': badgeVisible,
@@ -152,6 +157,7 @@ class NativeOverlayService {
       'notifTitle': notifTitle ?? '',
       'notifMessage': notifMessage ?? '',
       'consoleType': consoleType ?? '',
+      'countdownSeconds': countdownSeconds,
     };
   }
 
