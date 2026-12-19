@@ -130,7 +130,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
                       Expanded(
                         child: Text(
                           'Harga tambah stik: '
-                          'Rp ${NumberFormat('#,###', 'id').format(stickPrice.toInt())}/stik'
+                          '${stickPrice > 0 ? 'Rp ${NumberFormat('#,###', 'id').format(stickPrice.toInt())}/stik' : 'memuat...'}'
                           ' • 2 stik bawaan per konsol',
                           style: const TextStyle(
                               color: kTextPrimary, fontSize: 11),
