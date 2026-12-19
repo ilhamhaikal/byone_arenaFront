@@ -12,12 +12,14 @@ class ActiveSessionInfo {
   final int promoApplyCount; // berapa kali bonus diterapkan
   final DateTime? endScheduledAt; // startTime + bookedDurationMinutes
   final int remainingMinutes; // -1 = open-ended
-  final int remainingSeconds; // -1 = open-ended (presisi detik, untuk countdown client)
+  final int
+      remainingSeconds; // -1 = open-ended (presisi detik, untuk countdown client)
   final String? customerId;
   final String? customerName;
   final bool isMember;
   final bool isPackage;
   final String? notes;
+  final int extraStickCount; // stik tambahan yang sudah dibayar
 
   ActiveSessionInfo({
     required this.id,
@@ -34,6 +36,7 @@ class ActiveSessionInfo {
     this.isMember = false,
     this.isPackage = false,
     this.notes,
+    this.extraStickCount = 0,
   });
 
   factory ActiveSessionInfo.fromJson(Map<String, dynamic> json) {
@@ -54,6 +57,7 @@ class ActiveSessionInfo {
       isMember: json['isMember'] as bool? ?? false,
       isPackage: json['isPackage'] as bool? ?? false,
       notes: json['notes'] as String?,
+      extraStickCount: (json['extraStickCount'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -100,6 +104,8 @@ class ConsoleOverviewModel {
   final String screenStatus;
   final bool manualLive;
   final List<PricingTierEntry> pricingTiers; // tarif bertingkat
+  final int includedSticks;
+  final double extraStickPrice;
   final DateTime createdAt;
   final DateTime updatedAt;
   final ActiveSessionInfo? activeSession;
@@ -115,6 +121,8 @@ class ConsoleOverviewModel {
     this.screenStatus = 'off',
     this.manualLive = false,
     this.pricingTiers = const [],
+    this.includedSticks = 2,
+    this.extraStickPrice = 0,
     required this.createdAt,
     required this.updatedAt,
     this.activeSession,
@@ -132,10 +140,11 @@ class ConsoleOverviewModel {
       screenStatus: (json['screenStatus'] as String?) ?? 'off',
       manualLive: json['manualLive'] as bool? ?? false,
       pricingTiers: (json['pricingTiers'] as List<dynamic>?)
-              ?.map((e) =>
-                  PricingTierEntry.fromJson(e as Map<String, dynamic>))
+              ?.map((e) => PricingTierEntry.fromJson(e as Map<String, dynamic>))
               .toList() ??
           [],
+      includedSticks: (json['includedSticks'] as num?)?.toInt() ?? 2,
+      extraStickPrice: (json['extraStickPrice'] as num?)?.toDouble() ?? 0,
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)
           : DateTime.now(),

@@ -11,6 +11,7 @@ import 'console_form_dialog.dart';
 import 'connect_tv_dialog.dart';
 
 import '../../utils/app_dialog.dart';
+
 class ConsoleScreen extends StatefulWidget {
   const ConsoleScreen({super.key});
 
@@ -41,8 +42,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
     final canManage = canWriteMenu(user, 'console');
     // Membuat konsol berarti menentukan harga awal; backend mewajibkan
     // console.price. Sembunyikan tombol tambah bila izin itu tidak ada.
-    final canCreate =
-        canManage && canEditPermission(user, 'console.price');
+    final canCreate = canManage && canEditPermission(user, 'console.price');
     final canDelete = canDeleteMenu(user, 'console');
     final license = context.watch<LicenseProvider>().status;
 
@@ -54,8 +54,8 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
             style: TextStyle(color: kTextPrimary, fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
-            icon: const Icon(Icons.cast_connected_rounded,
-                color: kAccentPurple),
+            icon:
+                const Icon(Icons.cast_connected_rounded, color: kAccentPurple),
             tooltip: 'Hubungkan TV (kode pairing)',
             onPressed: canManage
                 ? () => showDialog(
@@ -204,8 +204,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
             'Hapus "${console.name}"? Tindakan ini tidak dapat dibatalkan.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Batal')),
+              onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: kErrorColor),
             onPressed: () async {
@@ -214,10 +213,10 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
                   await context.read<ConsoleProvider>().delete(console.id);
               if (mounted) {
                 if (ok) {
-          showSuccessDialog('Konsol dihapus');
-        } else {
-          showErrorDialog('Gagal menghapus');
-        }
+                  showSuccessDialog('Konsol dihapus');
+                } else {
+                  showErrorDialog('Gagal menghapus');
+                }
               }
             },
             child: const Text('Hapus'),
@@ -252,13 +251,10 @@ class _SummaryBar extends StatelessWidget {
             _StatBadge(
                 label: 'Tersedia', count: available, color: kSuccessColor),
             const SizedBox(width: 12),
-            _StatBadge(
-                label: 'Dalam Sesi', count: inUse, color: kWarningColor),
+            _StatBadge(label: 'Dalam Sesi', count: inUse, color: kWarningColor),
             const SizedBox(width: 12),
             _StatBadge(
-                label: 'Maintenance',
-                count: maintenance,
-                color: kErrorColor),
+                label: 'Maintenance', count: maintenance, color: kErrorColor),
           ],
         ),
       ),
@@ -326,8 +322,7 @@ class _FilterChip extends StatelessWidget {
             style: TextStyle(
                 color: selected ? kPrimaryBlue : kTextSecondary,
                 fontSize: 13,
-                fontWeight:
-                    selected ? FontWeight.w600 : FontWeight.normal)),
+                fontWeight: selected ? FontWeight.w600 : FontWeight.normal)),
       ),
     );
   }
@@ -391,8 +386,8 @@ class _ConsoleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = NumberFormat.currency(
-        locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final fmt =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -449,8 +444,18 @@ class _ConsoleCard extends StatelessWidget {
                   ),
                   if (console.dailyPrice > 0) ...[
                     const SizedBox(height: 2),
-                    Text('Sewa harian: ${fmt.format(console.dailyPrice.toInt())}/hari',
-                        style: const TextStyle(color: kPrimaryBlue, fontSize: 10)),
+                    Text(
+                        'Sewa harian: ${fmt.format(console.dailyPrice.toInt())}/hari',
+                        style:
+                            const TextStyle(color: kPrimaryBlue, fontSize: 10)),
+                  ],
+                  if (console.extraStickPrice > 0) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                        'Stik: ${console.includedSticks} bawaan • '
+                        'tambahan ${fmt.format(console.extraStickPrice.toInt())}/stik',
+                        style: const TextStyle(
+                            color: kSuccessColor, fontSize: 10)),
                   ],
                   if (console.pricingTiers.isNotEmpty) ...[
                     const SizedBox(height: 2),
@@ -461,8 +466,8 @@ class _ConsoleCard extends StatelessWidget {
                           .join(' | '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          color: kAccentPurple, fontSize: 10),
+                      style:
+                          const TextStyle(color: kAccentPurple, fontSize: 10),
                     ),
                   ],
                   if (console.description != null &&
@@ -534,8 +539,8 @@ class _Badge extends StatelessWidget {
         border: Border.all(color: color.withAlpha(80)),
       ),
       child: Text(label,
-          style:
-              TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600)),
+          style: TextStyle(
+              color: color, fontSize: 11, fontWeight: FontWeight.w600)),
     );
   }
 }

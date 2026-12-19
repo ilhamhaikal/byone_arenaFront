@@ -39,6 +39,7 @@ import '../license/license_screen.dart';
 import '../membership/membership_screen.dart';
 import '../rental/rental_screen.dart';
 import '../rental/change_duration_dialog.dart';
+import '../rental/add_stick_dialog.dart';
 import '../discount/discount_screen.dart';
 import '../voucher/voucher_screen.dart';
 import '../promo/promo_bonus_screen.dart';
@@ -2693,6 +2694,12 @@ class _DashSessionCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: kTextSecondary, fontSize: 12),
                   ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${(session.console?.includedSticks ?? 2) + session.extraStickCount} stik'
+                    '${session.extraStickCount > 0 ? ' • +${session.extraStickCount} tambahan' : ''}',
+                    style: const TextStyle(color: kTextSecondary, fontSize: 9),
+                  ),
                 ],
               ),
             ),
@@ -2787,6 +2794,30 @@ class _DashSessionCard extends StatelessWidget {
               icon: const Icon(Icons.edit_calendar_rounded),
               iconSize: 18,
               color: kAccentPurple,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+            ),
+            IconButton(
+              tooltip: 'Tambah stik',
+              onPressed: () => showAddStickDialog(
+                context,
+                sessionId: session.id,
+                consoleName: session.consoleName.isEmpty
+                    ? session.consoleType
+                    : session.consoleName,
+                customerName: session.customerName ?? 'Umum',
+                includedSticks: session.console?.includedSticks ?? 2,
+                extraStickCount: session.extraStickCount,
+                pricePerStick: session.console?.extraStickPrice ?? 0,
+                onChanged: () {
+                  context.read<ConsoleProvider>().loadOverview();
+                  context.read<SessionProvider>().loadActive();
+                  context.read<DashboardSummaryProvider>().loadSummary();
+                },
+              ),
+              icon: const Icon(Icons.sports_esports_rounded),
+              iconSize: 18,
+              color: kSuccessColor,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
             ),
@@ -3400,8 +3431,7 @@ class _InterruptedSessionsBannerState
     }
     final savedAt = item.interruptedAt == null
         ? ''
-        : DateFormat('dd/MM/yyyy HH:mm')
-            .format(item.interruptedAt!.toLocal());
+        : DateFormat('dd/MM/yyyy HH:mm').format(item.interruptedAt!.toLocal());
     final reasonLabel = _reasonLabel(item.reason);
     final ok = await showDialog<bool>(
       context: context,
@@ -3435,8 +3465,7 @@ class _InterruptedSessionsBannerState
                 Text(
                   'Disimpan: $savedAt'
                   '${item.reason.isNotEmpty ? ' • $reasonLabel' : ''}',
-                  style:
-                      const TextStyle(color: kTextSecondary, fontSize: 12),
+                  style: const TextStyle(color: kTextSecondary, fontSize: 12),
                 ),
               ],
               const SizedBox(height: 8),
@@ -3452,8 +3481,7 @@ class _InterruptedSessionsBannerState
                 Text(
                   'Berlaku sampai: '
                   '${DateFormat('dd/MM/yyyy HH:mm').format(item.savedTimeExpiresAt!.toLocal())}',
-                  style:
-                      const TextStyle(color: kTextSecondary, fontSize: 12),
+                  style: const TextStyle(color: kTextSecondary, fontSize: 12),
                 ),
               ],
               const SizedBox(height: 14),
@@ -3466,8 +3494,7 @@ class _InterruptedSessionsBannerState
                       text:
                           'Ini akan MELANJUTKAN sisa waktu sesi lama, bukan memulai sewa baru.\n\n',
                       style: TextStyle(
-                          color: kWarningColor,
-                          fontWeight: FontWeight.w700),
+                          color: kWarningColor, fontWeight: FontWeight.w700),
                     ),
                     TextSpan(
                       text:
@@ -3695,8 +3722,7 @@ class _InterruptedSessionsBannerState
                 onPressed: widget.onNewRental,
                 icon: const Icon(Icons.add_circle_outline,
                     size: 15, color: kSuccessColor),
-                label: const Text('Sewa Baru',
-                    style: TextStyle(fontSize: 11)),
+                label: const Text('Sewa Baru', style: TextStyle(fontSize: 11)),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: kSuccessColor,
                   side: BorderSide(color: kSuccessColor.withAlpha(120)),

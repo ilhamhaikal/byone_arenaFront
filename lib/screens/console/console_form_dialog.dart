@@ -9,6 +9,7 @@ import '../../providers/console_provider.dart';
 import '../../services/device_pairing_service.dart';
 
 import '../../utils/app_dialog.dart';
+
 class ConsoleFormDialog extends StatefulWidget {
   final ConsoleModel? console;
 
@@ -23,6 +24,8 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
   final _nameCtrl = TextEditingController();
   final _priceCtrl = TextEditingController();
   final _dailyPriceCtrl = TextEditingController();
+  final _stickCountCtrl = TextEditingController();
+  final _stickPriceCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _ipCtrl = TextEditingController();
   final _typeCtrl = TextEditingController();
@@ -50,6 +53,10 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
     _dailyPriceCtrl.text = c?.dailyPrice != null && c!.dailyPrice > 0
         ? c.dailyPrice.toInt().toString()
         : '';
+    _stickCountCtrl.text = (c?.includedSticks ?? 2).toString();
+    _stickPriceCtrl.text = c?.extraStickPrice != null && c!.extraStickPrice > 0
+        ? c.extraStickPrice.toInt().toString()
+        : '';
     _descCtrl.text = c?.description ?? '';
     _ipCtrl.text = c?.ipAddress ?? '';
     _typeCtrl.text = c?.consoleType ?? 'PS4';
@@ -70,7 +77,8 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
   void _addTier() {
     // Default: lanjutan dari tier terakhir
     final lastEnd = _tiers.isNotEmpty ? _tiers.last.endMinute : 0;
-    final start = lastEnd ?? (_tiers.isNotEmpty ? _tiers.last.startMinute + 60 : 0);
+    final start =
+        lastEnd ?? (_tiers.isNotEmpty ? _tiers.last.startMinute + 60 : 0);
     setState(() {
       _tiers.add(_TierData(
         startMinute: start,
@@ -94,6 +102,8 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
     _nameCtrl.dispose();
     _priceCtrl.dispose();
     _dailyPriceCtrl.dispose();
+    _stickCountCtrl.dispose();
+    _stickPriceCtrl.dispose();
     _descCtrl.dispose();
     _ipCtrl.dispose();
     _typeCtrl.dispose();
@@ -107,8 +117,8 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
   Future<void> _resolvePairing() async {
     final code = _cleanPairingCode;
     if (code.length != 6) {
-      setState(() => _pairingError =
-          'Kode harus 6 digit, sesuai yang tampil di layar TV');
+      setState(() =>
+          _pairingError = 'Kode harus 6 digit, sesuai yang tampil di layar TV');
       return;
     }
 
@@ -121,7 +131,8 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
       final data = await _pairingService.resolveCode(code);
       final ip = (data['ipAddress'] as String?)?.trim() ?? '';
       if (ip.isEmpty) {
-        throw Exception('TV belum mengirim alamat IP. Coba minta kode baru di TV.');
+        throw Exception(
+            'TV belum mengirim alamat IP. Coba minta kode baru di TV.');
       }
       if (!mounted) return;
       setState(() {
@@ -131,8 +142,8 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
       });
     } catch (e) {
       if (mounted) {
-        setState(() => _pairingError =
-            e.toString().replaceFirst('Exception: ', ''));
+        setState(
+            () => _pairingError = e.toString().replaceFirst('Exception: ', ''));
       }
     } finally {
       if (mounted) setState(() => _pairingLoading = false);
@@ -163,7 +174,8 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
         'name': _nameCtrl.text.trim(),
         'consoleType': _typeCtrl.text.trim(),
         'status': _status,
-        if (_descCtrl.text.trim().isNotEmpty) 'description': _descCtrl.text.trim(),
+        if (_descCtrl.text.trim().isNotEmpty)
+          'description': _descCtrl.text.trim(),
         if (_ipCtrl.text.trim().isNotEmpty) 'ipAddress': _ipCtrl.text.trim(),
       };
       // Harga hanya dikirim jika user punya izin. Tanpa ini backend menolak
@@ -174,6 +186,10 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
         if (_dailyPriceCtrl.text.isNotEmpty) {
           fields['dailyPrice'] = double.tryParse(_dailyPriceCtrl.text) ?? 0;
         }
+        fields['includedSticks'] =
+            int.tryParse(_stickCountCtrl.text.trim()) ?? 2;
+        fields['extraStickPrice'] =
+            double.tryParse(_stickPriceCtrl.text.trim()) ?? 0;
       }
       final success = await provider.update(widget.console!.id, fields);
       setState(() => _isLoading = false);
@@ -193,18 +209,23 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
     final dailyPrice = _dailyPriceCtrl.text.isNotEmpty
         ? double.tryParse(_dailyPriceCtrl.text)
         : null;
+    final includedSticks = int.tryParse(_stickCountCtrl.text.trim()) ?? 2;
+    final extraStickPrice = _stickPriceCtrl.text.isNotEmpty
+        ? double.tryParse(_stickPriceCtrl.text)
+        : 0.0;
     final created = await provider.create(
       name: _nameCtrl.text.trim(),
       consoleType: _typeCtrl.text.trim(),
       pricePerHour: double.parse(_priceCtrl.text),
       description:
           _descCtrl.text.trim().isNotEmpty ? _descCtrl.text.trim() : null,
-      ipAddress:
-          _pairingResolved && _ipCtrl.text.trim().isNotEmpty
-              ? _ipCtrl.text.trim()
-              : null,
+      ipAddress: _pairingResolved && _ipCtrl.text.trim().isNotEmpty
+          ? _ipCtrl.text.trim()
+          : null,
       pricingTiers: _buildPricingTiers(),
       dailyPrice: dailyPrice,
+      includedSticks: includedSticks,
+      extraStickPrice: extraStickPrice,
     );
 
     if (created == null) {
@@ -267,8 +288,9 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
                     labelText: 'Nama Konsol',
                     prefixIcon: Icon(Icons.sports_esports_outlined),
                   ),
-                  validator: (v) =>
-                      v == null || v.trim().length < 2 ? 'Min. 2 karakter' : null,
+                  validator: (v) => v == null || v.trim().length < 2
+                      ? 'Min. 2 karakter'
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 // Tipe Konsol — free text
@@ -278,7 +300,15 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
-                  children: ['PS3', 'PS4', 'PS5', 'Switch', 'Xbox', 'PC', 'AndroidTV'].map((t) {
+                  children: [
+                    'PS3',
+                    'PS4',
+                    'PS5',
+                    'Switch',
+                    'Xbox',
+                    'PC',
+                    'AndroidTV'
+                  ].map((t) {
                     final selected = _typeCtrl.text == t;
                     return GestureDetector(
                       onTap: () {
@@ -286,11 +316,17 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
                         setState(() {});
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: selected ? kPrimaryBlue.withAlpha(25) : kCardColor,
+                          color: selected
+                              ? kPrimaryBlue.withAlpha(25)
+                              : kCardColor,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: selected ? kPrimaryBlue.withAlpha(80) : kBorderColor),
+                          border: Border.all(
+                              color: selected
+                                  ? kPrimaryBlue.withAlpha(80)
+                                  : kBorderColor),
                         ),
                         child: Text(t,
                             style: TextStyle(
@@ -310,7 +346,9 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
                     hintText: 'PS4, PS5, Switch, Xbox, PC, SteamDeck...',
                   ),
                   validator: (v) {
-                    if (v == null || v.trim().length < 2) return 'Min. 2 karakter';
+                    if (v == null || v.trim().length < 2) {
+                      return 'Min. 2 karakter';
+                    }
                     return null;
                   },
                   onChanged: (_) => setState(() {}),
@@ -350,64 +388,121 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
                   ),
                   keyboardType: TextInputType.number,
                 ),
-                // ── Pricing Tiers ──
-                if (!priceLocked) ...[
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: kCardColor,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: kBorderColor),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.stacked_bar_chart_rounded,
-                              size: 18, color: kAccentPurple),
-                          const SizedBox(width: 8),
-                          const Flexible(
-                            child: Text('Konfigurasi Tarif Bertingkat',
-                                style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: kTextPrimary),
-                                overflow: TextOverflow.ellipsis),
-                          ),
-                          const SizedBox(width: 8),
-                          TextButton.icon(
-                            onPressed: _addTier,
-                            icon: const Icon(Icons.add_rounded, size: 16),
-                            label: const Text('Tambah', style: TextStyle(fontSize: 11)),
-                            style: TextButton.styleFrom(
-                                foregroundColor: kPrimaryBlue,
-                                padding: const EdgeInsets.symmetric(horizontal: 8)),
-                          ),
-                        ],
-                      ),
-                      if (_tiers.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 8),
-                          child: Text(
-                            'Belum ada tier. Harga flat Rp/jam akan digunakan.\nTambah tier untuk tarif bertingkat (0-60mnt = 9000, dst).',
-                            style: TextStyle(fontSize: 11, color: kTextSecondary),
-                          ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _stickCountCtrl,
+                        readOnly: priceLocked,
+                        decoration: InputDecoration(
+                          labelText: 'Stik Bawaan',
+                          prefixIcon: const Icon(Icons.sports_esports_outlined),
+                          suffixIcon: priceLocked
+                              ? const Icon(Icons.lock_outline_rounded, size: 18)
+                              : null,
                         ),
-                      ..._tiers.asMap().entries.map((entry) {
-                        final i = entry.key;
-                        final t = entry.value;
-                        return _TierRow(
-                          index: i,
-                          data: t,
-                          onChanged: () => setState(() {}),
-                          onRemove: () => _removeTier(i),
-                        );
-                      }),
-                    ],
+                        keyboardType: TextInputType.number,
+                        validator: (v) {
+                          final n = int.tryParse(v?.trim() ?? '');
+                          if (n == null || n < 0) return 'Angka tidak valid';
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _stickPriceCtrl,
+                        readOnly: priceLocked,
+                        decoration: InputDecoration(
+                          labelText: 'Harga Stik Tambahan',
+                          hintText: '0 = nonaktif',
+                          prefixIcon: const Icon(Icons.add_circle_outline),
+                          suffixIcon: priceLocked
+                              ? const Icon(Icons.lock_outline_rounded, size: 18)
+                              : null,
+                        ),
+                        keyboardType: TextInputType.number,
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) return null;
+                          final n = double.tryParse(v.trim());
+                          if (n == null || n < 0) return 'Angka tidak valid';
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(top: 4, left: 4),
+                  child: Text(
+                    'Harga stik tambahan = biaya flat sekali tambah, bukan per jam. '
+                    'Tidak ditagih ulang saat waktu diperpanjang.',
+                    style: TextStyle(color: kTextSecondary, fontSize: 10),
                   ),
                 ),
+                // ── Pricing Tiers ──
+                if (!priceLocked) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: kCardColor,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: kBorderColor),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.stacked_bar_chart_rounded,
+                                size: 18, color: kAccentPurple),
+                            const SizedBox(width: 8),
+                            const Flexible(
+                              child: Text('Konfigurasi Tarif Bertingkat',
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: kTextPrimary),
+                                  overflow: TextOverflow.ellipsis),
+                            ),
+                            const SizedBox(width: 8),
+                            TextButton.icon(
+                              onPressed: _addTier,
+                              icon: const Icon(Icons.add_rounded, size: 16),
+                              label: const Text('Tambah',
+                                  style: TextStyle(fontSize: 11)),
+                              style: TextButton.styleFrom(
+                                  foregroundColor: kPrimaryBlue,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8)),
+                            ),
+                          ],
+                        ),
+                        if (_tiers.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                            child: Text(
+                              'Belum ada tier. Harga flat Rp/jam akan digunakan.\nTambah tier untuk tarif bertingkat (0-60mnt = 9000, dst).',
+                              style: TextStyle(
+                                  fontSize: 11, color: kTextSecondary),
+                            ),
+                          ),
+                        ..._tiers.asMap().entries.map((entry) {
+                          final i = entry.key;
+                          final t = entry.value;
+                          return _TierRow(
+                            index: i,
+                            data: t,
+                            onChanged: () => setState(() {}),
+                            onRemove: () => _removeTier(i),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
                 ],
                 if (priceLocked) ...[
                   const SizedBox(height: 12),
@@ -427,8 +522,8 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
                           child: Text(
                             'Harga per jam, harga harian, dan tarif bertingkat '
                             'hanya dapat diubah oleh admin/superadmin.',
-                            style: TextStyle(
-                                color: kTextSecondary, fontSize: 11),
+                            style:
+                                TextStyle(color: kTextSecondary, fontSize: 11),
                           ),
                         ),
                       ],
@@ -506,8 +601,7 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
                         const Text(
                           'Masukkan kode 6 digit yang tampil di layar TV. '
                           'IP Address akan terisi otomatis setelah berhasil.',
-                          style: TextStyle(
-                              color: kTextSecondary, fontSize: 11),
+                          style: TextStyle(color: kTextSecondary, fontSize: 11),
                         ),
                         const SizedBox(height: 10),
                         TextField(
@@ -527,8 +621,8 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
                           decoration: const InputDecoration(
                             labelText: 'Kode Pairing',
                             hintText: '000000',
-                            hintStyle: TextStyle(
-                                letterSpacing: 6, fontSize: 20),
+                            hintStyle:
+                                TextStyle(letterSpacing: 6, fontSize: 20),
                             counterText: '',
                           ),
                           onChanged: (_) {
@@ -548,15 +642,13 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton.icon(
-                            onPressed:
-                                _pairingLoading ? null : _resolvePairing,
+                            onPressed: _pairingLoading ? null : _resolvePairing,
                             icon: _pairingLoading
                                 ? const SizedBox(
                                     width: 14,
                                     height: 14,
                                     child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white))
+                                        strokeWidth: 2, color: Colors.white))
                                 : const Icon(Icons.link_rounded, size: 16),
                             label: Text(_pairingLoading
                                 ? 'Menghubungkan…'
@@ -718,10 +810,12 @@ class _TierRow extends StatelessWidget {
               decoration: const InputDecoration(
                 labelText: 'Mulai (mnt)',
                 isDense: true,
-                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               ),
               keyboardType: TextInputType.number,
-              controller: TextEditingController(text: data.startMinute.toString()),
+              controller:
+                  TextEditingController(text: data.startMinute.toString()),
               style: const TextStyle(fontSize: 12),
               onChanged: (v) {
                 data.startMinute = int.tryParse(v) ?? data.startMinute;
@@ -737,11 +831,12 @@ class _TierRow extends StatelessWidget {
                 labelText: 'Selesai (mnt)',
                 hintText: 'kosong = ∞',
                 isDense: true,
-                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               ),
               keyboardType: TextInputType.number,
-              controller: TextEditingController(
-                  text: data.endMinute?.toString() ?? ''),
+              controller:
+                  TextEditingController(text: data.endMinute?.toString() ?? ''),
               style: const TextStyle(fontSize: 12),
               onChanged: (v) {
                 data.endMinute = int.tryParse(v);
@@ -757,10 +852,12 @@ class _TierRow extends StatelessWidget {
               decoration: const InputDecoration(
                 labelText: 'Rp',
                 isDense: true,
-                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               ),
               keyboardType: TextInputType.number,
-              controller: TextEditingController(text: data.price.toInt().toString()),
+              controller:
+                  TextEditingController(text: data.price.toInt().toString()),
               style: const TextStyle(fontSize: 12),
               onChanged: (v) {
                 data.price = double.tryParse(v) ?? data.price;

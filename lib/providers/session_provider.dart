@@ -158,6 +158,34 @@ class SessionProvider extends ChangeNotifier {
     }
   }
 
+  /// Tambah stik/controller pada sesi aktif. Biaya flat dibayar langsung.
+  Future<AddStickResult?> addStick(
+    String id, {
+    int quantity = 1,
+    required double cashReceived,
+    String? notes,
+  }) async {
+    _error = null;
+    try {
+      final result = await _service.addStick(
+        id,
+        quantity: quantity,
+        cashReceived: cashReceived,
+        notes: notes,
+      );
+      final idx = _activeSessions.indexWhere((s) => s.id == id);
+      if (idx != -1) _activeSessions[idx] = result.session;
+      final allIdx = _allSessions.indexWhere((s) => s.id == id);
+      if (allIdx != -1) _allSessions[allIdx] = result.session;
+      notifyListeners();
+      return result;
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return null;
+    }
+  }
+
   /// Mulai sesi rental dengan paket (begadang dll).
   Future<SessionModel?> startWithPackage({
     required String consoleId,

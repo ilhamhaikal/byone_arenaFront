@@ -16,6 +16,7 @@ import '../../providers/session_provider.dart';
 import 'start_session_dialog.dart';
 import 'end_session_dialog.dart';
 import 'change_duration_dialog.dart';
+import 'add_stick_dialog.dart';
 
 import '../../utils/app_dialog.dart';
 import '../../widgets/payment_method_selector.dart';
@@ -898,6 +899,37 @@ class _ConsoleControlCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
+                Tooltip(
+                  message: console.extraStickPrice > 0
+                      ? 'Tambah stik • Rp ${NumberFormat('#,###', 'id').format(console.extraStickPrice.toInt())}/stik'
+                      : 'Harga stik belum diatur di menu Konsol',
+                  child: InkWell(
+                    onTap: () => showAddStickDialog(
+                      context,
+                      sessionId: sess.id,
+                      consoleName: console.name,
+                      customerName: sess.customerName ?? 'Umum',
+                      includedSticks: console.includedSticks,
+                      extraStickCount: sess.extraStickCount,
+                      pricePerStick: console.extraStickPrice,
+                      onChanged: onReload,
+                    ),
+                    borderRadius: BorderRadius.circular(6),
+                    child: Container(
+                      width: 27,
+                      height: 27,
+                      decoration: BoxDecoration(
+                        color: kCardColor,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: kBorderColor, width: 0.6),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.sports_esports_rounded,
+                          size: 15, color: kSuccessColor),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -1015,6 +1047,13 @@ class _ConsoleControlCard extends StatelessWidget {
                     size: 11, color: kTextSecondary),
                 const SizedBox(width: 3),
                 Text(DateFormat('HH:mm').format(sess.startTime),
+                    style:
+                        const TextStyle(color: kTextSecondary, fontSize: 10)),
+                const SizedBox(width: 6),
+                const Icon(Icons.sports_esports_rounded,
+                    size: 11, color: kTextSecondary),
+                const SizedBox(width: 2),
+                Text('${console.includedSticks + sess.extraStickCount} stik',
                     style:
                         const TextStyle(color: kTextSecondary, fontSize: 10)),
               ],
@@ -1783,8 +1822,8 @@ class _HistoryTabState extends State<_HistoryTab> {
       firstDate: DateTime(2024),
       lastDate: now,
       builder: (ctx, child) => Theme(
-        data: Theme.of(ctx)
-            .copyWith(colorScheme: const ColorScheme.dark(primary: kPrimaryBlue)),
+        data: Theme.of(ctx).copyWith(
+            colorScheme: const ColorScheme.dark(primary: kPrimaryBlue)),
         child: child!,
       ),
     );
@@ -1801,13 +1840,11 @@ class _HistoryTabState extends State<_HistoryTab> {
         final all = p.allSessions.where((s) => !s.isActive).toList();
         final history = _selectedDate == null
             ? all
-            : all
-                .where((s) => _sameDay(s.startTime, _selectedDate!))
-                .toList();
+            : all.where((s) => _sameDay(s.startTime, _selectedDate!)).toList();
         final totalPaid =
             history.fold<double>(0, (sum, s) => sum + s.paidAmount);
-        final totalBill =
-            history.fold<double>(0, (sum, s) => sum + (s.totalPrice ?? 0));
+        final totalBill = history.fold<double>(
+            0, (sum, s) => sum + (s.totalPrice ?? 0) + s.extraStickAmount);
 
         return Column(
           children: [
@@ -1827,8 +1864,7 @@ class _HistoryTabState extends State<_HistoryTab> {
                       ),
                       if (_selectedDate != null)
                         TextButton(
-                          onPressed: () =>
-                              setState(() => _selectedDate = null),
+                          onPressed: () => setState(() => _selectedDate = null),
                           child: const Text('Semua tanggal',
                               style: TextStyle(fontSize: 11)),
                         ),
@@ -1848,19 +1884,17 @@ class _HistoryTabState extends State<_HistoryTab> {
                       ),
                       OutlinedButton.icon(
                         onPressed: _pickDate,
-                        icon: const Icon(Icons.calendar_month_rounded,
-                            size: 15),
+                        icon:
+                            const Icon(Icons.calendar_month_rounded, size: 15),
                         label: Text(
                           _selectedDate == null
                               ? 'Pilih tanggal'
-                              : DateFormat('dd/MM/yyyy')
-                                  .format(_selectedDate!),
+                              : DateFormat('dd/MM/yyyy').format(_selectedDate!),
                           style: const TextStyle(fontSize: 11),
                         ),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: kPrimaryBlue,
-                          side: BorderSide(
-                              color: kPrimaryBlue.withAlpha(80)),
+                          side: BorderSide(color: kPrimaryBlue.withAlpha(80)),
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 8),
                           minimumSize: Size.zero,
@@ -1875,8 +1909,7 @@ class _HistoryTabState extends State<_HistoryTab> {
             Expanded(
               child: p.isLoading && all.isEmpty
                   ? const Center(
-                      child:
-                          CircularProgressIndicator(color: kPrimaryBlue))
+                      child: CircularProgressIndicator(color: kPrimaryBlue))
                   : history.isEmpty
                       ? Center(
                           child: Column(
@@ -1901,8 +1934,7 @@ class _HistoryTabState extends State<_HistoryTab> {
                           backgroundColor: kSurface,
                           onRefresh: () async => widget.onRefresh(),
                           child: ListView.builder(
-                            padding:
-                                const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                             itemCount: history.length,
                             itemBuilder: (ctx, i) =>
                                 _HistoryCard(session: history[i]),
@@ -1937,6 +1969,7 @@ class _HistoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final fmt = DateFormat('dd MMM · HH:mm', 'id');
     final isCompleted = session.isCompleted;
+    final bill = (session.totalPrice ?? 0) + session.extraStickAmount;
     final isInterrupted = session.isInterrupted;
     final isExpired = isInterrupted &&
         session.savedTimeExpiresAt != null &&
@@ -2013,13 +2046,18 @@ class _HistoryCard extends StatelessWidget {
             ),
             const Text('dibayar',
                 style: TextStyle(color: kTextSecondary, fontSize: 9)),
-            if ((session.totalPrice ?? 0).round() !=
-                session.paidAmount.round()) ...[
+            if (bill.round() != session.paidAmount.round()) ...[
               const SizedBox(height: 1),
               Text(
-                'tagihan Rp ${NumberFormat('#,###', 'id').format((session.totalPrice ?? 0).toInt())}',
-                style:
-                    const TextStyle(color: kTextSecondary, fontSize: 9),
+                'tagihan Rp ${NumberFormat('#,###', 'id').format(bill.toInt())}',
+                style: const TextStyle(color: kTextSecondary, fontSize: 9),
+              ),
+            ],
+            if (session.extraStickAmount > 0) ...[
+              const SizedBox(height: 1),
+              Text(
+                'termasuk stik Rp ${NumberFormat('#,###', 'id').format(session.extraStickAmount.toInt())}',
+                style: const TextStyle(color: kSuccessColor, fontSize: 9),
               ),
             ],
             const SizedBox(height: 4),

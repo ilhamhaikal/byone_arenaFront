@@ -45,13 +45,51 @@ class ChangeDurationResult {
 
   factory ChangeDurationResult.fromJson(Map<String, dynamic> json) {
     return ChangeDurationResult(
-      session: SessionModel.fromJson(
-          json['session'] as Map<String, dynamic>),
+      session: SessionModel.fromJson(json['session'] as Map<String, dynamic>),
       oldDurationMinutes: (json['oldDurationMinutes'] as num?)?.toInt() ?? 0,
       newDurationMinutes: (json['newDurationMinutes'] as num?)?.toInt() ?? 0,
       oldTotalPrice: (json['oldTotalPrice'] as num?)?.toDouble() ?? 0,
       totalPrice: (json['totalPrice'] as num?)?.toDouble() ?? 0,
       pendingAmount: (json['pendingAmount'] as num?)?.toDouble() ?? 0,
+      message: json['message'] as String? ?? '',
+    );
+  }
+}
+
+class AddStickResult {
+  final SessionModel session;
+  final int includedSticks;
+  final int extraStickCount;
+  final int totalStickCount;
+  final double extraStickAmount;
+  final double paymentAmount;
+  final double cashReceived;
+  final double changeAmount;
+  final String message;
+
+  const AddStickResult({
+    required this.session,
+    required this.includedSticks,
+    required this.extraStickCount,
+    required this.totalStickCount,
+    required this.extraStickAmount,
+    required this.paymentAmount,
+    required this.cashReceived,
+    required this.changeAmount,
+    required this.message,
+  });
+
+  factory AddStickResult.fromJson(Map<String, dynamic> json) {
+    final payment = (json['payment'] as Map<String, dynamic>?) ?? const {};
+    return AddStickResult(
+      session: SessionModel.fromJson(json['session'] as Map<String, dynamic>),
+      includedSticks: (json['includedSticks'] as num?)?.toInt() ?? 2,
+      extraStickCount: (json['extraStickCount'] as num?)?.toInt() ?? 0,
+      totalStickCount: (json['totalStickCount'] as num?)?.toInt() ?? 0,
+      extraStickAmount: (json['extraStickAmount'] as num?)?.toDouble() ?? 0,
+      paymentAmount: (payment['amount'] as num?)?.toDouble() ?? 0,
+      cashReceived: (payment['cashReceived'] as num?)?.toDouble() ?? 0,
+      changeAmount: (payment['changeAmount'] as num?)?.toDouble() ?? 0,
       message: json['message'] as String? ?? '',
     );
   }
@@ -151,6 +189,26 @@ class SessionService {
       {'durationMinutes': newDurationMinutes},
     );
     return ChangeDurationResult.fromJson(
+      response['data'] as Map<String, dynamic>,
+    );
+  }
+
+  /// Tambah stik/controller pada sesi aktif. Biaya flat dibayar langsung.
+  Future<AddStickResult> addStick(
+    String id, {
+    int quantity = 1,
+    required double cashReceived,
+    String? notes,
+  }) async {
+    final response = await _api.post(
+      '${ApiConfig.sessions}/$id/sticks',
+      {
+        'quantity': quantity,
+        'cashReceived': cashReceived,
+        if (notes != null && notes.isNotEmpty) 'notes': notes,
+      },
+    );
+    return AddStickResult.fromJson(
       response['data'] as Map<String, dynamic>,
     );
   }

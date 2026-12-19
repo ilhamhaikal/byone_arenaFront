@@ -14,6 +14,7 @@ class SessionModel {
   final int? bookedDurationMinutes; // durasi yang dipesan di awal
   final DateTime? endScheduledAt; // waktu selesai yang direncanakan
   final double? totalPrice;
+
   /// Total pembayaran yang benar-benar lunas untuk sesi ini.
   final double paidAmount;
   final String? notes;
@@ -30,12 +31,16 @@ class SessionModel {
   final DateTime? promoAppliedAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
-  final int timeBankEarnedMinutes; // menit yang disimpan ke bank waktu saat sesi berakhir
+  final int
+      timeBankEarnedMinutes; // menit yang disimpan ke bank waktu saat sesi berakhir
   // Sesi terputus / simpan waktu (non-member, 24 jam)
   final int remainingRecoveryMinutes;
   final DateTime? savedTimeExpiresAt;
   final String? interruptedReason;
   final bool isPackage;
+  // Stik tambahan yang sudah dibayar (flat sekali tambah).
+  final int extraStickCount;
+  final double extraStickAmount;
 
   SessionModel({
     required this.id,
@@ -68,6 +73,8 @@ class SessionModel {
     this.savedTimeExpiresAt,
     this.interruptedReason,
     this.isPackage = false,
+    this.extraStickCount = 0,
+    this.extraStickAmount = 0,
   });
 
   factory SessionModel.fromJson(Map<String, dynamic> json) {
@@ -85,8 +92,9 @@ class SessionModel {
       startTime: json['startTime'] != null
           ? DateTime.tryParse(json['startTime'].toString()) ?? DateTime.now()
           : DateTime.now(),
-      endTime:
-          json['endTime'] != null ? DateTime.tryParse(json['endTime'].toString()) : null,
+      endTime: json['endTime'] != null
+          ? DateTime.tryParse(json['endTime'].toString())
+          : null,
       durationMinutes: json['durationMinutes'] as int?,
       bookedDurationMinutes: json['bookedDurationMinutes'] as int?,
       endScheduledAt: json['endScheduledAt'] != null
@@ -109,12 +117,15 @@ class SessionModel {
           ? DateTime.tryParse(json['updatedAt'].toString()) ?? DateTime.now()
           : DateTime.now(),
       timeBankEarnedMinutes: (json['timeBankEarnedMinutes'] as int?) ?? 0,
-      remainingRecoveryMinutes: (json['remainingMinutes'] as num?)?.toInt() ?? 0,
+      remainingRecoveryMinutes:
+          (json['remainingMinutes'] as num?)?.toInt() ?? 0,
       savedTimeExpiresAt: json['savedTimeExpiresAt'] != null
           ? DateTime.tryParse(json['savedTimeExpiresAt'].toString())
           : null,
       interruptedReason: json['interruptedReason'] as String?,
       isPackage: json['isPackage'] as bool? ?? false,
+      extraStickCount: (json['extraStickCount'] as num?)?.toInt() ?? 0,
+      extraStickAmount: (json['extraStickAmount'] as num?)?.toDouble() ?? 0,
     );
   }
 
