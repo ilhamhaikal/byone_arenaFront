@@ -2601,6 +2601,7 @@ class _DashSessionCard extends StatelessWidget {
     final isPs5 = session.consoleType.contains('5');
     final typeColor = isPs5 ? kAccentPurple : kPrimaryBlue;
     final typeGrad = isPs5 ? kGradientPurple : kGradientBlue;
+    final stickEnabled = context.watch<StickPriceProvider>().enabled;
 
     // ── Sisa waktu sesi ──
     // endScheduledAt null = sesi open-ended (tanpa batas waktu).
@@ -2799,29 +2800,30 @@ class _DashSessionCard extends StatelessWidget {
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
             ),
-            IconButton(
-              tooltip: 'Tambah stik',
-              onPressed: () => showAddStickDialog(
-                context,
-                sessionId: session.id,
-                consoleName: session.consoleName.isEmpty
-                    ? session.consoleType
-                    : session.consoleName,
-                customerName: session.customerName ?? 'Umum',
-                includedSticks: session.console?.includedSticks ?? 2,
-                extraStickCount: session.extraStickCount,
-                onChanged: () {
-                  context.read<ConsoleProvider>().loadOverview();
-                  context.read<SessionProvider>().loadActive();
-                  context.read<DashboardSummaryProvider>().loadSummary();
-                },
+            if (stickEnabled)
+              IconButton(
+                tooltip: 'Tambah stik',
+                onPressed: () => showAddStickDialog(
+                  context,
+                  sessionId: session.id,
+                  consoleName: session.consoleName.isEmpty
+                      ? session.consoleType
+                      : session.consoleName,
+                  customerName: session.customerName ?? 'Umum',
+                  includedSticks: session.console?.includedSticks ?? 2,
+                  extraStickCount: session.extraStickCount,
+                  onChanged: () {
+                    context.read<ConsoleProvider>().loadOverview();
+                    context.read<SessionProvider>().loadActive();
+                    context.read<DashboardSummaryProvider>().loadSummary();
+                  },
+                ),
+                icon: const Icon(Icons.sports_esports_rounded),
+                iconSize: 18,
+                color: kSuccessColor,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
               ),
-              icon: const Icon(Icons.sports_esports_rounded),
-              iconSize: 18,
-              color: kSuccessColor,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
-            ),
             _NotifyRemainingButton(session: session),
           ],
         ),

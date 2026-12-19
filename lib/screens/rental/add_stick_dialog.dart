@@ -27,6 +27,15 @@ Future<void> showAddStickDialog(
   if (!context.mounted) return;
   final pricePerStick = priceProvider.price;
 
+  if (!priceProvider.enabled) {
+    await showWarningDialog(
+      'Fitur tambah stik sedang dinonaktifkan.\n\n'
+      'Aktifkan kembali di menu Konsol → Harga Tambah Stik.',
+      title: 'Tambah Stik Nonaktif',
+    );
+    return;
+  }
+
   if (pricePerStick <= 0) {
     await showWarningDialog(
       'Harga tambah stik belum diatur atau gagal dimuat.\n\n'

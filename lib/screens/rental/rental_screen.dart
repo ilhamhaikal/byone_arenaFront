@@ -813,6 +813,7 @@ class _ConsoleControlCard extends StatelessWidget {
     final cost = elapsed.inSeconds / 3600.0 * console.pricePerHour;
     final fmt =
         NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final stickEnabled = context.watch<StickPriceProvider>().enabled;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -903,33 +904,34 @@ class _ConsoleControlCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                Tooltip(
-                  message: 'Tambah stik',
-                  child: InkWell(
-                    onTap: () => showAddStickDialog(
-                      context,
-                      sessionId: sess.id,
-                      consoleName: console.name,
-                      customerName: sess.customerName ?? 'Umum',
-                      includedSticks: console.includedSticks,
-                      extraStickCount: sess.extraStickCount,
-                      onChanged: onReload,
-                    ),
-                    borderRadius: BorderRadius.circular(6),
-                    child: Container(
-                      width: 27,
-                      height: 27,
-                      decoration: BoxDecoration(
-                        color: kCardColor,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: kBorderColor, width: 0.6),
+                if (stickEnabled)
+                  Tooltip(
+                    message: 'Tambah stik',
+                    child: InkWell(
+                      onTap: () => showAddStickDialog(
+                        context,
+                        sessionId: sess.id,
+                        consoleName: console.name,
+                        customerName: sess.customerName ?? 'Umum',
+                        includedSticks: console.includedSticks,
+                        extraStickCount: sess.extraStickCount,
+                        onChanged: onReload,
                       ),
-                      alignment: Alignment.center,
-                      child: const Icon(Icons.sports_esports_rounded,
-                          size: 15, color: kSuccessColor),
+                      borderRadius: BorderRadius.circular(6),
+                      child: Container(
+                        width: 27,
+                        height: 27,
+                        decoration: BoxDecoration(
+                          color: kCardColor,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: kBorderColor, width: 0.6),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(Icons.sports_esports_rounded,
+                            size: 15, color: kSuccessColor),
+                      ),
                     ),
                   ),
-                ),
                 const SizedBox(width: 4),
                 Container(
                   padding:

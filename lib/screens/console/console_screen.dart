@@ -49,7 +49,9 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
     final canEditPrice = canEditPermission(user, 'console.price');
     final canDelete = canDeleteMenu(user, 'console');
     final license = context.watch<LicenseProvider>().status;
-    final stickPrice = context.watch<StickPriceProvider>().price;
+    final stickPriceProvider = context.watch<StickPriceProvider>();
+    final stickPrice = stickPriceProvider.price;
+    final stickEnabled = stickPriceProvider.enabled;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -118,19 +120,24 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: kSuccessColor.withAlpha(12),
+                    color: (stickEnabled ? kSuccessColor : kTextSecondary)
+                        .withAlpha(12),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: kSuccessColor.withAlpha(50)),
+                    border: Border.all(
+                        color: (stickEnabled ? kSuccessColor : kTextSecondary)
+                            .withAlpha(50)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.sports_esports_rounded,
-                          size: 16, color: kSuccessColor),
+                      Icon(Icons.sports_esports_rounded,
+                          size: 16,
+                          color: stickEnabled ? kSuccessColor : kTextSecondary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Harga tambah stik: '
                           '${stickPrice > 0 ? 'Rp ${NumberFormat('#,###', 'id').format(stickPrice.toInt())}/stik' : 'memuat...'}'
+                          ' • ${stickEnabled ? 'Aktif' : 'Nonaktif'}'
                           ' • 2 stik bawaan per konsol',
                           style: const TextStyle(
                               color: kTextPrimary, fontSize: 11),

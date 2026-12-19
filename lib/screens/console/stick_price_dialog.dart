@@ -6,7 +6,7 @@ import '../../config/app_theme.dart';
 import '../../providers/stick_price_provider.dart';
 import '../../utils/app_dialog.dart';
 
-/// Dialog pengaturan global harga tambah stik.
+/// Dialog pengaturan global harga + saklar tambah stik.
 Future<void> showStickPriceDialog(BuildContext context) async {
   final provider = context.read<StickPriceProvider>();
   await provider.load();
@@ -16,9 +16,10 @@ Future<void> showStickPriceDialog(BuildContext context) async {
   final ctrl = TextEditingController(
     text: provider.price > 0 ? provider.price.toInt().toString() : '1000',
   );
+  bool enabled = provider.enabled;
   String? error;
 
-  final value = await showDialog<double>(
+  final result = await showDialog<Map<String, dynamic>>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSt) {
@@ -36,7 +37,7 @@ Future<void> showStickPriceDialog(BuildContext context) async {
             ],
           ),
           content: SizedBox(
-            width: 360,
+            width: 380,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,6 +75,21 @@ Future<void> showStickPriceDialog(BuildContext context) async {
                         fontWeight: FontWeight.w600),
                   ),
                 ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: enabled,
+                  activeThumbColor: kSuccessColor,
+                  title: const Text('Aktifkan tambah stik',
+                      style: TextStyle(color: kTextPrimary, fontSize: 13)),
+                  subtitle: Text(
+                    enabled
+                        ? 'Tombol tambah stik muncul di sesi aktif.'
+                        : 'Tombol tambah stik disembunyikan dan backend menolak transaksi stik.',
+                    style: const TextStyle(color: kTextSecondary, fontSize: 10),
+                  ),
+                  onChanged: (v) => setSt(() => enabled = v),
+                ),
               ],
             ),
           ),
@@ -89,7 +105,7 @@ Future<void> showStickPriceDialog(BuildContext context) async {
                   setSt(() => error = 'Harga harus lebih dari 0');
                   return;
                 }
-                Navigator.pop(ctx, price);
+                Navigator.pop(ctx, {'price': price, 'enabled': enabled});
               },
               child: const Text('Simpan'),
             ),
@@ -100,16 +116,20 @@ Future<void> showStickPriceDialog(BuildContext context) async {
   );
 
   ctrl.dispose();
-  if (value == null || !context.mounted) return;
+  if (result == null || !context.mounted) return;
 
-  final ok = await provider.update(value);
+  final ok = await provider.update(
+    result['price'] as double,
+    enabled: result['enabled'] as bool,
+  );
   if (!context.mounted) return;
   if (!ok) {
-    await showErrorDialog(provider.error ?? 'Gagal menyimpan harga stik');
+    await showErrorDialog(provider.error ?? 'Gagal menyimpan pengaturan stik');
     return;
   }
   await showSuccessDialog(
-    'Harga tambah stik menjadi Rp ${fmt.format(provider.price.toInt())}/stik.',
-    title: 'Harga Stik Disimpan',
+    'Harga tambah stik: Rp ${fmt.format(provider.price.toInt())}/stik.\n'
+    'Status: ${provider.enabled ? 'Aktif' : 'Nonaktif'}.',
+    title: 'Pengaturan Stik Disimpan',
   );
 }
