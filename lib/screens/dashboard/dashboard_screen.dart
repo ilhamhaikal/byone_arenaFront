@@ -985,6 +985,12 @@ class _HomeTabState extends State<_HomeTab> {
                           // route /sessions/:id/recover), tetapi notifikasi
                           // simpan waktu harus tetap terlihat oleh kasir.
                           canRecover: auth.user?.role != 'kasir',
+                          onNewRental: () {
+                            context
+                                .findAncestorStateOfType<
+                                    _DashboardScreenState>()
+                                ?.setPageByKey('rental');
+                          },
                           onChanged: () {
                             context
                                 .read<DashboardSummaryProvider>()
@@ -3354,12 +3360,16 @@ class _InterruptedSessionsBanner extends StatefulWidget {
   final List<InterruptedSessionSummary> sessions;
   final VoidCallback onChanged;
 
+  /// Aksi untuk memulai sewa baru (pelanggan baru) tanpa melanjutkan waktu.
+  final VoidCallback? onNewRental;
+
   /// Kasir menerima notifikasi, tetapi pemulihan tetap khusus admin.
   final bool canRecover;
 
   const _InterruptedSessionsBanner({
     required this.sessions,
     required this.onChanged,
+    this.onNewRental,
     this.canRecover = true,
   });
 
@@ -3370,6 +3380,13 @@ class _InterruptedSessionsBanner extends StatefulWidget {
 
 class _InterruptedSessionsBannerState
     extends State<_InterruptedSessionsBanner> {
+  String _reasonLabel(String reason) => switch (reason) {
+        'power_outage' => 'listrik mati',
+        'ended_saved' => 'sesi diakhiri & disimpan',
+        'saved_by_admin' => 'disimpan admin',
+        final r => r,
+      };
+
   Future<bool> _recover(
     InterruptedSessionSummary item, {
     ValueChanged<String?>? onLoading,
@@ -3381,22 +3398,86 @@ class _InterruptedSessionsBannerState
       widget.onChanged();
       return false;
     }
-    final expiryText = item.savedTimeExpiresAt == null
+    final savedAt = item.interruptedAt == null
         ? ''
-        : 'Waktu simpan berlaku sampai '
-            '${DateFormat('dd/MM/yyyy HH:mm').format(item.savedTimeExpiresAt!.toLocal())}.\n\n';
+        : DateFormat('dd/MM/yyyy HH:mm')
+            .format(item.interruptedAt!.toLocal());
+    final reasonLabel = _reasonLabel(item.reason);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: kSurface,
-        title:
-            const Text('Pulihkan Sesi', style: TextStyle(color: kTextPrimary)),
-        content: Text(
-          'Pulihkan sesi ${item.consoleName} selama '
-          '${item.remainingMinutes} menit?\n\n'
-          '$expiryText'
-          'Sesi baru akan dibuat dengan voucher GRATIS (tanpa pembayaran).',
-          style: const TextStyle(color: kTextSecondary),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: kWarningColor, size: 24),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text('Lanjutkan Waktu Simpan?',
+                  style: TextStyle(color: kTextPrimary, fontSize: 17)),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Sesi lama: ${item.consoleName} • ${item.customerName}',
+                style: const TextStyle(
+                    color: kTextPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600),
+              ),
+              if (savedAt.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Disimpan: $savedAt'
+                  '${item.reason.isNotEmpty ? ' • $reasonLabel' : ''}',
+                  style:
+                      const TextStyle(color: kTextSecondary, fontSize: 12),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Text(
+                'Sisa waktu: ${item.remainingMinutes} menit',
+                style: const TextStyle(
+                    color: kWarningColor,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700),
+              ),
+              if (item.savedTimeExpiresAt != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  'Berlaku sampai: '
+                  '${DateFormat('dd/MM/yyyy HH:mm').format(item.savedTimeExpiresAt!.toLocal())}',
+                  style:
+                      const TextStyle(color: kTextSecondary, fontSize: 12),
+                ),
+              ],
+              const SizedBox(height: 14),
+              const Text.rich(
+                TextSpan(
+                  style: TextStyle(
+                      color: kTextSecondary, fontSize: 12, height: 1.4),
+                  children: [
+                    TextSpan(
+                      text:
+                          'Ini akan MELANJUTKAN sisa waktu sesi lama, bukan memulai sewa baru.\n\n',
+                      style: TextStyle(
+                          color: kWarningColor,
+                          fontWeight: FontWeight.w700),
+                    ),
+                    TextSpan(
+                      text:
+                          'Hanya untuk pelanggan lama. Untuk pelanggan baru, batalkan dan gunakan tombol Sewa Baru.',
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -3406,7 +3487,7 @@ class _InterruptedSessionsBannerState
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(backgroundColor: kWarningColor),
-            child: const Text('Pulihkan'),
+            child: const Text('Ya, Lanjutkan'),
           ),
         ],
       ),
@@ -3419,7 +3500,9 @@ class _InterruptedSessionsBannerState
       if (!mounted) return false;
       widget.onChanged();
       await showSuccessDialog(
-        'Sesi ${item.consoleName} dipulihkan: ${session.bookedDurationMinutes} menit (GRATIS).',
+        'Sisa waktu sesi ${item.consoleName} dilanjutkan: '
+        '${session.bookedDurationMinutes} menit (GRATIS).',
+        title: 'Waktu Dilanjutkan',
       );
       return true;
     } catch (e) {
@@ -3467,6 +3550,8 @@ class _InterruptedSessionsBannerState
                             fontWeight: FontWeight.w600)),
                     subtitle: Text(
                       '${item.customerName} • sisa ${item.remainingMinutes} menit'
+                      '${item.interruptedAt != null ? ' • disimpan ${DateFormat('dd/MM HH:mm').format(item.interruptedAt!.toLocal())}' : ''}'
+                      '${item.reason.isNotEmpty ? ' • ${_reasonLabel(item.reason)}' : ''}'
                       '${item.isPackage ? (packageWindow ? ' • Paket' : ' • Paket • hanya Sabtu/Minggu 21:00') : ''}'
                       '${expiry != null ? ' • s/d ${DateFormat('dd/MM HH:mm').format(expiry.toLocal())}' : ''}',
                       style:
@@ -3499,7 +3584,7 @@ class _InterruptedSessionsBannerState
                                         }
                                       }
                                     : null,
-                                child: const Text('Pulihkan'),
+                                child: const Text('Lanjutkan'),
                               ),
                   );
                 },
@@ -3510,6 +3595,20 @@ class _InterruptedSessionsBannerState
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Tutup'),
+            ),
+            OutlinedButton.icon(
+              onPressed: widget.onNewRental == null
+                  ? null
+                  : () {
+                      Navigator.pop(ctx, false);
+                      widget.onNewRental?.call();
+                    },
+              icon: const Icon(Icons.add_circle_outline, size: 16),
+              label: const Text('Sewa Baru'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: kSuccessColor,
+                side: BorderSide(color: kSuccessColor.withAlpha(120)),
+              ),
             ),
           ],
         ),
@@ -3561,11 +3660,21 @@ class _InterruptedSessionsBannerState
           Text(
             widget.canRecover
                 ? 'Sisa waktu dari listrik mati, TV offline, atau simpan waktu '
-                    'non-member. Bisa dipulihkan dengan voucher GRATIS sebelum '
-                    'kedaluwarsa.'
+                    'non-member. Bisa dilanjutkan admin dengan voucher GRATIS '
+                    'sebelum kedaluwarsa.'
                 : 'Sisa waktu dari listrik mati, TV offline, atau simpan waktu '
-                    'non-member. Minta admin memulihkan sebelum kedaluwarsa.',
+                    'non-member. Minta admin untuk melanjutkan sebelum '
+                    'kedaluwarsa.',
             style: const TextStyle(color: kTextSecondary, fontSize: 11),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Pelanggan baru? Gunakan Sewa Baru (mulai dari nol) — jangan '
+            'Lanjutkan Waktu.',
+            style: TextStyle(
+                color: kWarningColor,
+                fontSize: 11,
+                fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 10),
           Row(
@@ -3582,6 +3691,21 @@ class _InterruptedSessionsBannerState
                 ),
               ),
               const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: widget.onNewRental,
+                icon: const Icon(Icons.add_circle_outline,
+                    size: 15, color: kSuccessColor),
+                label: const Text('Sewa Baru',
+                    style: TextStyle(fontSize: 11)),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: kSuccessColor,
+                  side: BorderSide(color: kSuccessColor.withAlpha(120)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  minimumSize: Size.zero,
+                ),
+              ),
+              const SizedBox(width: 6),
               ElevatedButton.icon(
                 onPressed: _showAll,
                 icon: const Icon(Icons.list_alt_rounded, size: 15),
