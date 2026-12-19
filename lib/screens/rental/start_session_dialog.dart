@@ -307,6 +307,14 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
       showErrorDialog('Pilih paket terlebih dahulu');
       return;
     }
+    if (_usePackage &&
+        _selectedPackage != null &&
+        !_selectedPackage!.isAvailableToday) {
+      showErrorDialog(
+          'Paket ${_selectedPackage!.name} tidak tersedia hari ini. '
+          'Hari aktif: ${_selectedPackage!.daysLabel}.');
+      return;
+    }
 
     // Validasi uang tunai — hanya jika ada yang harus dibayar dengan tunai
     if (_payNow &&
@@ -1970,8 +1978,10 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
     final fmt = NumberFormat('#,###', 'id');
     return Consumer<RentalPackageProvider>(
       builder: (context, p, _) {
-        final packages = p.packages.where((x) => x.isActive).toList();
-        if (packages.isEmpty) {
+        final allActive = p.packages.where((x) => x.isActive).toList();
+        final packages =
+            allActive.where((x) => x.isAvailableToday).toList();
+        if (allActive.isEmpty) {
           return Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -1985,6 +1995,26 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
             ),
           );
         }
+        if (packages.isEmpty) {
+          final lines = allActive
+              .map((x) => '• ${x.name}: ${x.daysLabel}')
+              .join('\n');
+          return Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: kWarningColor.withAlpha(20),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: kWarningColor.withAlpha(60)),
+            ),
+            child: Text(
+              'Tidak ada paket yang bisa dimulai hari ini.\n$lines',
+              style: const TextStyle(color: kWarningColor, fontSize: 12),
+            ),
+          );
+        }
+        final selectedId = packages.any((x) => x.id == _selectedPackage?.id)
+            ? _selectedPackage!.id
+            : null;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1992,7 +2022,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                 style: TextStyle(color: kTextSecondary, fontSize: 12)),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              initialValue: _selectedPackage?.id,
+              initialValue: selectedId,
               isExpanded: true,
               decoration: InputDecoration(
                 filled: true,
@@ -2018,12 +2048,18 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                       ))
                   .toList(),
               onChanged: (v) {
+                if (v == null) return;
                 setState(() {
-                  _selectedPackage = packages.firstWhere((x) => x.id == v,
-                      orElse: () => _selectedPackage!);
+                  _selectedPackage =
+                      packages.firstWhere((x) => x.id == v);
                 });
               },
               hint: const Text('Pilih paket'),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Hanya paket yang aktif hari ini yang ditampilkan.',
+              style: TextStyle(color: kTextSecondary, fontSize: 11),
             ),
             if (_selectedPackage != null) ...[
               const SizedBox(height: 8),

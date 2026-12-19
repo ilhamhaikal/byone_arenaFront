@@ -179,6 +179,15 @@ class _RentalPackageScreenState extends State<RentalPackageScreen> {
                               '${pkg.startTime} – ${pkg.endTime} • ${pkg.durationMinutes ~/ 60}j ${pkg.durationMinutes % 60}m',
                               style: const TextStyle(color: kPrimaryBlue, fontSize: 12),
                             ),
+                            Text(
+                              'Hari: ${pkg.daysLabel}'
+                              '${pkg.isAvailableToday ? ' • tersedia hari ini' : ''}',
+                              style: TextStyle(
+                                  color: pkg.isAvailableToday
+                                      ? kSuccessColor
+                                      : kTextSecondary,
+                                  fontSize: 11),
+                            ),
                             Text('Rp ${fmt.format(pkg.price.toInt())}',
                                 style: const TextStyle(
                                     color: kSuccessColor,
@@ -240,6 +249,7 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
   TimeOfDay? _startTime;
   TimeOfDay? _endTime;
   bool _isActive = true;
+  late Set<int> _days;
   bool _saving = false;
 
   // menuItemId -> quantity
@@ -256,6 +266,14 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
         text: p != null ? p.price.toInt().toString() : '');
     _descCtrl = TextEditingController(text: p?.description ?? '');
     _isActive = p?.isActive ?? true;
+    _days = (p?.daysOfWeek ?? '0,6')
+        .split(',')
+        .map((e) => int.tryParse(e.trim()))
+        .whereType<int>()
+        .map((d) => d == 7 ? 0 : d)
+        .where((d) => d >= 0 && d <= 6)
+        .toSet();
+    if (_days.isEmpty) _days = {0, 6};
     if (p != null) {
       if (p.startTime.isNotEmpty) {
         _startTime = _parseTime(p.startTime);
@@ -298,12 +316,17 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
       showErrorDialog('Jam mulai dan selesai wajib diisi');
       return;
     }
+    if (_days.isEmpty) {
+      showErrorDialog('Pilih minimal satu hari aktif paket');
+      return;
+    }
     setState(() => _saving = true);
     final data = {
       if (_isEdit) 'id': widget.package!.id,
       'name': _nameCtrl.text.trim(),
       'startTime': _fmtTime(_startTime),
       'endTime': _fmtTime(_endTime),
+      'daysOfWeek': (_days.toList()..sort()).join(','),
       'price': double.tryParse(_priceCtrl.text.replaceAll(',', '')) ?? 0,
       if (_descCtrl.text.trim().isNotEmpty) 'description': _descCtrl.text.trim(),
       'isActive': _isActive,
@@ -333,6 +356,7 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
   @override
   Widget build(BuildContext context) {
     final menus = context.watch<MenuProvider>().menus;
+    const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
     return AlertDialog(
       backgroundColor: kSurface,
       title: Text(_isEdit ? 'Edit Paket' : 'Tambah Paket',
@@ -375,6 +399,45 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 12),
+                const Text('Hari Aktif',
+                    style: TextStyle(
+                        color: kTextPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: List.generate(7, (d) {
+                    final selected = _days.contains(d);
+                    return FilterChip(
+                      label: Text(
+                        dayNames[d],
+                        style: TextStyle(
+                            fontSize: 11,
+                            color:
+                                selected ? Colors.white : kTextSecondary),
+                      ),
+                      selected: selected,
+                      selectedColor: kPrimaryBlue,
+                      backgroundColor: kCardColor,
+                      onSelected: (v) => setState(() {
+                        if (v) {
+                          _days.add(d);
+                        } else {
+                          _days.remove(d);
+                        }
+                      }),
+                    );
+                  }),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Paket hanya bisa dimulai pada hari yang dipilih. '
+                  'Pilih semua hari untuk "Setiap hari".',
+                  style: TextStyle(color: kTextSecondary, fontSize: 11),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
