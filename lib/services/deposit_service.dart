@@ -42,6 +42,7 @@ class DepositService {
     required DateTime start,
     required DateTime end,
     String notes = '',
+    bool all = false,
   }) async {
     final res = await _api.post('/deposits', {
       'type': type,
@@ -49,6 +50,7 @@ class DepositService {
       'start': _date(start),
       'end': _date(end),
       'notes': notes,
+      if (all) 'all': true,
     });
     return CashDepositModel.fromJson(
         Map<String, dynamic>.from(res['data'] as Map? ?? const {}));

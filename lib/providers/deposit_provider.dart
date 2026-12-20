@@ -51,10 +51,16 @@ class DepositProvider extends ChangeNotifier {
     required DateTime start,
     required DateTime end,
     String notes = '',
+    bool all = false,
   }) async {
     try {
       await _service.create(
-          type: type, date: date, start: start, end: end, notes: notes);
+          type: type,
+          date: date,
+          start: start,
+          end: end,
+          notes: notes,
+          all: all);
       return true;
     } on ApiException catch (e) {
       _error = e.message;

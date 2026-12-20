@@ -90,27 +90,43 @@ class _DepositScreenState extends State<DepositScreen>
     await _load();
   }
 
-  Future<void> _createDeposit(String type) async {
+  Future<void> _createDeposit(String type, {bool all = false}) async {
     final provider = context.read<DepositProvider>();
     final summary = provider.summary(type);
     if (summary == null || !summary.canCreate) return;
+    final isAdmin = context.read<AuthProvider>().user?.role == 'admin';
+    final amount = all || !isAdmin
+        ? (summary.outstandingAll > 0
+            ? summary.outstandingAll
+            : summary.outstanding)
+        : summary.outstanding;
     final notes = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(type == 'food' ? 'Setor Makanan/Minuman' : 'Setor Rental'),
+        title: Text(all
+            ? 'Setor Semua ke Superadmin'
+            : (type == 'food' ? 'Setor Makanan/Minuman' : 'Setor Rental')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Nominal dihitung otomatis oleh sistem.',
-                style: TextStyle(color: kTextSecondary, fontSize: 12)),
+            Text(
+              all
+                  ? 'Sistem akan menyetor seluruh tunai yang belum disetor, '
+                      'termasuk tunai lama, ke Superadmin.'
+                  : 'Nominal dihitung otomatis dari periode yang dipilih.',
+              style: const TextStyle(color: kTextSecondary, fontSize: 12),
+            ),
             const SizedBox(height: 10),
-            Text(_rupiah(summary.outstanding),
+            Text(_rupiah(amount),
                 style: const TextStyle(
                     color: kSuccessColor,
-                    fontSize: 26,
+                    fontSize: 28,
                     fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            const Text('Tidak ada uang tunai yang perlu dihitung manual.',
+                style: TextStyle(color: kTextSecondary, fontSize: 10)),
             const SizedBox(height: 12),
             TextField(
               controller: notes,
@@ -128,7 +144,7 @@ class _DepositScreenState extends State<DepositScreen>
               child: const Text('Batal')),
           ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Buat Setoran')),
+              child: Text(all ? 'Ya, Setor Semua' : 'Buat Setoran')),
         ],
       ),
     );
@@ -139,6 +155,7 @@ class _DepositScreenState extends State<DepositScreen>
       start: _start,
       end: _end,
       notes: notes.text.trim(),
+      all: all,
     );
     if (!mounted) return;
     if (success) {
@@ -246,17 +263,6 @@ class _DepositScreenState extends State<DepositScreen>
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(14, 14, 14, 32),
                 children: [
-                  _rangeCard(isCashier),
-                  if (!isCashier && !isSuperadmin)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: _notice(
-                        'Setoran menghitung tunai yang belum disetor sampai '
-                        'waktu setoran. Transaksi setelah setoran otomatis '
-                        'masuk periode berikutnya.',
-                        false,
-                      ),
-                    ),
                   if (provider.error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
@@ -271,8 +277,19 @@ class _DepositScreenState extends State<DepositScreen>
     );
   }
 
-  Widget _rangeCard(bool isCashier) {
+  Widget _rangeCard(bool isCashier, String role) {
     final fmt = DateFormat('dd MMM yyyy', 'id');
+    final isAdmin = role == 'admin';
+    final title = isCashier
+        ? 'Tanggal setoran: ${fmt.format(_end)}'
+        : 'Periode laporan: ${fmt.format(_start)} – ${fmt.format(_end)}';
+    final subtitle = isCashier
+        ? 'Setoran dihitung otomatis oleh sistem.'
+        : isAdmin
+            ? 'Hanya untuk melihat rincian. Tombol Setor Semua mengambil '
+                'seluruh tunai yang belum disetor.'
+            : 'Periode setoran masuk dari admin.';
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -280,40 +297,66 @@ class _DepositScreenState extends State<DepositScreen>
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: kBorderColor),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.calendar_month_rounded,
-              color: kPrimaryBlue, size: 18),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              isCashier
-                  ? 'Tanggal setoran: ${fmt.format(_end)}'
-                  : 'Periode: ${fmt.format(_start)} – ${fmt.format(_end)}',
-              style: const TextStyle(color: kTextPrimary, fontSize: 12),
-            ),
+          Row(
+            children: [
+              const Icon(Icons.calendar_month_rounded,
+                  color: kPrimaryBlue, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: const TextStyle(
+                            color: kTextPrimary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text(subtitle,
+                        style: const TextStyle(
+                            color: kTextSecondary, fontSize: 10)),
+                  ],
+                ),
+              ),
+              if (isCashier)
+                TextButton(
+                  onPressed: () => _pickDate(isEnd: true),
+                  child: const Text('Ubah', style: TextStyle(fontSize: 11)),
+                ),
+            ],
           ),
-          if (!isCashier)
-            TextButton(
-                onPressed: () => _pickDate(isEnd: false),
-                child: const Text('Mulai')),
-          TextButton(
-              onPressed: () => _pickDate(isEnd: true),
-              child: Text(isCashier ? 'Ubah' : 'Akhir')),
-          if (!isCashier)
-            TextButton(
-              onPressed: () {
-                final now = DateTime.now();
-                final today = DateTime(now.year, now.month, now.day);
-                setState(() {
-                  _manualRange = false;
-                  _end = today;
-                  _start = today.subtract(const Duration(days: 6));
-                });
-                _load();
-              },
-              child: const Text('Hari ini'),
+          if (!isCashier) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 4,
+              children: [
+                TextButton(
+                  onPressed: () => _pickDate(isEnd: false),
+                  child: const Text('Mulai', style: TextStyle(fontSize: 11)),
+                ),
+                TextButton(
+                  onPressed: () => _pickDate(isEnd: true),
+                  child: const Text('Akhir', style: TextStyle(fontSize: 11)),
+                ),
+                TextButton(
+                  onPressed: () {
+                    final now = DateTime.now();
+                    final today = DateTime(now.year, now.month, now.day);
+                    setState(() {
+                      _manualRange = false;
+                      _end = today;
+                      _start = today.subtract(const Duration(days: 6));
+                    });
+                    _load();
+                  },
+                  child: const Text('Hari ini', style: TextStyle(fontSize: 11)),
+                ),
+              ],
             ),
+          ],
         ],
       ),
     );
@@ -332,18 +375,24 @@ class _DepositScreenState extends State<DepositScreen>
     final user = context.watch<AuthProvider>().user;
     final role = user?.role ?? '';
     final canWrite = canWriteMenu(user, 'deposit');
+    final isAdmin = role == 'admin';
+    final isSuperadmin = role == 'superadmin';
+    final lastDate = summary.lastConfirmedEnd?.toLocal();
+    final manualAllowed = lastDate == null ||
+        !_end.isBefore(DateTime(lastDate.year, lastDate.month, lastDate.day));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (!isSuperadmin) _primaryDepositCard(type, summary, role, canWrite),
+        if (!isSuperadmin) const SizedBox(height: 12),
         _metricGrid(summary, role),
-        if (summary.carryOver > 0) ...[
+        if (isAdmin && summary.carryOver > 0) ...[
           const SizedBox(height: 8),
           _notice(
-            'Ada tunai lama di luar periode ini yang belum disetor: '
-            '${_rupiah(summary.carryOver)}. Pilih tanggal mulai lebih awal '
-            'jika ingin menyetorkannya sekarang.',
-            true,
+            'Ada tunai lama ${_rupiah(summary.carryOver)} yang belum disetor. '
+            'Tombol Setor Semua sudah mencakup tunai lama ini.',
+            false,
           ),
         ],
         const SizedBox(height: 10),
@@ -354,26 +403,22 @@ class _DepositScreenState extends State<DepositScreen>
           _missingCard(summary.missing),
         ],
         const SizedBox(height: 12),
-        if (isCashier)
-          ElevatedButton.icon(
-            onPressed: summary.canCreate && canWrite
-                ? () => _createDeposit(type)
+        _rangeCard(isCashier, role),
+        if (isAdmin && _manualRange) ...[
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: manualAllowed && summary.outstanding > 0 && canWrite
+                ? () => _createDeposit(type, all: false)
                 : null,
-            icon: const Icon(Icons.savings_rounded),
-            label: Text(summary.targetRole == 'superadmin'
-                ? 'Setor ke Superadmin'
-                : 'Setor ke Admin'),
+            icon: const Icon(Icons.date_range_rounded, size: 16),
+            label: Text(
+              'Setor periode manual '
+              '(${DateFormat('dd MMM', 'id').format(_start)} – '
+              '${DateFormat('dd MMM', 'id').format(_end)})',
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
-        if (!isCashier && role != 'superadmin')
-          ElevatedButton.icon(
-            onPressed: summary.canCreate && canWrite
-                ? () => _createDeposit(type)
-                : null,
-            icon: const Icon(Icons.savings_rounded),
-            label: Text(type == 'food'
-                ? 'Setor Makanan/Minuman ke Superadmin'
-                : 'Setor Rental ke Superadmin'),
-          ),
+        ],
         const SizedBox(height: 16),
         Text('Riwayat ${type == 'food' ? 'Makanan/Minuman' : 'Rental'}',
             style: const TextStyle(
@@ -393,21 +438,163 @@ class _DepositScreenState extends State<DepositScreen>
     );
   }
 
+  Widget _primaryDepositCard(
+    String type,
+    DepositSummaryModel summary,
+    String role,
+    bool canWrite,
+  ) {
+    final isAdmin = role == 'admin';
+    final amount = isAdmin ? summary.outstandingAll : summary.outstanding;
+    final hasCash = amount > 0;
+    final pending = summary.pendingAmount > 0;
+    final missing = summary.missing.isNotEmpty;
+    final canDeposit = summary.canCreate && canWrite && hasCash;
+    final accent = missing || pending
+        ? kWarningColor
+        : (hasCash ? kSuccessColor : kTextSecondary);
+    final lastEnd = summary.lastConfirmedEnd?.toLocal();
+    final statusLabel = missing
+        ? 'Setoran kasir belum selesai'
+        : pending
+            ? 'Menunggu konfirmasi superadmin'
+            : hasCash
+                ? 'Siap disetor'
+                : 'Tidak ada tunai';
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: kCardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accent.withAlpha(90), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+              color: accent.withAlpha(18),
+              blurRadius: 16,
+              offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: accent.withAlpha(25),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.account_balance_wallet_rounded,
+                    color: accent, size: 22),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isAdmin ? 'Total belum disetor' : 'Tunai belum disetor',
+                      style:
+                          const TextStyle(color: kTextSecondary, fontSize: 12),
+                    ),
+                    Text(
+                      _rupiah(amount),
+                      style: TextStyle(
+                          color: hasCash ? kTextPrimary : kTextSecondary,
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: accent.withAlpha(20),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: accent.withAlpha(70)),
+                ),
+                child: Text(statusLabel,
+                    style: TextStyle(
+                        color: accent,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            lastEnd != null
+                ? 'Sejak setoran terakhir '
+                    '${DateFormat('dd MMM yyyy HH:mm', 'id').format(lastEnd)}'
+                : (isAdmin
+                    ? 'Seluruh tunai yang belum disetor'
+                    : 'Nominal dihitung otomatis oleh sistem'),
+            style: const TextStyle(color: kTextSecondary, fontSize: 11),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: ElevatedButton.icon(
+              onPressed:
+                  canDeposit ? () => _createDeposit(type, all: isAdmin) : null,
+              icon: const Icon(Icons.savings_rounded, size: 20),
+              label: Text(
+                isAdmin ? 'Setor Semua ke Superadmin' : 'Setor ke Admin',
+                style:
+                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: kSuccessColor,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: kBorderColor,
+                disabledForegroundColor: kTextSecondary,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            missing
+                ? 'Selesaikan setoran kasir terlebih dahulu.'
+                : pending
+                    ? 'Tunggu konfirmasi superadmin sebelum membuat setoran baru.'
+                    : isAdmin
+                        ? 'Sekali klik menyetor semua tunai yang belum disetor. '
+                            'Tanggal tidak perlu diatur.'
+                        : 'Pastikan uang tunai sudah diterima.',
+            style: const TextStyle(color: kTextSecondary, fontSize: 10),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _metricGrid(DepositSummaryModel summary, String role) {
-    // Superadmin adalah penerima setoran dari admin, bukan pembuat setoran.
-    // Jangan tampilkan "Belum disetor" yang bisa terbaca sebagai kewajiban.
     final items = role == 'superadmin'
         ? [
             ('Setoran masuk', summary.cashRevenue, kPrimaryBlue),
             ('Menunggu konfirmasi', summary.pendingAmount, kWarningColor),
             ('Dikonfirmasi', summary.confirmedAmount, kSuccessColor),
           ]
-        : [
-            ('Tunai periode', summary.cashRevenue, kPrimaryBlue),
-            ('Belum disetor', summary.outstanding, kWarningColor),
-            ('Menunggu', summary.pendingAmount, kAccentPurple),
-            ('Dikonfirmasi', summary.confirmedAmount, kSuccessColor),
-          ];
+        : role == 'admin'
+            ? [
+                ('Tunai periode', summary.cashRevenue, kPrimaryBlue),
+                ('Tunai lama', summary.carryOver, kWarningColor),
+                ('Menunggu', summary.pendingAmount, kAccentPurple),
+                ('Sudah disetor', summary.confirmedAmount, kSuccessColor),
+              ]
+            : [
+                ('Tunai periode', summary.cashRevenue, kPrimaryBlue),
+                ('Belum disetor', summary.outstanding, kWarningColor),
+                ('Menunggu', summary.pendingAmount, kAccentPurple),
+                ('Sudah disetor', summary.confirmedAmount, kSuccessColor),
+              ];
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,

@@ -103,6 +103,9 @@ class DepositSummaryModel {
   final String end;
   final double cashRevenue;
   final double outstanding;
+
+  /// Seluruh tunai yang belum disetor, termasuk carry over periode lama.
+  final double outstandingAll;
   final double carryOver;
   final double pendingAmount;
   final double confirmedAmount;
@@ -122,6 +125,7 @@ class DepositSummaryModel {
     required this.end,
     required this.cashRevenue,
     required this.outstanding,
+    this.outstandingAll = 0,
     this.carryOver = 0,
     required this.pendingAmount,
     required this.confirmedAmount,
@@ -141,6 +145,7 @@ class DepositSummaryModel {
       end: j['end']?.toString() ?? '',
       cashRevenue: (j['cashRevenue'] as num?)?.toDouble() ?? 0,
       outstanding: (j['outstanding'] as num?)?.toDouble() ?? 0,
+      outstandingAll: (j['outstandingAll'] as num?)?.toDouble() ?? 0,
       carryOver: (j['carryOver'] as num?)?.toDouble() ?? 0,
       pendingAmount: (j['pendingAmount'] as num?)?.toDouble() ?? 0,
       confirmedAmount: (j['confirmedAmount'] as num?)?.toDouble() ?? 0,
