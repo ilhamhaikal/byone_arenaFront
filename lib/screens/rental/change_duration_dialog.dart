@@ -83,7 +83,7 @@ Future<void> showChangeDurationDialog(
             ],
           ),
           content: SizedBox(
-            width: Responsive.dialogWidth(context, max: 400.0),
+            width: Responsive.dialogWidth(ctx, max: 400.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
