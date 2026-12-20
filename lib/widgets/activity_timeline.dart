@@ -1,11 +1,59 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../config/app_theme.dart';
 
 /// Premium activity timeline with glowing icons and modern layout.
-class ActivityTimeline extends StatelessWidget {
+/// Daftar bergulir otomatis (running scroll) agar aktivitas terbaru selalu
+/// terlihat tanpa perlu digeser manual.
+class ActivityTimeline extends StatefulWidget {
   final List<ActivityEvent> events;
 
   const ActivityTimeline({super.key, required this.events});
+
+  @override
+  State<ActivityTimeline> createState() => _ActivityTimelineState();
+}
+
+class _ActivityTimelineState extends State<ActivityTimeline> {
+  final ScrollController _scrollController = ScrollController();
+  Timer? _timer;
+  Timer? _resumeTimer;
+  bool _paused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 50), (_) => _tick());
+  }
+
+  void _tick() {
+    if (!mounted || _paused || !_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.maxScrollExtent <= 0) return;
+    final next = _scrollController.offset + 1.0;
+    if (next >= position.maxScrollExtent) {
+      _scrollController.jumpTo(0);
+    } else {
+      _scrollController.jumpTo(next);
+    }
+  }
+
+  void _pause() {
+    _paused = true;
+    _resumeTimer?.cancel();
+    _resumeTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) _paused = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _resumeTimer?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,8 +103,7 @@ class ActivityTimeline extends StatelessWidget {
                             fontSize: 14,
                             fontWeight: FontWeight.w700)),
                     Text('Real-time updates',
-                        style: TextStyle(
-                            color: kTextSecondary, fontSize: 11)),
+                        style: TextStyle(color: kTextSecondary, fontSize: 11)),
                   ],
                 ),
               ),
@@ -64,7 +111,7 @@ class ActivityTimeline extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Expanded(
-            child: events.isEmpty
+            child: widget.events.isEmpty
                 ? const Center(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -85,11 +132,23 @@ class ActivityTimeline extends StatelessWidget {
                       ),
                     ),
                   )
-                : ListView.separated(
-                    key: const PageStorageKey('activity-timeline-scroll'),
-                    itemCount: events.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 2),
-                    itemBuilder: (ctx, i) => _TimelineItem(event: events[i]),
+                : Listener(
+                    onPointerDown: (_) => _pause(),
+                    child: MouseRegion(
+                      onEnter: (_) => _pause(),
+                      onExit: (_) {
+                        _resumeTimer?.cancel();
+                        _paused = false;
+                      },
+                      child: ListView.separated(
+                        controller: _scrollController,
+                        key: const PageStorageKey('activity-timeline-scroll'),
+                        itemCount: widget.events.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 2),
+                        itemBuilder: (ctx, i) =>
+                            _TimelineItem(event: widget.events[i]),
+                      ),
+                    ),
                   ),
           ),
         ],
@@ -176,25 +235,28 @@ class _TimelineItem extends StatelessWidget {
                         const SizedBox(height: 1),
                         Text(event.subtitle,
                             style: const TextStyle(
-                                color: kTextSecondary,
-                                fontSize: 10)),
+                                color: kTextSecondary, fontSize: 10)),
                       ],
                     ),
                   ),
                   if (event.amount != null)
                     Container(
                       margin: const EdgeInsets.only(right: 6),
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         color: event.color.withAlpha(25),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(event.amount!,
-                          style: TextStyle(color: event.color, fontSize: 10, fontWeight: FontWeight.w600)),
+                          style: TextStyle(
+                              color: event.color,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600)),
                     ),
                   Text(event.time,
-                      style: const TextStyle(
-                          color: kTextSecondary, fontSize: 10)),
+                      style:
+                          const TextStyle(color: kTextSecondary, fontSize: 10)),
                 ],
               ),
             ),

@@ -919,6 +919,10 @@ class _HomeTabState extends State<_HomeTab> {
               final chartRental = chartProv.rentalValues;
               final chartMember = chartProv.membershipValues;
               final chartFood = chartProv.foodValues;
+              final chartLabels =
+                  chartProv.chartData.map((e) => e.date).toList();
+              final chartSessions =
+                  chartProv.chartData.map((e) => e.sessions).toList();
               final activities = activityProv.activities
                   .map((a) => activityItemToEvent(a))
                   .toList();
@@ -1032,13 +1036,34 @@ class _HomeTabState extends State<_HomeTab> {
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                       sliver: SliverToBoxAdapter(
                         child: isWide
-                            ? _buildWideLayout(session, fmt, activities,
-                                chartRental, chartMember, chartFood)
+                            ? _buildWideLayout(
+                                session,
+                                fmt,
+                                activities,
+                                chartRental,
+                                chartMember,
+                                chartFood,
+                                chartLabels,
+                                chartSessions)
                             : isMedium
-                                ? _buildMediumLayout(session, fmt, activities,
-                                    chartRental, chartMember, chartFood)
-                                : _buildNarrowLayout(session, fmt, activities,
-                                    chartRental, chartMember, chartFood),
+                                ? _buildMediumLayout(
+                                    session,
+                                    fmt,
+                                    activities,
+                                    chartRental,
+                                    chartMember,
+                                    chartFood,
+                                    chartLabels,
+                                    chartSessions)
+                                : _buildNarrowLayout(
+                                    session,
+                                    fmt,
+                                    activities,
+                                    chartRental,
+                                    chartMember,
+                                    chartFood,
+                                    chartLabels,
+                                    chartSessions),
                       ),
                     ),
                     // ── Pesanan hari ini + menu cepat (responsif) ──
@@ -1095,7 +1120,9 @@ class _HomeTabState extends State<_HomeTab> {
       List<ActivityEvent> activities,
       List<double> chartRental,
       List<double> chartMember,
-      List<double> chartFood) {
+      List<double> chartFood,
+      List<String> chartLabels,
+      List<int> chartSessions) {
     // Isi tinggi mengikuti layar agar tidak menyisakan ruang kosong di monitor
     // besar, tetapi tetap nyaman di layar pendek.
     final height =
@@ -1115,6 +1142,8 @@ class _HomeTabState extends State<_HomeTab> {
               rental: chartRental.isNotEmpty ? chartRental : const [0],
               membership: chartMember,
               food: chartFood,
+              labels: chartLabels,
+              sessions: chartSessions,
             ),
           ),
           const SizedBox(width: 14),
@@ -1135,7 +1164,9 @@ class _HomeTabState extends State<_HomeTab> {
       List<ActivityEvent> activities,
       List<double> chartRental,
       List<double> chartMember,
-      List<double> chartFood) {
+      List<double> chartFood,
+      List<String> chartLabels,
+      List<int> chartSessions) {
     final height =
         (MediaQuery.sizeOf(context).height * 0.42).clamp(340.0, 560.0);
     return SizedBox(
@@ -1153,6 +1184,8 @@ class _HomeTabState extends State<_HomeTab> {
                     rental: chartRental.isNotEmpty ? chartRental : const [0],
                     membership: chartMember,
                     food: chartFood,
+                    labels: chartLabels,
+                    sessions: chartSessions,
                   )),
               const SizedBox(height: 14),
               Expanded(child: ActivityTimeline(events: activities)),
@@ -1170,7 +1203,9 @@ class _HomeTabState extends State<_HomeTab> {
       List<ActivityEvent> activities,
       List<double> chartRental,
       List<double> chartMember,
-      List<double> chartFood) {
+      List<double> chartFood,
+      List<String> chartLabels,
+      List<int> chartSessions) {
     return Column(children: [
       SizedBox(height: 300, child: _SessionListPanel(session: session)),
       const SizedBox(height: 14),
@@ -1180,6 +1215,8 @@ class _HomeTabState extends State<_HomeTab> {
             rental: chartRental.isNotEmpty ? chartRental : const [0],
             membership: chartMember,
             food: chartFood,
+            labels: chartLabels,
+            sessions: chartSessions,
           )),
       const SizedBox(height: 14),
       SizedBox(height: 340, child: ActivityTimeline(events: activities)),
