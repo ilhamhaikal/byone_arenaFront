@@ -527,12 +527,19 @@ class _DepositScreenState extends State<DepositScreen>
           ),
           const SizedBox(height: 8),
           Text(
-            lastEnd != null
-                ? 'Sejak setoran terakhir '
-                    '${DateFormat('dd MMM yyyy HH:mm', 'id').format(lastEnd)}'
-                : (isAdmin
-                    ? 'Seluruh tunai yang belum disetor'
-                    : 'Nominal dihitung otomatis oleh sistem'),
+            isAdmin
+                ? (lastEnd != null
+                    ? (summary.carryOver > 0
+                        ? 'Periode: tunai lama + '
+                            '${DateFormat('dd MMM yyyy HH:mm', 'id').format(lastEnd)}'
+                            ' – ${DateFormat('dd MMM yyyy HH:mm', 'id').format(DateTime.now())}'
+                        : 'Periode belum disetor: '
+                            '${DateFormat('dd MMM yyyy HH:mm', 'id').format(lastEnd)}'
+                            ' – ${DateFormat('dd MMM yyyy HH:mm', 'id').format(DateTime.now())}')
+                    : 'Periode belum disetor: seluruh tunai sampai '
+                        '${DateFormat('dd MMM yyyy HH:mm', 'id').format(DateTime.now())}')
+                : 'Tunai yang belum disetor sampai '
+                    '${DateFormat('dd MMM yyyy HH:mm', 'id').format(DateTime.now())}',
             style: const TextStyle(color: kTextSecondary, fontSize: 11),
           ),
           const SizedBox(height: 14),
