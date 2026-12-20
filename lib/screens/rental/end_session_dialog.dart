@@ -10,6 +10,7 @@ import '../../services/console_service.dart';
 
 import '../../utils/app_dialog.dart';
 import '../../widgets/payment_method_selector.dart';
+
 class EndSessionDialog extends StatefulWidget {
   final String sessionId;
   final String consoleId;
@@ -19,14 +20,19 @@ class EndSessionDialog extends StatefulWidget {
   final Duration elapsed;
   final int pendingMinutes;
   final double pricePerHour;
+
   /// true = tombol "Simpan Waktu" (akhiri sesi + simpan sisa 24 jam).
   final bool saveMode;
+
   /// Member memakai Bank Waktu; note simpan waktu non-member tidak ditampilkan.
   final bool isMember;
+
   /// Sisa menit saat dialog dibuka (untuk informasi simpan waktu).
   final int remainingMinutes;
+
   /// Durasi berbayar; sesi gratis tidak menampilkan info simpan waktu.
   final int paidDurationMinutes;
+
   /// Paket: masa simpan 7 hari; reguler: 24 jam.
   final bool isPackage;
 
@@ -86,7 +92,8 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
     // 1. Sumber kebenaran: ringkasan SEMUA payment sesi ini (base + semua
     //    perpanjangan). Jangan pernah hitung total sendiri di frontend —
     //    lihat docs/FRONTEND_SESSION_PAYMENT_FIX_GUIDE.md.
-    final summary = await context.read<PaymentProvider>().getAllBySession(widget.sessionId);
+    final summary =
+        await context.read<PaymentProvider>().getAllBySession(widget.sessionId);
     if (summary != null) {
       if (!mounted) return;
       setState(() {
@@ -143,7 +150,8 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
       }
       final minAmount = _totalPending > 0 ? _totalPending : 1.0;
       if (cash < minAmount) {
-        setState(() => _paymentError = 'Uang kurang — minimal Rp ${NumberFormat('#,###', 'id').format(minAmount.toInt())}');
+        setState(() => _paymentError =
+            'Uang kurang — minimal Rp ${NumberFormat('#,###', 'id').format(minAmount.toInt())}');
         return;
       }
     }
@@ -224,7 +232,9 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
     if (!mounted) return;
     if (endedSession == null) {
       showErrorDialog(sessionProvider.error ??
-          (widget.saveMode ? 'Gagal menyimpan waktu' : 'Gagal mengakhiri sesi'));
+          (widget.saveMode
+              ? 'Gagal menyimpan waktu'
+              : 'Gagal mengakhiri sesi'));
       return;
     }
 
@@ -279,7 +289,8 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
             ? const Center(
                 child: Padding(
                   padding: EdgeInsets.all(24),
-                  child: CircularProgressIndicator(color: kPrimaryBlue, strokeWidth: 3),
+                  child: CircularProgressIndicator(
+                      color: kPrimaryBlue, strokeWidth: 3),
                 ),
               )
             : SingleChildScrollView(
@@ -315,28 +326,36 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
                         ],
                       ),
                     ),
-                    if (!widget.isMember &&
-                        saveableMinutes > 0) ...[
+                    if (!widget.isMember && saveableMinutes > 0) ...[
                       const SizedBox(height: 12),
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: kSuccessColor.withAlpha(18),
+                          color:
+                              (widget.saveMode ? kSuccessColor : kWarningColor)
+                                  .withAlpha(18),
                           borderRadius: BorderRadius.circular(8),
-                          border:
-                              Border.all(color: kSuccessColor.withAlpha(80)),
+                          border: Border.all(
+                              color: (widget.saveMode
+                                      ? kSuccessColor
+                                      : kWarningColor)
+                                  .withAlpha(80)),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.schedule_rounded,
-                                color: kSuccessColor, size: 18),
+                            Icon(Icons.schedule_rounded,
+                                color: widget.saveMode
+                                    ? kSuccessColor
+                                    : kWarningColor,
+                                size: 18),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 widget.saveMode
                                     ? 'Sesi akan diakhiri dan sisa ±$saveableMinutes menit berbayar disimpan selama $saveWindowText.'
-                                    : 'Sisa ±$saveableMinutes menit berbayar akan otomatis disimpan selama $saveWindowText (non-member).',
+                                    : 'Sisa ±$saveableMinutes menit berbayar TIDAK disimpan. '
+                                        'Gunakan tombol Simpan Waktu jika ingin menyimpannya.',
                                 style: const TextStyle(
                                   color: kTextSecondary,
                                   fontSize: 11,
@@ -420,7 +439,9 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  count > 1 ? 'PEMBAYARAN TERTUNDA ($count TAGIHAN)' : 'PEMBAYARAN TERTUNDA',
+                  count > 1
+                      ? 'PEMBAYARAN TERTUNDA ($count TAGIHAN)'
+                      : 'PEMBAYARAN TERTUNDA',
                   style: const TextStyle(
                     color: kWarningColor,
                     fontSize: 13,
@@ -458,7 +479,10 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
             const SizedBox(height: 6),
             const Text(
               '(Estimasi — data pembayaran pasti tidak berhasil diambil dari server)',
-              style: TextStyle(color: kTextSecondary, fontSize: 11, fontStyle: FontStyle.italic),
+              style: TextStyle(
+                  color: kTextSecondary,
+                  fontSize: 11,
+                  fontStyle: FontStyle.italic),
             ),
           ],
           const SizedBox(height: 14),
@@ -480,9 +504,13 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
               style: const TextStyle(color: kTextPrimary, fontSize: 15),
               decoration: InputDecoration(
                 labelText: 'Uang Tunai (Rp)',
-                hintText: hasAmount ? 'Minimal Rp ${fmt.format(_totalPending.toInt())}' : 'Masukkan jumlah',
-                labelStyle: const TextStyle(color: kTextSecondary, fontSize: 13),
-                hintStyle: TextStyle(color: kTextSecondary.withAlpha(100), fontSize: 12),
+                hintText: hasAmount
+                    ? 'Minimal Rp ${fmt.format(_totalPending.toInt())}'
+                    : 'Masukkan jumlah',
+                labelStyle:
+                    const TextStyle(color: kTextSecondary, fontSize: 13),
+                hintStyle: TextStyle(
+                    color: kTextSecondary.withAlpha(100), fontSize: 12),
                 filled: true,
                 fillColor: kDeepBlack,
                 border: OutlineInputBorder(
@@ -497,7 +525,8 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
                   borderRadius: BorderRadius.circular(8),
                   borderSide: const BorderSide(color: kWarningColor),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 suffixIcon: _cashCtrl.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear, size: 16),
