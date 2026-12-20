@@ -8,6 +8,8 @@ import '../../providers/session_provider.dart';
 import '../../providers/stick_price_provider.dart';
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 /// Dialog tambah stik/controller pada sesi aktif.
 ///
 /// Biaya stik bersifat flat sekali tambah dan dibayar langsung (tunai).
@@ -72,7 +74,7 @@ Future<void> showAddStickDialog(
             ],
           ),
           content: SizedBox(
-            width: 380,
+            width: Responsive.dialogWidth(context, max: 380.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,

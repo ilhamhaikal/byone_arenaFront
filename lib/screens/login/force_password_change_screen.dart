@@ -5,6 +5,8 @@ import '../../config/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 /// Layar wajib ganti password untuk akun default (owner/admin/kasir).
 /// User tidak bisa masuk ke dashboard sebelum password diganti.
 class ForcePasswordChangeScreen extends StatefulWidget {
@@ -53,7 +55,7 @@ class _ForcePasswordChangeScreenState extends State<ForcePasswordChangeScreen> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Container(
-            width: 420,
+            width: Responsive.dialogWidth(context, max: 420.0),
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               color: kSurface,

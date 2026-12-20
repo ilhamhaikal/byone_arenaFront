@@ -10,6 +10,8 @@ import '../../services/shift_service.dart';
 
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 class UserScreen extends StatefulWidget {
   const UserScreen({super.key});
   @override
@@ -406,7 +408,7 @@ class _UserFormDialogState extends State<UserFormDialog> {
       title: Text(_isEdit ? 'Edit User' : 'Tambah User',
           style: const TextStyle(color: kTextPrimary)),
       content: SizedBox(
-          width: 380,
+          width: Responsive.dialogWidth(context, max: 380.0),
           child: Form(
             key: _formKey,
             child: SingleChildScrollView(
@@ -843,7 +845,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
       title:
           const Text('Ganti Password', style: TextStyle(color: kTextPrimary)),
       content: SizedBox(
-          width: 350,
+          width: Responsive.dialogWidth(context, max: 350.0),
           child: Form(
             key: _formKey,
             child: Column(mainAxisSize: MainAxisSize.min, children: [

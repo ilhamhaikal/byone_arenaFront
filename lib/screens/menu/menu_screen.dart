@@ -11,6 +11,8 @@ import '../../services/ingredient_service.dart';
 import 'menu_form_dialog.dart';
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 class MenuScreen extends StatefulWidget {
   const MenuScreen({super.key});
   @override
@@ -29,9 +31,7 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 
   void _openForm([MenuModel? menu]) {
-    showDialog(
-        context: context,
-        builder: (_) => MenuFormDialog(menu: menu));
+    showDialog(context: context, builder: (_) => MenuFormDialog(menu: menu));
   }
 
   Future<void> _confirmDelete(MenuModel menu) async {
@@ -39,8 +39,7 @@ class _MenuScreenState extends State<MenuScreen> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: kSurface,
-        title: const Text('Hapus Menu',
-            style: TextStyle(color: kTextPrimary)),
+        title: const Text('Hapus Menu', style: TextStyle(color: kTextPrimary)),
         content: Text('Hapus menu "${menu.name}"?',
             style: const TextStyle(color: kTextSecondary)),
         actions: [
@@ -100,8 +99,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   gradient: kGradientGreen,
                   borderRadius: BorderRadius.circular(8),
                   boxShadow: [
-                    BoxShadow(
-                        color: kSuccessColor.withAlpha(80), blurRadius: 8)
+                    BoxShadow(color: kSuccessColor.withAlpha(80), blurRadius: 8)
                   ],
                 ),
                 child: const Icon(Icons.add_rounded,
@@ -123,8 +121,7 @@ class _MenuScreenState extends State<MenuScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.error_outline,
-                      size: 48, color: kErrorColor),
+                  const Icon(Icons.error_outline, size: 48, color: kErrorColor),
                   const SizedBox(height: 12),
                   Text(p.error!,
                       style: const TextStyle(color: kTextSecondary),
@@ -140,9 +137,7 @@ class _MenuScreenState extends State<MenuScreen> {
           final allMenus = p.menus;
           final filtered = _selectedCategory == null
               ? allMenus
-              : allMenus
-                  .where((m) => m.category == _selectedCategory)
-                  .toList();
+              : allMenus.where((m) => m.category == _selectedCategory).toList();
 
           return Column(
             children: [
@@ -157,8 +152,7 @@ class _MenuScreenState extends State<MenuScreen> {
                       _CategoryChip(
                         label: 'Semua',
                         isSelected: _selectedCategory == null,
-                        onTap: () =>
-                            setState(() => _selectedCategory = null),
+                        onTap: () => setState(() => _selectedCategory = null),
                       ),
                       const SizedBox(width: 8),
                       ...MenuModel.categories.map((cat) {
@@ -197,10 +191,8 @@ class _MenuScreenState extends State<MenuScreen> {
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(color: kBorderColor),
                               ),
-                              child: const Icon(
-                                  Icons.restaurant_menu_outlined,
-                                  size: 36,
-                                  color: kTextSecondary),
+                              child: const Icon(Icons.restaurant_menu_outlined,
+                                  size: 36, color: kTextSecondary),
                             ),
                             const SizedBox(height: 16),
                             const Text('Belum ada menu',
@@ -212,8 +204,7 @@ class _MenuScreenState extends State<MenuScreen> {
                             if (canManage)
                               ElevatedButton.icon(
                                 onPressed: _openForm,
-                                icon: const Icon(Icons.add_rounded,
-                                    size: 16),
+                                icon: const Icon(Icons.add_rounded, size: 16),
                                 label: const Text('Tambah Menu'),
                               ),
                           ],
@@ -240,8 +231,7 @@ class _MenuScreenState extends State<MenuScreen> {
                             canDelete: canDelete,
                             onEdit: () => _openForm(filtered[i]),
                             onDelete: () => _confirmDelete(filtered[i]),
-                            onToggle: () =>
-                                p.toggleMenu(filtered[i].id),
+                            onToggle: () => p.toggleMenu(filtered[i].id),
                             onRecipe: () => _openRecipe(filtered[i]),
                           ),
                         ),
@@ -260,23 +250,20 @@ class _CategoryChip extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
   const _CategoryChip(
-      {required this.label,
-      required this.isSelected,
-      required this.onTap});
+      {required this.label, required this.isSelected, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           gradient: isSelected ? kGradientBlue : null,
           color: isSelected ? null : kCardColor,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-              color: isSelected ? Colors.transparent : kBorderColor),
+          border:
+              Border.all(color: isSelected ? Colors.transparent : kBorderColor),
         ),
         child: Text(
           label,
@@ -344,8 +331,7 @@ class _MenuCard extends StatelessWidget {
         color: kCardColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-            color:
-                menu.isAvailable ? _catColor.withAlpha(60) : kBorderColor,
+            color: menu.isAvailable ? _catColor.withAlpha(60) : kBorderColor,
             width: 0.5),
       ),
       child: Column(
@@ -353,8 +339,7 @@ class _MenuCard extends StatelessWidget {
         children: [
           // Header
           Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
@@ -372,13 +357,13 @@ class _MenuCard extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 8, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: _catColor.withAlpha(25),
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                        color: _catColor.withAlpha(60), width: 0.5),
+                    border:
+                        Border.all(color: _catColor.withAlpha(60), width: 0.5),
                   ),
                   child: Text(
                     menu.categoryLabel,
@@ -392,8 +377,8 @@ class _MenuCard extends StatelessWidget {
                 GestureDetector(
                   onTap: canManage ? onToggle : null,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: menu.isAvailable
                           ? kSuccessColor.withAlpha(25)
@@ -403,9 +388,7 @@ class _MenuCard extends StatelessWidget {
                     child: Text(
                       menu.isAvailable ? 'Tersedia' : 'Habis',
                       style: TextStyle(
-                          color: menu.isAvailable
-                              ? kSuccessColor
-                              : kErrorColor,
+                          color: menu.isAvailable ? kSuccessColor : kErrorColor,
                           fontSize: 10,
                           fontWeight: FontWeight.w600),
                     ),
@@ -435,8 +418,8 @@ class _MenuCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       menu.description!,
-                      style: const TextStyle(
-                          color: kTextSecondary, fontSize: 11),
+                      style:
+                          const TextStyle(color: kTextSecondary, fontSize: 11),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -452,8 +435,7 @@ class _MenuCard extends StatelessWidget {
                           color: _expiryColor.withAlpha(25),
                           borderRadius: BorderRadius.circular(4),
                           border: Border.all(
-                              color: _expiryColor.withAlpha(60),
-                              width: 0.5),
+                              color: _expiryColor.withAlpha(60), width: 0.5),
                         ),
                         child: Text(
                           menu.expiryLabel,
@@ -525,54 +507,52 @@ class _MenuCard extends StatelessWidget {
           ),
           // Actions — hanya admin (harga menu memengaruhi pendapatan)
           if (canManage)
-          Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: onRecipe,
-                    style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                    child: const Text('Resep',
-                        style: TextStyle(fontSize: 10)),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: onEdit,
-                    style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                    child: const Text('Edit',
-                        style: TextStyle(fontSize: 10)),
-                  ),
-                ),
-                if (canDelete) ...[
-                  const SizedBox(width: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Row(
+                children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: onDelete,
+                      onPressed: onRecipe,
                       style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          foregroundColor: kErrorColor,
-                          side: BorderSide(
-                              color: kErrorColor.withAlpha(100))),
-                      child: const Text('Hapus',
-                          style: TextStyle(fontSize: 10)),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                      child:
+                          const Text('Resep', style: TextStyle(fontSize: 10)),
                     ),
                   ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: onEdit,
+                      style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                      child: const Text('Edit', style: TextStyle(fontSize: 10)),
+                    ),
+                  ),
+                  if (canDelete) ...[
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: onDelete,
+                        style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            foregroundColor: kErrorColor,
+                            side:
+                                BorderSide(color: kErrorColor.withAlpha(100))),
+                        child:
+                            const Text('Hapus', style: TextStyle(fontSize: 10)),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -652,9 +632,10 @@ class _RecipeDialogState extends State<_RecipeDialog> {
       title: Text('Resep: ${widget.menu.name}',
           style: const TextStyle(color: kTextPrimary)),
       content: SizedBox(
-        width: 460,
+        width: Responsive.dialogWidth(context, max: 460.0),
         child: _loading
-            ? const Center(child: CircularProgressIndicator(color: kPrimaryBlue))
+            ? const Center(
+                child: CircularProgressIndicator(color: kPrimaryBlue))
             : SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -674,20 +655,18 @@ class _RecipeDialogState extends State<_RecipeDialog> {
                                 child: DropdownButtonFormField<String>(
                                   initialValue: r.ingredientId,
                                   decoration: const InputDecoration(
-                                      labelText: 'Bahan',
-                                      isDense: true),
+                                      labelText: 'Bahan', isDense: true),
                                   dropdownColor: kCardColor,
                                   items: _ingredients
                                       .map((i) => DropdownMenuItem(
                                             value: i.id,
-                                            child: Text(
-                                                '${i.name} (${i.unit})',
+                                            child: Text('${i.name} (${i.unit})',
                                                 style: const TextStyle(
                                                     color: kTextPrimary)),
                                           ))
                                       .toList(),
-                                  onChanged: (v) => setState(
-                                      () => r.ingredientId = v),
+                                  onChanged: (v) =>
+                                      setState(() => r.ingredientId = v),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -695,8 +674,9 @@ class _RecipeDialogState extends State<_RecipeDialog> {
                                 width: 70,
                                 child: TextField(
                                   controller: r.qty,
-                                  keyboardType: const TextInputType.numberWithOptions(
-                                      decimal: true),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                          decimal: true),
                                   decoration: const InputDecoration(
                                       labelText: 'Qty', isDense: true),
                                 ),

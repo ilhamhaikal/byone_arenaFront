@@ -7,6 +7,8 @@ import '../../models/console_model.dart';
 import '../../providers/session_provider.dart';
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 /// Dialog pindah sesi aktif ke konsol kosong.
 Future<void> showMoveSessionDialog(
   BuildContext context, {
@@ -66,7 +68,7 @@ Future<void> showMoveSessionDialog(
             ],
           ),
           content: SizedBox(
-            width: 440,
+            width: Responsive.dialogWidth(context, max: 440.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,

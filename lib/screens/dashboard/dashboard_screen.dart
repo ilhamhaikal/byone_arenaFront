@@ -63,6 +63,8 @@ import '../controller_health/controller_health_page.dart';
 
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 // ─── Dashboard shell ────────────────────────────────────────────────────────
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -3022,7 +3024,7 @@ class _PendingPaymentsBanner extends StatelessWidget {
           ],
         ),
         content: SizedBox(
-          width: 420,
+          width: Responsive.dialogWidth(context, max: 420.0),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 400),
             child: ListView(
@@ -3085,7 +3087,7 @@ class _PendingPaymentsBanner extends StatelessWidget {
             title: const Text('Konfirmasi Pembayaran',
                 style: TextStyle(color: kTextPrimary)),
             content: SizedBox(
-              width: 380,
+              width: Responsive.dialogWidth(dialogCtx, max: 380.0),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3353,7 +3355,7 @@ class _ExpiredStockBanner extends StatelessWidget {
         title: const Text('Kadaluarsa / Hampir Kadaluarsa',
             style: TextStyle(color: kTextPrimary)),
         content: SizedBox(
-          width: 460,
+          width: Responsive.dialogWidth(context, max: 460.0),
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3473,7 +3475,7 @@ class _InterruptedSessionsBannerState
           ],
         ),
         content: SizedBox(
-          width: 420,
+          width: Responsive.dialogWidth(context, max: 420.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -3580,7 +3582,7 @@ class _InterruptedSessionsBannerState
           title: Text('Daftar Sesi Terputus (${items.length})',
               style: const TextStyle(color: kTextPrimary)),
           content: SizedBox(
-            width: 540,
+            width: Responsive.dialogWidth(context, max: 540.0),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 420),
               child: ListView.separated(

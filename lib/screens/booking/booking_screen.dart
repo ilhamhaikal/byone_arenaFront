@@ -10,6 +10,8 @@ import '../../providers/console_provider.dart';
 import '../../providers/customer_provider.dart';
 
 import '../../utils/app_dialog.dart';
+import '../../utils/responsive.dart';
+
 class BookingScreen extends StatefulWidget {
   const BookingScreen({super.key});
   @override
@@ -54,10 +56,12 @@ class _BookingScreenState extends State<BookingScreen> {
       body: Consumer<BookingProvider>(
         builder: (_, p, __) {
           if (p.error != null) {
-            return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            return Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.error_outline, size: 48, color: kErrorColor),
               const SizedBox(height: 8),
-              Text(p.error!, style: const TextStyle(color: kErrorColor, fontSize: 13)),
+              Text(p.error!,
+                  style: const TextStyle(color: kErrorColor, fontSize: 13)),
               const SizedBox(height: 8),
               ElevatedButton(onPressed: _load, child: const Text('Coba Lagi')),
             ]));
@@ -87,7 +91,7 @@ class _BookingScreenState extends State<BookingScreen> {
             color: kPrimaryBlue,
             onRefresh: () async => _load(),
             child: ListView.builder(
-            key: const PageStorageKey('booking-scroll'),
+              key: const PageStorageKey('booking-scroll'),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
               itemCount: p.bookings.length,
               itemBuilder: (_, i) =>
@@ -172,8 +176,7 @@ class _BookingCard extends StatelessWidget {
             if (booking.consoleType != null) ...[
               const SizedBox(width: 6),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(
                     color: kPrimaryBlue.withAlpha(20),
                     borderRadius: BorderRadius.circular(4)),
@@ -201,7 +204,9 @@ class _BookingCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(booking.notes!,
                 style: const TextStyle(
-                    color: kTextSecondary, fontSize: 11, fontStyle: FontStyle.italic)),
+                    color: kTextSecondary,
+                    fontSize: 11,
+                    fontStyle: FontStyle.italic)),
           ],
           if (canWrite && booking.isPending) ...[
             const SizedBox(height: 10),
@@ -210,7 +215,8 @@ class _BookingCard extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => _changeStatus(context, 'confirmed'),
                   icon: const Icon(Icons.check, size: 14),
-                  label: const Text('Konfirmasi', style: TextStyle(fontSize: 11)),
+                  label:
+                      const Text('Konfirmasi', style: TextStyle(fontSize: 11)),
                   style: OutlinedButton.styleFrom(
                       foregroundColor: kSuccessColor,
                       side: BorderSide(color: kSuccessColor.withAlpha(100))),
@@ -236,7 +242,8 @@ class _BookingCard extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: () => _changeStatus(context, 'completed'),
                 icon: const Icon(Icons.done_all, size: 14),
-                label: const Text('Tandai Selesai', style: TextStyle(fontSize: 11)),
+                label: const Text('Tandai Selesai',
+                    style: TextStyle(fontSize: 11)),
                 style: OutlinedButton.styleFrom(
                     foregroundColor: kPrimaryBlue,
                     side: BorderSide(color: kPrimaryBlue.withAlpha(100))),
@@ -258,7 +265,8 @@ class _BookingCard extends StatelessWidget {
       context: context,
       builder: (_) => AlertDialog(
         title: Text('${labels[status]} Booking?'),
-        content: Text('${labels[status]} booking ${booking.consoleName ?? booking.consoleId}?'),
+        content: Text(
+            '${labels[status]} booking ${booking.consoleName ?? booking.consoleId}?'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -306,7 +314,8 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
   String? _consoleId;
   String? _customerId;
   final _dateCtrl = TextEditingController(
-      text: DateFormat('yyyy-MM-dd').format(DateTime.now().add(const Duration(days: 1))));
+      text: DateFormat('yyyy-MM-dd')
+          .format(DateTime.now().add(const Duration(days: 1))));
   final _hourCtrl = TextEditingController(text: '10');
   final _minuteCtrl = TextEditingController(text: '00');
   final _durationCtrl = TextEditingController(text: '60');
@@ -355,7 +364,7 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
     return AlertDialog(
       title: const Text('Buat Booking'),
       content: SizedBox(
-        width: 400,
+        width: Responsive.dialogWidth(context, max: 400.0),
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -365,19 +374,23 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
                 DropdownButtonFormField<String>(
                   initialValue: _consoleId,
                   decoration: const InputDecoration(labelText: 'Konsol'),
-                  items: consoles.map((c) => DropdownMenuItem(
-                        value: c.id,
-                        child: Text(c.name),
-                      )).toList(),
+                  items: consoles
+                      .map((c) => DropdownMenuItem(
+                            value: c.id,
+                            child: Text(c.name),
+                          ))
+                      .toList(),
                   onChanged: (v) => setState(() => _consoleId = v),
                   validator: (v) => v == null ? 'Pilih konsol' : null,
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String?>(
                   initialValue: _customerId,
-                  decoration: const InputDecoration(labelText: 'Pelanggan (opsional)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Pelanggan (opsional)'),
                   items: [
-                    const DropdownMenuItem(value: null, child: Text('Umum (walk-in)')),
+                    const DropdownMenuItem(
+                        value: null, child: Text('Umum (walk-in)')),
                     ...customers.map((c) => DropdownMenuItem(
                           value: c.id,
                           child: Text('${c.name} (${c.phone})'),
@@ -388,7 +401,8 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _dateCtrl,
-                  decoration: const InputDecoration(labelText: 'Tanggal (YYYY-MM-DD)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Tanggal (YYYY-MM-DD)'),
                   validator: (v) => v?.isEmpty == true ? 'Isi tanggal' : null,
                 ),
                 const SizedBox(height: 12),
@@ -396,7 +410,8 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
                   Expanded(
                     child: TextFormField(
                       controller: _hourCtrl,
-                      decoration: const InputDecoration(labelText: 'Jam (0-23)'),
+                      decoration:
+                          const InputDecoration(labelText: 'Jam (0-23)'),
                       keyboardType: TextInputType.number,
                     ),
                   ),
@@ -404,7 +419,8 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
                   Expanded(
                     child: TextFormField(
                       controller: _minuteCtrl,
-                      decoration: const InputDecoration(labelText: 'Menit (0-59)'),
+                      decoration:
+                          const InputDecoration(labelText: 'Menit (0-59)'),
                       keyboardType: TextInputType.number,
                     ),
                   ),
@@ -412,13 +428,15 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _durationCtrl,
-                  decoration: const InputDecoration(labelText: 'Durasi (menit)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Durasi (menit)'),
                   keyboardType: TextInputType.number,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _notesCtrl,
-                  decoration: const InputDecoration(labelText: 'Catatan (opsional)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Catatan (opsional)'),
                   maxLines: 2,
                 ),
               ],
@@ -433,8 +451,11 @@ class _BookingFormDialogState extends State<_BookingFormDialog> {
         ElevatedButton(
             onPressed: _loading ? null : _submit,
             child: _loading
-                ? const SizedBox(width: 18, height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: Colors.white))
                 : const Text('Simpan')),
       ],
     );

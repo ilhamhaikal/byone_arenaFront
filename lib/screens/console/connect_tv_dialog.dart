@@ -9,6 +9,8 @@ import '../../services/api_service.dart';
 import '../../services/device_pairing_service.dart';
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 /// Dialog pairing TV: admin mengetik kode 6 digit yang tampil di layar TV,
 /// lalu memilih konsol yang akan dihubungkan.
 ///
@@ -77,8 +79,7 @@ class _ConnectTvDialogState extends State<ConnectTvDialog> {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
       if (mounted) {
-        setState(() =>
-            _error = e.toString().replaceFirst('Exception: ', ''));
+        setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -90,8 +91,7 @@ class _ConnectTvDialogState extends State<ConnectTvDialog> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: kSurface,
-        title: const Text('Lepaskan TV',
-            style: TextStyle(color: kTextPrimary)),
+        title: const Text('Lepaskan TV', style: TextStyle(color: kTextPrimary)),
         content: Text(
             'Lepaskan TV dari ${console.name}?\n\n'
             'TV tersebut akan menampilkan kode pairing baru.',
@@ -136,8 +136,7 @@ class _ConnectTvDialogState extends State<ConnectTvDialog> {
   @override
   Widget build(BuildContext context) {
     final consoles = context.watch<ConsoleProvider>().consoles;
-    final selected =
-        consoles.where((c) => c.id == _consoleId).firstOrNull;
+    final selected = consoles.where((c) => c.id == _consoleId).firstOrNull;
 
     return AlertDialog(
       backgroundColor: kSurface,
@@ -149,7 +148,7 @@ class _ConnectTvDialogState extends State<ConnectTvDialog> {
         ],
       ),
       content: SizedBox(
-        width: 420,
+        width: Responsive.dialogWidth(context, max: 420.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -206,7 +205,8 @@ class _ConnectTvDialogState extends State<ConnectTvDialog> {
               initialValue:
                   consoles.any((c) => c.id == _consoleId) ? _consoleId : null,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Hubungkan ke Konsol'),
+              decoration:
+                  const InputDecoration(labelText: 'Hubungkan ke Konsol'),
               items: consoles.map((c) {
                 final bound = c.deviceId != null;
                 return DropdownMenuItem<String>(
@@ -214,9 +214,7 @@ class _ConnectTvDialogState extends State<ConnectTvDialog> {
                   child: Row(
                     children: [
                       Icon(
-                        bound
-                            ? Icons.tv_rounded
-                            : Icons.tv_off_outlined,
+                        bound ? Icons.tv_rounded : Icons.tv_off_outlined,
                         size: 16,
                         color: bound ? kSuccessColor : kTextSecondary,
                       ),

@@ -510,6 +510,14 @@ class _DepositScreenState extends State<DepositScreen>
                   ],
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
@@ -520,12 +528,12 @@ class _DepositScreenState extends State<DepositScreen>
                 child: Text(statusLabel,
                     style: TextStyle(
                         color: accent,
-                        fontSize: 9,
+                        fontSize: 10,
                         fontWeight: FontWeight.w600)),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             isAdmin
                 ? (lastEnd != null

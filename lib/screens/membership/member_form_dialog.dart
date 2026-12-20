@@ -7,6 +7,8 @@ import '../../providers/membership_settings_provider.dart';
 
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 class MemberFormDialog extends StatefulWidget {
   final CustomerModel? customer;
 
@@ -177,7 +179,7 @@ class _MemberFormDialogState extends State<MemberFormDialog> {
     return AlertDialog(
       title: Text(_isEdit ? 'Edit Pelanggan' : 'Tambah Pelanggan'),
       content: SizedBox(
-        width: 450,
+        width: Responsive.dialogWidth(context, max: 450.0),
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(

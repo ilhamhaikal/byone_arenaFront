@@ -486,10 +486,12 @@ class _ConsoleCard extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                           fontSize: 15)),
                   const SizedBox(height: 4),
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       _Badge(label: _statusLabel, color: _statusColor),
-                      const SizedBox(width: 8),
                       Text(
                           console.pricingTiers.isNotEmpty
                               ? '${console.pricingTiers.length} tier tarif'

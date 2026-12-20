@@ -14,6 +14,8 @@ import '../../providers/license_provider.dart';
 import '../../services/license_service.dart';
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 /// Halaman Lisensi: status, impor file lisensi, ID server, dan riwayat.
 class LicenseScreen extends StatefulWidget {
   /// Bila true dan lisensi sedang terkunci, buat kode QR otomatis saat layar
@@ -185,7 +187,7 @@ class _LicenseScreenState extends State<LicenseScreen> {
         title: const Text('Tempel Kode Lisensi',
             style: TextStyle(color: kTextPrimary)),
         content: SizedBox(
-          width: 520,
+          width: Responsive.dialogWidth(context, max: 520.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -266,7 +268,7 @@ class _LicenseScreenState extends State<LicenseScreen> {
           ],
         ),
         content: SizedBox(
-          width: 460,
+          width: Responsive.dialogWidth(context, max: 460.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -332,7 +334,7 @@ class _LicenseScreenState extends State<LicenseScreen> {
           ],
         ),
         content: SizedBox(
-          width: 440,
+          width: Responsive.dialogWidth(context, max: 440.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1073,7 +1075,7 @@ class _OnlineActivationDialogState extends State<_OnlineActivationDialog> {
         ],
       ),
       content: SizedBox(
-        width: 400,
+        width: Responsive.dialogWidth(context, max: 400.0),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,

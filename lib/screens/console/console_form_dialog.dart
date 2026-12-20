@@ -10,6 +10,8 @@ import '../../services/device_pairing_service.dart';
 
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 class ConsoleFormDialog extends StatefulWidget {
   final ConsoleModel? console;
 
@@ -264,7 +266,7 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
     return AlertDialog(
       title: Text(_isEdit ? 'Edit Konsol' : 'Tambah Konsol'),
       content: SizedBox(
-        width: 400,
+        width: Responsive.dialogWidth(context, max: 400.0),
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(

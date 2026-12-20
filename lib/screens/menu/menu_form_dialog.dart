@@ -9,6 +9,8 @@ import '../../services/ingredient_service.dart';
 import '../../services/menu_service.dart';
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 class MenuFormDialog extends StatefulWidget {
   final MenuModel? menu;
   const MenuFormDialog({super.key, this.menu});
@@ -94,10 +96,8 @@ class _MenuFormDialogState extends State<MenuFormDialog> {
     final m = widget.menu;
     _nameCtrl = TextEditingController(text: m?.name ?? '');
     _descCtrl = TextEditingController(text: m?.description ?? '');
-    _priceCtrl =
-        TextEditingController(text: m?.price.toStringAsFixed(0) ?? '');
-    _hppCtrl =
-        TextEditingController(text: m?.hpp.toStringAsFixed(0) ?? '0');
+    _priceCtrl = TextEditingController(text: m?.price.toStringAsFixed(0) ?? '');
+    _hppCtrl = TextEditingController(text: m?.hpp.toStringAsFixed(0) ?? '0');
     _category = m?.category ?? 'food';
     _isAvailable = m?.isAvailable ?? true;
     _loadRecipe();
@@ -211,7 +211,7 @@ class _MenuFormDialogState extends State<MenuFormDialog> {
       title: Text(_isEdit ? 'Edit Menu' : 'Tambah Menu',
           style: const TextStyle(color: kTextPrimary)),
       content: SizedBox(
-        width: 420,
+        width: Responsive.dialogWidth(context, max: 420.0),
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -220,8 +220,7 @@ class _MenuFormDialogState extends State<MenuFormDialog> {
               children: [
                 TextFormField(
                   controller: _nameCtrl,
-                  decoration:
-                      const InputDecoration(labelText: 'Nama Menu'),
+                  decoration: const InputDecoration(labelText: 'Nama Menu'),
                   validator: (v) =>
                       v == null || v.isEmpty ? 'Wajib diisi' : null,
                 ),
@@ -244,19 +243,17 @@ class _MenuFormDialogState extends State<MenuFormDialog> {
                         items: MenuModel.categories
                             .map((cat) => DropdownMenuItem(
                                 value: cat,
-                                child: Text(
-                                    categoryLabels[cat] ?? cat)))
+                                child: Text(categoryLabels[cat] ?? cat)))
                             .toList(),
-                        onChanged: (v) =>
-                            setState(() => _category = v!),
+                        onChanged: (v) => setState(() => _category = v!),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: TextFormField(
                         controller: _priceCtrl,
-                        decoration: const InputDecoration(
-                            labelText: 'Harga (Rp)'),
+                        decoration:
+                            const InputDecoration(labelText: 'Harga (Rp)'),
                         keyboardType: TextInputType.number,
                         validator: (v) {
                           if (v == null || v.isEmpty) {
@@ -337,8 +334,7 @@ class _MenuFormDialogState extends State<MenuFormDialog> {
                     padding: EdgeInsets.symmetric(vertical: 8),
                     child: Text(
                         'Belum ada bahan. Tambahkan dulu di halaman Bahan.',
-                        style: TextStyle(
-                            color: kWarningColor, fontSize: 11)),
+                        style: TextStyle(color: kWarningColor, fontSize: 11)),
                   )
                 else ...[
                   ..._recipeRows.map((r) => Padding(
@@ -356,10 +352,8 @@ class _MenuFormDialogState extends State<MenuFormDialog> {
                                 items: _ingredients
                                     .map((i) => DropdownMenuItem(
                                           value: i.id,
-                                          child: Text(
-                                              '${i.name} (${i.unit})',
-                                              overflow:
-                                                  TextOverflow.ellipsis,
+                                          child: Text('${i.name} (${i.unit})',
+                                              overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
                                                   color: kTextPrimary)),
                                         ))
@@ -375,8 +369,9 @@ class _MenuFormDialogState extends State<MenuFormDialog> {
                               width: 70,
                               child: TextField(
                                 controller: r.qty,
-                                keyboardType: const TextInputType.numberWithOptions(
-                                    decimal: true),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                        decimal: true),
                                 decoration: const InputDecoration(
                                     labelText: 'Qty', isDense: true),
                                 onChanged: (_) => _syncHppFromRecipe(),

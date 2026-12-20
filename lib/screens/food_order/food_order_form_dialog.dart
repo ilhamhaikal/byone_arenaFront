@@ -14,6 +14,8 @@ import '../../services/api_service.dart';
 import '../../utils/app_dialog.dart';
 import '../../widgets/payment_method_selector.dart';
 
+import '../../utils/responsive.dart';
+
 class _OrderItem {
   final MenuModel menu;
   int quantity;
@@ -233,7 +235,7 @@ class _FoodOrderFormDialogState extends State<FoodOrderFormDialog> {
       title: const Text('Buat Pesanan Makanan',
           style: TextStyle(color: kTextPrimary)),
       content: SizedBox(
-        width: 500,
+        width: Responsive.dialogWidth(context, max: 500.0),
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height * 0.7,

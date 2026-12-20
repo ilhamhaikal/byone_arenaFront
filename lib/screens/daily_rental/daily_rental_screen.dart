@@ -14,6 +14,8 @@ import '../../models/voucher_model.dart';
 
 import '../../utils/app_dialog.dart';
 import '../../widgets/payment_method_selector.dart';
+import '../../utils/responsive.dart';
+
 class DailyRentalScreen extends StatefulWidget {
   const DailyRentalScreen({super.key});
   @override
@@ -58,10 +60,12 @@ class _DailyRentalScreenState extends State<DailyRentalScreen> {
       body: Consumer<DailyRentalProvider>(
         builder: (_, p, __) {
           if (p.error != null) {
-            return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            return Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Icon(Icons.error_outline, size: 48, color: kErrorColor),
               const SizedBox(height: 8),
-              Text(p.error!, style: const TextStyle(color: kErrorColor, fontSize: 13)),
+              Text(p.error!,
+                  style: const TextStyle(color: kErrorColor, fontSize: 13)),
               const SizedBox(height: 8),
               ElevatedButton(onPressed: _load, child: const Text('Coba Lagi')),
             ]));
@@ -87,7 +91,7 @@ class _DailyRentalScreenState extends State<DailyRentalScreen> {
             color: kPrimaryBlue,
             onRefresh: () async => _load(),
             child: ListView.builder(
-            key: const PageStorageKey('daily-rental-scroll'),
+              key: const PageStorageKey('daily-rental-scroll'),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
               itemCount: p.rentals.length,
               itemBuilder: (_, i) => _RentalCard(
@@ -135,9 +139,12 @@ class _RentalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-    final start = DateFormat('d MMM yyyy', 'id').format(DateTime.parse(rental.startDate));
-    final end = DateFormat('d MMM yyyy', 'id').format(DateTime.parse(rental.endDate));
+    final fmt =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final start =
+        DateFormat('d MMM yyyy', 'id').format(DateTime.parse(rental.startDate));
+    final end =
+        DateFormat('d MMM yyyy', 'id').format(DateTime.parse(rental.endDate));
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -217,7 +224,8 @@ class _RentalCard extends StatelessWidget {
           ]),
           const SizedBox(height: 6),
           Row(children: [
-            Text('Total: ${fmt.format((rental.finalAmount > 0 ? rental.finalAmount : rental.totalAmount).toInt())}',
+            Text(
+                'Total: ${fmt.format((rental.finalAmount > 0 ? rental.finalAmount : rental.totalAmount).toInt())}',
                 style: const TextStyle(
                     color: kTextPrimary,
                     fontSize: 13,
@@ -229,38 +237,50 @@ class _RentalCard extends StatelessWidget {
             Wrap(spacing: 6, runSpacing: 4, children: [
               if (rental.discountAmount > 0)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: kSuccessColor.withAlpha(20),
                     borderRadius: BorderRadius.circular(4),
                     border: Border.all(color: kSuccessColor.withAlpha(60)),
                   ),
-                  child: Text('Diskon -${fmt.format(rental.discountAmount.toInt())}',
-                      style: const TextStyle(color: kSuccessColor, fontSize: 10, fontWeight: FontWeight.w600)),
+                  child: Text(
+                      'Diskon -${fmt.format(rental.discountAmount.toInt())}',
+                      style: const TextStyle(
+                          color: kSuccessColor,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600)),
                 ),
               if (rental.freeDaysUsed > 0)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: kPrimaryBlue.withAlpha(20),
                     borderRadius: BorderRadius.circular(4),
                     border: Border.all(color: kPrimaryBlue.withAlpha(60)),
                   ),
                   child: Text('${rental.freeDaysUsed} hari gratis',
-                      style: const TextStyle(color: kPrimaryBlue, fontSize: 10, fontWeight: FontWeight.w600)),
+                      style: const TextStyle(
+                          color: kPrimaryBlue,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600)),
                 ),
             ]),
           ],
           if (rental.voucherCode != null && rental.voucherCode!.isNotEmpty) ...[
             const SizedBox(height: 2),
-            Text('🎟️ ${rental.voucherCode}${rental.voucherName != null ? " — ${rental.voucherName}" : ""}',
+            Text(
+                '🎟️ ${rental.voucherCode}${rental.voucherName != null ? " — ${rental.voucherName}" : ""}',
                 style: const TextStyle(color: kAccentPurple, fontSize: 10)),
           ],
           if (rental.notes != null && rental.notes!.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(rental.notes!,
                 style: const TextStyle(
-                    color: kTextSecondary, fontSize: 11, fontStyle: FontStyle.italic)),
+                    color: kTextSecondary,
+                    fontSize: 11,
+                    fontStyle: FontStyle.italic)),
           ],
           if (canWrite && rental.isActive) ...[
             const SizedBox(height: 10),
@@ -270,8 +290,7 @@ class _RentalCard extends StatelessWidget {
                 onPressed: () => _returnRental(context),
                 icon: const Icon(Icons.keyboard_return, size: 16),
                 label: const Text('Kembalikan'),
-                style: ElevatedButton.styleFrom(
-                    backgroundColor: kSuccessColor),
+                style: ElevatedButton.styleFrom(backgroundColor: kSuccessColor),
               ),
             ),
           ],
@@ -349,11 +368,15 @@ class _RentalFormDialogState extends State<_RentalFormDialog> {
   Future<void> _validateVoucher() async {
     final code = _voucherCodeCtrl.text.trim();
     if (code.isEmpty) {
-      setState(() { _voucher = null; _voucherError = null; });
+      setState(() {
+        _voucher = null;
+        _voucherError = null;
+      });
       return;
     }
     setState(() => _validatingVoucher = true);
-    final voucher = await context.read<VoucherProvider>().validateVoucherByCode(code);
+    final voucher =
+        await context.read<VoucherProvider>().validateVoucherByCode(code);
     if (!mounted) return;
     setState(() {
       _validatingVoucher = false;
@@ -374,9 +397,8 @@ class _RentalFormDialogState extends State<_RentalFormDialog> {
     final consoles = context.read<ConsoleProvider>().consoles;
     final selected = consoles.where((c) => c.id == _consoleId).firstOrNull;
     final settingsPrice = context.read<DailyPriceSettingsProvider>().price;
-    final effectivePrice = (selected?.dailyPrice ?? 0) > 0
-        ? selected!.dailyPrice
-        : settingsPrice;
+    final effectivePrice =
+        (selected?.dailyPrice ?? 0) > 0 ? selected!.dailyPrice : settingsPrice;
     if (effectivePrice <= 0) {
       showErrorDialog(
         'Harga harian belum diatur. Atur harga konsol atau harga harian global.',
@@ -417,13 +439,13 @@ class _RentalFormDialogState extends State<_RentalFormDialog> {
     final effectiveDailyPrice = (selectedConsole?.dailyPrice ?? 0) > 0
         ? selectedConsole!.dailyPrice
         : dailySettings.price;
-    final dailyFmt = NumberFormat.currency(
-        locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final dailyFmt =
+        NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
     return AlertDialog(
       title: const Text('Buat Rental Harian'),
       content: SizedBox(
-        width: 400,
+        width: Responsive.dialogWidth(context, max: 400.0),
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -434,26 +456,28 @@ class _RentalFormDialogState extends State<_RentalFormDialog> {
                   initialValue: _consoleId,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Konsol'),
-                  items: consoles
-                      .map((c) {
-                        final isAvailable = c.status == 'available';
-                        return DropdownMenuItem(
-                          value: c.id,
-                          child: Text(
-                            '${c.name} — Rp ${c.dailyPrice.toInt()}/hari${isAvailable ? "" : " ⚠️"}',
-                            style: TextStyle(color: isAvailable ? kTextPrimary : kWarningColor, fontSize: 13),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        );
-                      })
-                      .toList(),
+                  items: consoles.map((c) {
+                    final isAvailable = c.status == 'available';
+                    return DropdownMenuItem(
+                      value: c.id,
+                      child: Text(
+                        '${c.name} — Rp ${c.dailyPrice.toInt()}/hari${isAvailable ? "" : " ⚠️"}',
+                        style: TextStyle(
+                            color: isAvailable ? kTextPrimary : kWarningColor,
+                            fontSize: 13),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    );
+                  }).toList(),
                   onChanged: (v) {
                     setState(() => _consoleId = v);
-                    final console = consoles.where((c) => c.id == v).firstOrNull;
+                    final console =
+                        consoles.where((c) => c.id == v).firstOrNull;
                     // Validasi: tampilkan warning jika konsol tidak available
                     if (console != null && console.status != 'available') {
-                      showWarningDialog('⚠️ Konsol ini sedang tidak tersedia (dalam sesi/maintenance)');
+                      showWarningDialog(
+                          '⚠️ Konsol ini sedang tidak tersedia (dalam sesi/maintenance)');
                     }
                   },
                   validator: (v) {
@@ -485,13 +509,15 @@ class _RentalFormDialogState extends State<_RentalFormDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _startCtrl,
-                  decoration: const InputDecoration(labelText: 'Tgl Mulai (YYYY-MM-DD)'),
+                  decoration: const InputDecoration(
+                      labelText: 'Tgl Mulai (YYYY-MM-DD)'),
                   validator: (v) => v?.isEmpty == true ? 'Isi tanggal' : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _endCtrl,
-                  decoration: const InputDecoration(labelText: 'Tgl Selesai (YYYY-MM-DD)'),
+                  decoration: const InputDecoration(
+                      labelText: 'Tgl Selesai (YYYY-MM-DD)'),
                   validator: (v) => v?.isEmpty == true ? 'Isi tanggal' : null,
                 ),
                 const SizedBox(height: 12),
@@ -526,8 +552,8 @@ class _RentalFormDialogState extends State<_RentalFormDialog> {
                             const SizedBox(height: 2),
                             const Text(
                               'Harga ditentukan server dari konsol atau pengaturan global.',
-                              style:
-                                  TextStyle(color: kTextSecondary, fontSize: 10),
+                              style: TextStyle(
+                                  color: kTextSecondary, fontSize: 10),
                             ),
                           ],
                         ),
@@ -538,7 +564,8 @@ class _RentalFormDialogState extends State<_RentalFormDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _notesCtrl,
-                  decoration: const InputDecoration(labelText: 'Catatan (opsional)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Catatan (opsional)'),
                   maxLines: 2,
                 ),
                 const SizedBox(height: 12),
@@ -564,21 +591,28 @@ class _RentalFormDialogState extends State<_RentalFormDialog> {
                           labelText: 'Kode Voucher (opsional)',
                           prefixIcon: _validatingVoucher
                               ? const SizedBox(
-                                  width: 18, height: 18,
+                                  width: 18,
+                                  height: 18,
                                   child: Padding(
                                     padding: EdgeInsets.all(12),
-                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
                                   ))
                               : const Icon(Icons.discount_outlined),
                           suffixIcon: _voucher != null
-                              ? const Icon(Icons.check_circle, color: kSuccessColor, size: 18)
+                              ? const Icon(Icons.check_circle,
+                                  color: kSuccessColor, size: 18)
                               : _voucherError != null
-                                  ? const Icon(Icons.error, color: kErrorColor, size: 18)
+                                  ? const Icon(Icons.error,
+                                      color: kErrorColor, size: 18)
                                   : null,
                         ),
                         textCapitalization: TextCapitalization.characters,
                         onChanged: (_) {
-                          setState(() { _voucher = null; _voucherError = null; });
+                          setState(() {
+                            _voucher = null;
+                            _voucherError = null;
+                          });
                         },
                         onSubmitted: (_) => _validateVoucher(),
                       ),
@@ -588,10 +622,12 @@ class _RentalFormDialogState extends State<_RentalFormDialog> {
                       OutlinedButton(
                         onPressed: _validatingVoucher ? null : _validateVoucher,
                         style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
                           minimumSize: Size.zero,
                         ),
-                        child: const Text('Cek', style: TextStyle(fontSize: 12)),
+                        child:
+                            const Text('Cek', style: TextStyle(fontSize: 12)),
                       ),
                     ],
                   ],
@@ -599,7 +635,8 @@ class _RentalFormDialogState extends State<_RentalFormDialog> {
                 if (_voucher != null) ...[
                   const SizedBox(height: 4),
                   Text('✓ ${_voucher!.name} — ${_voucher!.displayValue}',
-                      style: const TextStyle(color: kSuccessColor, fontSize: 11)),
+                      style:
+                          const TextStyle(color: kSuccessColor, fontSize: 11)),
                 ],
                 if (_voucherError != null) ...[
                   const SizedBox(height: 4),
@@ -613,7 +650,8 @@ class _RentalFormDialogState extends State<_RentalFormDialog> {
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Batal')),
         ElevatedButton(
             onPressed: _loading ? null : _submit,
             child: _loading

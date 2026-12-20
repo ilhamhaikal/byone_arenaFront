@@ -6,6 +6,8 @@ import '../../config/app_theme.dart';
 import '../../providers/session_provider.dart';
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 String _durationLabel(int minutes) {
   if (minutes < 60) return '$minutes menit';
   final h = minutes ~/ 60;
@@ -54,7 +56,8 @@ Future<void> showChangeDurationDialog(
       builder: (ctx, setSt) {
         final minutes = int.tryParse(ctrl.text.trim()) ?? 0;
         final valid = minutes >= minAllowed && minutes < currentDurationMinutes;
-        final estimateValue = estimate(valid ? minutes : currentDurationMinutes);
+        final estimateValue =
+            estimate(valid ? minutes : currentDurationMinutes);
         final presets = <int>[30, 60, 90, 120, 150, 180, 240]
             .where((m) => m >= minAllowed && m < currentDurationMinutes)
             .toSet()
@@ -68,13 +71,12 @@ Future<void> showChangeDurationDialog(
               Icon(Icons.edit_calendar_rounded, color: kPrimaryBlue, size: 22),
               SizedBox(width: 8),
               Expanded(
-                child: Text('Ubah Durasi Sesi',
-                    style: TextStyle(fontSize: 17)),
+                child: Text('Ubah Durasi Sesi', style: TextStyle(fontSize: 17)),
               ),
             ],
           ),
           content: SizedBox(
-            width: 400,
+            width: Responsive.dialogWidth(context, max: 400.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,

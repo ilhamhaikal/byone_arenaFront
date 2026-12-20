@@ -5,6 +5,8 @@ import '../../models/voucher_model.dart';
 import '../../providers/voucher_provider.dart';
 
 import '../../utils/app_dialog.dart';
+import '../../utils/responsive.dart';
+
 class VoucherFormDialog extends StatefulWidget {
   final VoucherModel? voucher;
 
@@ -37,15 +39,14 @@ class _VoucherFormDialogState extends State<VoucherFormDialog> {
     _nameCtrl = TextEditingController(text: v?.name ?? '');
     _valueCtrl =
         TextEditingController(text: v?.discountValue.toStringAsFixed(0) ?? '');
-    _minTxCtrl = TextEditingController(
-        text: v?.minPurchase?.toStringAsFixed(0) ?? '');
+    _minTxCtrl =
+        TextEditingController(text: v?.minPurchase?.toStringAsFixed(0) ?? '');
     _maxUsageCtrl =
         TextEditingController(text: v?.maxUsage.toString() ?? '100');
-    _maxDiscountCtrl = TextEditingController(
-        text: v?.maxDiscount?.toStringAsFixed(0) ?? '0');
+    _maxDiscountCtrl =
+        TextEditingController(text: v?.maxDiscount?.toStringAsFixed(0) ?? '0');
     _discountType = v?.discountType ?? 'percentage';
-    _expiredAt = v?.expiresAt ??
-        DateTime.now().add(const Duration(days: 30));
+    _expiredAt = v?.expiresAt ?? DateTime.now().add(const Duration(days: 30));
     _isActive = v?.isActive ?? true;
   }
 
@@ -73,7 +74,8 @@ class _VoucherFormDialogState extends State<VoucherFormDialog> {
   }
 
   void _generateCode() {
-    final code = 'PS${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+    final code =
+        'PS${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
     setState(() => _codeCtrl.text = code.toUpperCase());
   }
 
@@ -106,7 +108,8 @@ class _VoucherFormDialogState extends State<VoucherFormDialog> {
     if (mounted) {
       if (success) {
         Navigator.pop(context);
-        showSuccessDialog(_isEdit ? 'Voucher diperbarui' : 'Voucher ditambahkan');
+        showSuccessDialog(
+            _isEdit ? 'Voucher diperbarui' : 'Voucher ditambahkan');
       } else {
         showErrorDialog(provider.error ?? 'Gagal menyimpan');
       }
@@ -121,7 +124,7 @@ class _VoucherFormDialogState extends State<VoucherFormDialog> {
     return AlertDialog(
       title: Text(_isEdit ? 'Edit Voucher' : 'Tambah Voucher'),
       content: SizedBox(
-        width: 420,
+        width: Responsive.dialogWidth(context, max: 420.0),
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -135,13 +138,11 @@ class _VoucherFormDialogState extends State<VoucherFormDialog> {
                         controller: _codeCtrl,
                         decoration: const InputDecoration(
                           labelText: 'Kode Voucher',
-                          prefixIcon:
-                              Icon(Icons.confirmation_number_outlined),
+                          prefixIcon: Icon(Icons.confirmation_number_outlined),
                         ),
                         textCapitalization: TextCapitalization.characters,
-                        validator: (v) => v == null || v.isEmpty
-                            ? 'Wajib diisi'
-                            : null,
+                        validator: (v) =>
+                            v == null || v.isEmpty ? 'Wajib diisi' : null,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -155,8 +156,7 @@ class _VoucherFormDialogState extends State<VoucherFormDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _nameCtrl,
-                  decoration:
-                      const InputDecoration(labelText: 'Nama Voucher'),
+                  decoration: const InputDecoration(labelText: 'Nama Voucher'),
                   validator: (v) =>
                       v == null || v.isEmpty ? 'Wajib diisi' : null,
                 ),
@@ -173,19 +173,26 @@ class _VoucherFormDialogState extends State<VoucherFormDialog> {
                         items: const [
                           DropdownMenuItem(
                               value: 'percentage',
-                              child: Text('Persentase (%)', style: TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)),
+                              child: Text('Persentase (%)',
+                                  style: TextStyle(fontSize: 13),
+                                  overflow: TextOverflow.ellipsis)),
                           DropdownMenuItem(
                               value: 'fixed_amount',
-                              child: Text('Nominal (Rp)', style: TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)),
+                              child: Text('Nominal (Rp)',
+                                  style: TextStyle(fontSize: 13),
+                                  overflow: TextOverflow.ellipsis)),
                           DropdownMenuItem(
                               value: 'free_days',
-                              child: Text('Gratis N Hari', style: TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)),
+                              child: Text('Gratis N Hari',
+                                  style: TextStyle(fontSize: 13),
+                                  overflow: TextOverflow.ellipsis)),
                           DropdownMenuItem(
                               value: 'unlimited_play',
-                              child: Text('Main Sepuasnya (Flat)', style: TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)),
+                              child: Text('Main Sepuasnya (Flat)',
+                                  style: TextStyle(fontSize: 13),
+                                  overflow: TextOverflow.ellipsis)),
                         ],
-                        onChanged: (v) =>
-                            setState(() => _discountType = v!),
+                        onChanged: (v) => setState(() => _discountType = v!),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -223,8 +230,8 @@ class _VoucherFormDialogState extends State<VoucherFormDialog> {
                     Expanded(
                       child: TextFormField(
                         controller: _maxUsageCtrl,
-                        decoration:
-                            const InputDecoration(labelText: 'Maks. Penggunaan'),
+                        decoration: const InputDecoration(
+                            labelText: 'Maks. Penggunaan'),
                         keyboardType: TextInputType.number,
                         validator: (v) =>
                             v == null || v.isEmpty ? 'Wajib diisi' : null,

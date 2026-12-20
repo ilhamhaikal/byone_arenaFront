@@ -11,6 +11,8 @@ import '../../services/console_service.dart';
 import '../../utils/app_dialog.dart';
 import '../../widgets/payment_method_selector.dart';
 
+import '../../utils/responsive.dart';
+
 class EndSessionDialog extends StatefulWidget {
   final String sessionId;
   final String consoleId;
@@ -284,7 +286,7 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
     return AlertDialog(
       title: Text(widget.saveMode ? 'Simpan Waktu' : 'Akhiri Sesi'),
       content: SizedBox(
-        width: 380,
+        width: Responsive.dialogWidth(context, max: 380.0),
         child: _isCheckingPayment
             ? const Center(
                 child: Padding(

@@ -10,6 +10,8 @@ import '../../providers/menu_provider.dart';
 import '../../providers/rental_package_provider.dart';
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 class RentalPackageScreen extends StatefulWidget {
   const RentalPackageScreen({super.key});
 
@@ -40,8 +42,7 @@ class _RentalPackageScreenState extends State<RentalPackageScreen> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: kSurface,
-        title: const Text('Hapus Paket',
-            style: TextStyle(color: kTextPrimary)),
+        title: const Text('Hapus Paket', style: TextStyle(color: kTextPrimary)),
         content: Text('Hapus paket "${pkg.name}"?',
             style: const TextStyle(color: kTextSecondary)),
         actions: [
@@ -57,7 +58,8 @@ class _RentalPackageScreenState extends State<RentalPackageScreen> {
       ),
     );
     if (ok == true && mounted) {
-      final success = await context.read<RentalPackageProvider>().delete(pkg.id);
+      final success =
+          await context.read<RentalPackageProvider>().delete(pkg.id);
       if (mounted) {
         success
             ? showSuccessDialog('Paket dihapus')
@@ -86,7 +88,8 @@ class _RentalPackageScreenState extends State<RentalPackageScreen> {
                   gradient: kGradientPurple,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.add_rounded, size: 16, color: Colors.white),
+                child: const Icon(Icons.add_rounded,
+                    size: 16, color: Colors.white),
               ),
               onPressed: _openForm,
             ),
@@ -96,14 +99,16 @@ class _RentalPackageScreenState extends State<RentalPackageScreen> {
       body: Consumer<RentalPackageProvider>(
         builder: (context, p, _) {
           if (p.isLoading && p.packages.isEmpty) {
-            return const Center(child: CircularProgressIndicator(color: kPrimaryBlue));
+            return const Center(
+                child: CircularProgressIndicator(color: kPrimaryBlue));
           }
           if (p.packages.isEmpty) {
             return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.nights_stay_outlined, size: 48, color: kTextSecondary),
+                  const Icon(Icons.nights_stay_outlined,
+                      size: 48, color: kTextSecondary),
                   const SizedBox(height: 12),
                   const Text('Belum ada paket',
                       style: TextStyle(color: kTextPrimary)),
@@ -123,14 +128,15 @@ class _RentalPackageScreenState extends State<RentalPackageScreen> {
             color: kPrimaryBlue,
             onRefresh: p.load,
             child: ListView.builder(
-            key: const PageStorageKey('rental-package-scroll'),
+              key: const PageStorageKey('rental-package-scroll'),
               padding: const EdgeInsets.all(16),
               itemCount: p.packages.length,
               itemBuilder: (ctx, i) {
                 final pkg = p.packages[i];
                 return Container(
                   margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
                     color: kCardColor,
                     borderRadius: BorderRadius.circular(12),
@@ -139,7 +145,8 @@ class _RentalPackageScreenState extends State<RentalPackageScreen> {
                   child: Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           gradient: kGradientPurple,
                           borderRadius: BorderRadius.circular(8),
@@ -161,15 +168,20 @@ class _RentalPackageScreenState extends State<RentalPackageScreen> {
                                         fontSize: 14)),
                               ),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: (pkg.isActive ? kSuccessColor : kTextSecondary)
+                                  color: (pkg.isActive
+                                          ? kSuccessColor
+                                          : kTextSecondary)
                                       .withAlpha(25),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(pkg.isActive ? 'Aktif' : 'Nonaktif',
                                     style: TextStyle(
-                                        color: pkg.isActive ? kSuccessColor : kTextSecondary,
+                                        color: pkg.isActive
+                                            ? kSuccessColor
+                                            : kTextSecondary,
                                         fontSize: 9,
                                         fontWeight: FontWeight.w700)),
                               ),
@@ -177,7 +189,8 @@ class _RentalPackageScreenState extends State<RentalPackageScreen> {
                             const SizedBox(height: 3),
                             Text(
                               '${pkg.startTime} – ${pkg.endTime} • ${pkg.durationMinutes ~/ 60}j ${pkg.durationMinutes % 60}m',
-                              style: const TextStyle(color: kPrimaryBlue, fontSize: 12),
+                              style: const TextStyle(
+                                  color: kPrimaryBlue, fontSize: 12),
                             ),
                             Text(
                               'Hari: ${pkg.daysLabel}'
@@ -197,9 +210,11 @@ class _RentalPackageScreenState extends State<RentalPackageScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 pkg.items
-                                    .map((it) => '${it.menuItemName} ×${it.quantity}')
+                                    .map((it) =>
+                                        '${it.menuItemName} ×${it.quantity}')
                                     .join(' • '),
-                                style: const TextStyle(color: kTextSecondary, fontSize: 10),
+                                style: const TextStyle(
+                                    color: kTextSecondary, fontSize: 10),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -291,7 +306,8 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
     final parts = s.split(':');
     if (parts.length >= 2) {
       return TimeOfDay(
-          hour: int.tryParse(parts[0]) ?? 0, minute: int.tryParse(parts[1]) ?? 0);
+          hour: int.tryParse(parts[0]) ?? 0,
+          minute: int.tryParse(parts[1]) ?? 0);
     }
     return const TimeOfDay(hour: 21, minute: 0);
   }
@@ -301,12 +317,16 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
       : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
   Future<void> _pickStart() async {
-    final t = await showTimePicker(context: context, initialTime: _startTime ?? const TimeOfDay(hour: 21, minute: 0));
+    final t = await showTimePicker(
+        context: context,
+        initialTime: _startTime ?? const TimeOfDay(hour: 21, minute: 0));
     if (t != null) setState(() => _startTime = t);
   }
 
   Future<void> _pickEnd() async {
-    final t = await showTimePicker(context: context, initialTime: _endTime ?? const TimeOfDay(hour: 6, minute: 0));
+    final t = await showTimePicker(
+        context: context,
+        initialTime: _endTime ?? const TimeOfDay(hour: 6, minute: 0));
     if (t != null) setState(() => _endTime = t);
   }
 
@@ -328,7 +348,8 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
       'endTime': _fmtTime(_endTime),
       'daysOfWeek': (_days.toList()..sort()).join(','),
       'price': double.tryParse(_priceCtrl.text.replaceAll(',', '')) ?? 0,
-      if (_descCtrl.text.trim().isNotEmpty) 'description': _descCtrl.text.trim(),
+      if (_descCtrl.text.trim().isNotEmpty)
+        'description': _descCtrl.text.trim(),
       'isActive': _isActive,
       'items': _items.entries
           .map((e) => {'menuItemId': e.key, 'quantity': e.value})
@@ -340,7 +361,8 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
       if (success) {
         Navigator.pop(context);
       } else {
-        showErrorDialog(context.read<RentalPackageProvider>().error ?? 'Gagal menyimpan');
+        showErrorDialog(
+            context.read<RentalPackageProvider>().error ?? 'Gagal menyimpan');
       }
     }
   }
@@ -362,7 +384,7 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
       title: Text(_isEdit ? 'Edit Paket' : 'Tambah Paket',
           style: const TextStyle(color: kTextPrimary)),
       content: SizedBox(
-        width: 460,
+        width: Responsive.dialogWidth(context, max: 460.0),
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -373,8 +395,9 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
                 TextFormField(
                   controller: _nameCtrl,
                   decoration: const InputDecoration(labelText: 'Nama Paket'),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Nama wajib diisi'
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -383,7 +406,8 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
                       child: InkWell(
                         onTap: _pickStart,
                         child: InputDecorator(
-                          decoration: const InputDecoration(labelText: 'Jam Mulai'),
+                          decoration:
+                              const InputDecoration(labelText: 'Jam Mulai'),
                           child: Text(_fmtTime(_startTime)),
                         ),
                       ),
@@ -393,7 +417,8 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
                       child: InkWell(
                         onTap: _pickEnd,
                         child: InputDecorator(
-                          decoration: const InputDecoration(labelText: 'Jam Selesai'),
+                          decoration:
+                              const InputDecoration(labelText: 'Jam Selesai'),
                           child: Text(_fmtTime(_endTime)),
                         ),
                       ),
@@ -417,8 +442,7 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
                         dayNames[d],
                         style: TextStyle(
                             fontSize: 11,
-                            color:
-                                selected ? Colors.white : kTextSecondary),
+                            color: selected ? Colors.white : kTextSecondary),
                       ),
                       selected: selected,
                       selectedColor: kPrimaryBlue,
@@ -445,18 +469,21 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                       labelText: 'Harga Paket', prefixText: 'Rp '),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Harga wajib diisi' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Harga wajib diisi'
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _descCtrl,
-                  decoration: const InputDecoration(labelText: 'Deskripsi (opsional)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Deskripsi (opsional)'),
                 ),
                 const SizedBox(height: 12),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Aktif', style: TextStyle(color: kTextPrimary)),
+                  title: const Text('Aktif',
+                      style: TextStyle(color: kTextPrimary)),
                   value: _isActive,
                   onChanged: (v) => setState(() => _isActive = v),
                 ),
@@ -482,8 +509,10 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
           onPressed: _saving ? null : _save,
           child: _saving
               ? const SizedBox(
-                  width: 18, height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white))
               : const Text('Simpan'),
         ),
       ],
@@ -525,8 +554,7 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
           IconButton(
             icon: const Icon(Icons.add_circle_outline,
                 size: 18, color: kSuccessColor),
-            onPressed: () =>
-                setState(() => _items[m.id] = (qty + 1)),
+            onPressed: () => setState(() => _items[m.id] = (qty + 1)),
           ),
         ],
       ),

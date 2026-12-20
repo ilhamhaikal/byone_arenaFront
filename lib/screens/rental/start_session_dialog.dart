@@ -19,6 +19,8 @@ import '../../models/rental_package_model.dart';
 
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 class StartSessionDialog extends StatefulWidget {
   /// Jika diisi, konsol sudah terpilih dari panel (skip dropdown)
   final ConsoleOverviewModel? preselectedConsole;
@@ -569,7 +571,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
     return AlertDialog(
       title: const Text('Mulai Sesi Baru'),
       content: SizedBox(
-        width: 440,
+        width: Responsive.dialogWidth(context, max: 440.0),
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -1983,8 +1985,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
     return Consumer<RentalPackageProvider>(
       builder: (context, p, _) {
         final allActive = p.packages.where((x) => x.isActive).toList();
-        final packages =
-            allActive.where((x) => x.isAvailableToday).toList();
+        final packages = allActive.where((x) => x.isAvailableToday).toList();
         if (allActive.isEmpty) {
           return Container(
             padding: const EdgeInsets.all(12),
@@ -2000,9 +2001,8 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
           );
         }
         if (packages.isEmpty) {
-          final lines = allActive
-              .map((x) => '• ${x.name}: ${x.daysLabel}')
-              .join('\n');
+          final lines =
+              allActive.map((x) => '• ${x.name}: ${x.daysLabel}').join('\n');
           return Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -2054,8 +2054,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
               onChanged: (v) {
                 if (v == null) return;
                 setState(() {
-                  _selectedPackage =
-                      packages.firstWhere((x) => x.id == v);
+                  _selectedPackage = packages.firstWhere((x) => x.id == v);
                 });
               },
               hint: const Text('Pilih paket'),

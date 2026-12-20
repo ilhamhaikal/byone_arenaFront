@@ -12,6 +12,8 @@ import '../../providers/menu_provider.dart';
 import '../../services/ingredient_service.dart';
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 class IngredientScreen extends StatefulWidget {
   const IngredientScreen({super.key});
   @override
@@ -46,7 +48,7 @@ class _IngredientScreenState extends State<IngredientScreen> {
           title: const Text('Tambah Modal Awal',
               style: TextStyle(color: kTextPrimary)),
           content: SizedBox(
-            width: 360,
+            width: Responsive.dialogWidth(context, max: 360.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -118,7 +120,7 @@ class _IngredientScreenState extends State<IngredientScreen> {
           title: Text('Tambah Stok: ${ing.name}',
               style: const TextStyle(color: kTextPrimary)),
           content: SizedBox(
-            width: 360,
+            width: Responsive.dialogWidth(context, max: 360.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -204,7 +206,7 @@ class _IngredientScreenState extends State<IngredientScreen> {
         title: Text('Riwayat Stok: ${ing.name}',
             style: const TextStyle(color: kTextPrimary)),
         content: SizedBox(
-          width: 420,
+          width: Responsive.dialogWidth(context, max: 420.0),
           child: batches.isEmpty
               ? const Text('Belum ada batch',
                   style: TextStyle(color: kTextSecondary))
@@ -528,7 +530,7 @@ class _IngredientFormDialogState extends State<_IngredientFormDialog> {
       title: Text(_isEdit ? 'Edit Bahan' : 'Tambah Bahan',
           style: const TextStyle(color: kTextPrimary)),
       content: SizedBox(
-        width: 360,
+        width: Responsive.dialogWidth(context, max: 360.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

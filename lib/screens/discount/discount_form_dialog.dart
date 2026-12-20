@@ -5,6 +5,8 @@ import '../../models/discount_model.dart';
 import '../../providers/discount_provider.dart';
 
 import '../../utils/app_dialog.dart';
+import '../../utils/responsive.dart';
+
 class DiscountFormDialog extends StatefulWidget {
   final DiscountModel? discount;
 
@@ -45,8 +47,7 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
     _maxDiscountCtrl =
         TextEditingController(text: d?.maxDiscount.toStringAsFixed(0) ?? '0');
     _daysOfWeekCtrl = TextEditingController(text: d?.daysOfWeek ?? '');
-    _priorityCtrl =
-        TextEditingController(text: d?.priority.toString() ?? '0');
+    _priorityCtrl = TextEditingController(text: d?.priority.toString() ?? '0');
     _ruleType = d?.ruleType ?? 'always';
     _discountType = d?.discountType ?? 'percentage';
     _scope = d?.scope ?? 'both';
@@ -82,8 +83,7 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
       'priority': int.tryParse(_priorityCtrl.text) ?? 0,
       'scope': _scope,
       'isActive': _isActive,
-      if (_ruleType == 'day_of_week' &&
-          _daysOfWeekCtrl.text.trim().isNotEmpty)
+      if (_ruleType == 'day_of_week' && _daysOfWeekCtrl.text.trim().isNotEmpty)
         'daysOfWeek': _daysOfWeekCtrl.text.trim(),
     };
 
@@ -99,7 +99,8 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
     if (mounted) {
       if (success) {
         Navigator.pop(context);
-        showSuccessDialog(_isEdit ? 'Aturan diskon diperbarui' : 'Aturan diskon ditambahkan');
+        showSuccessDialog(
+            _isEdit ? 'Aturan diskon diperbarui' : 'Aturan diskon ditambahkan');
       } else {
         showErrorDialog(provider.error ?? 'Gagal menyimpan');
       }
@@ -113,7 +114,7 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
       title: Text(_isEdit ? 'Edit Aturan Diskon' : 'Tambah Aturan Diskon',
           style: const TextStyle(color: kTextPrimary)),
       content: SizedBox(
-        width: 440,
+        width: Responsive.dialogWidth(context, max: 440.0),
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -122,16 +123,14 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
               children: [
                 TextFormField(
                   controller: _nameCtrl,
-                  decoration:
-                      const InputDecoration(labelText: 'Nama Aturan'),
+                  decoration: const InputDecoration(labelText: 'Nama Aturan'),
                   validator: (v) =>
                       v == null || v.isEmpty ? 'Wajib diisi' : null,
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _scope,
-                  decoration:
-                      const InputDecoration(labelText: 'Berlaku Untuk'),
+                  decoration: const InputDecoration(labelText: 'Berlaku Untuk'),
                   dropdownColor: kCardColor,
                   items: const [
                     DropdownMenuItem(
@@ -146,19 +145,16 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _ruleType,
-                  decoration:
-                      const InputDecoration(labelText: 'Jenis Aturan'),
+                  decoration: const InputDecoration(labelText: 'Jenis Aturan'),
                   dropdownColor: kCardColor,
                   items: const [
                     DropdownMenuItem(
                         value: 'always', child: Text('Selalu Aktif')),
                     DropdownMenuItem(
                         value: 'happy_hour', child: Text('Happy Hour')),
+                    DropdownMenuItem(value: 'member', child: Text('Member')),
                     DropdownMenuItem(
-                        value: 'member', child: Text('Member')),
-                    DropdownMenuItem(
-                        value: 'day_of_week',
-                        child: Text('Hari Tertentu')),
+                        value: 'day_of_week', child: Text('Hari Tertentu')),
                   ],
                   onChanged: (v) => setState(() => _ruleType = v!),
                 ),
@@ -179,8 +175,7 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
                               value: 'fixed_amount',
                               child: Text('Nominal (Rp)')),
                         ],
-                        onChanged: (v) =>
-                            setState(() => _discountType = v!),
+                        onChanged: (v) => setState(() => _discountType = v!),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -193,9 +188,8 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
                               : 'Nilai (Rp)',
                         ),
                         keyboardType: TextInputType.number,
-                        validator: (v) => v == null || v.isEmpty
-                            ? 'Wajib diisi'
-                            : null,
+                        validator: (v) =>
+                            v == null || v.isEmpty ? 'Wajib diisi' : null,
                       ),
                     ),
                   ],
@@ -209,8 +203,8 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
                       Expanded(
                         child: DropdownButtonFormField<int>(
                           initialValue: _startHour,
-                          decoration: const InputDecoration(
-                              labelText: 'Jam Mulai'),
+                          decoration:
+                              const InputDecoration(labelText: 'Jam Mulai'),
                           dropdownColor: kCardColor,
                           items: List.generate(
                               24,
@@ -218,16 +212,15 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
                                   value: i,
                                   child: Text(
                                       '${i.toString().padLeft(2, '0')}:00'))),
-                          onChanged: (v) =>
-                              setState(() => _startHour = v!),
+                          onChanged: (v) => setState(() => _startHour = v!),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: DropdownButtonFormField<int>(
                           initialValue: _endHour,
-                          decoration: const InputDecoration(
-                              labelText: 'Jam Selesai'),
+                          decoration:
+                              const InputDecoration(labelText: 'Jam Selesai'),
                           dropdownColor: kCardColor,
                           items: List.generate(
                               24,
@@ -275,8 +268,8 @@ class _DiscountFormDialogState extends State<DiscountFormDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _priorityCtrl,
-                  decoration:
-                      const InputDecoration(labelText: 'Prioritas (0 = rendah)'),
+                  decoration: const InputDecoration(
+                      labelText: 'Prioritas (0 = rendah)'),
                   keyboardType: TextInputType.number,
                 ),
                 const SizedBox(height: 4),

@@ -7,6 +7,8 @@ import '../../providers/console_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../utils/app_dialog.dart';
 
+import '../../utils/responsive.dart';
+
 class NotificationFormDialog extends StatefulWidget {
   final TvNotificationModel? notification;
   const NotificationFormDialog({super.key, this.notification});
@@ -134,7 +136,9 @@ class _NotificationFormDialogState extends State<NotificationFormDialog> {
     if (ok) {
       Navigator.pop(context);
       showSuccessDialog(
-        _isEdit ? 'Notifikasi berhasil diperbarui.' : 'Notifikasi berhasil dibuat.',
+        _isEdit
+            ? 'Notifikasi berhasil diperbarui.'
+            : 'Notifikasi berhasil dibuat.',
         title: _isEdit ? 'Notifikasi Diperbarui' : 'Notifikasi Dibuat',
       );
     } else {
@@ -147,7 +151,7 @@ class _NotificationFormDialogState extends State<NotificationFormDialog> {
     return AlertDialog(
       title: Text(_isEdit ? 'Edit Notifikasi' : 'Buat Notifikasi'),
       content: SizedBox(
-        width: 480,
+        width: Responsive.dialogWidth(context, max: 480.0),
         child: Form(
           key: _form,
           child: SingleChildScrollView(
@@ -288,8 +292,8 @@ class _NotificationFormDialogState extends State<NotificationFormDialog> {
                       alignment: Alignment.centerLeft,
                       child: Text(
                         'Gagal memuat daftar konsol: $_consolesError',
-                        style: const TextStyle(
-                            fontSize: 11, color: kErrorColor),
+                        style:
+                            const TextStyle(fontSize: 11, color: kErrorColor),
                       ),
                     )
                   else if (_consoles.isEmpty)
@@ -297,8 +301,7 @@ class _NotificationFormDialogState extends State<NotificationFormDialog> {
                       alignment: Alignment.centerLeft,
                       child: Text(
                         'Belum ada konsol terdaftar.',
-                        style: TextStyle(
-                            fontSize: 11, color: kTextSecondary),
+                        style: TextStyle(fontSize: 11, color: kTextSecondary),
                       ),
                     )
                   else
@@ -311,8 +314,7 @@ class _NotificationFormDialogState extends State<NotificationFormDialog> {
                             .map((c) => FilterChip(
                                   label: Text(c.name,
                                       style: const TextStyle(fontSize: 11)),
-                                  selected:
-                                      _targetConsoleIds.contains(c.id),
+                                  selected: _targetConsoleIds.contains(c.id),
                                   onSelected: (selected) => setState(() {
                                     if (selected) {
                                       _targetConsoleIds.add(c.id);
