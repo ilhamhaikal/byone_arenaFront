@@ -113,6 +113,9 @@ class DepositSummaryModel {
   final String targetName;
   final String targetRole;
 
+  /// Akhir periode setoran admin terakhir yang sudah dikonfirmasi.
+  final DateTime? lastConfirmedEnd;
+
   const DepositSummaryModel({
     required this.type,
     required this.start,
@@ -128,6 +131,7 @@ class DepositSummaryModel {
     this.targetUserId = '',
     this.targetName = '',
     this.targetRole = '',
+    this.lastConfirmedEnd,
   });
 
   factory DepositSummaryModel.fromJson(Map<String, dynamic> j) {
@@ -151,6 +155,8 @@ class DepositSummaryModel {
       targetUserId: j['targetUserId']?.toString() ?? '',
       targetName: j['targetName']?.toString() ?? '',
       targetRole: j['targetRole']?.toString() ?? '',
+      lastConfirmedEnd:
+          DateTime.tryParse(j['lastConfirmedEnd']?.toString() ?? ''),
     );
   }
 }

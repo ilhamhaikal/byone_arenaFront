@@ -21,6 +21,10 @@ class _DepositScreenState extends State<DepositScreen>
   late final TabController _tab;
   late DateTime _start;
   late DateTime _end;
+  // True kalau admin sudah memilih tanggal sendiri. Kalau false, rentang
+  // default otomatis mengikuti hari ini (mencegah tanggal basi saat app
+  // dibiarkan terbuka melewati tengah malam).
+  bool _manualRange = false;
 
   @override
   void initState() {
@@ -49,6 +53,14 @@ class _DepositScreenState extends State<DepositScreen>
   Future<void> _load() async {
     final user = context.read<AuthProvider>().user;
     if (user == null) return;
+    if (!_manualRange) {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      if (_end.isBefore(today)) {
+        _end = today;
+        _start = today.subtract(const Duration(days: 6));
+      }
+    }
     await context.read<DepositProvider>().load(
           isAdmin: user.role != 'kasir',
           isCashier: user.role == 'kasir',
@@ -66,6 +78,7 @@ class _DepositScreenState extends State<DepositScreen>
     );
     if (picked == null) return;
     setState(() {
+      _manualRange = true;
       if (isEnd) {
         _end = DateTime(picked.year, picked.month, picked.day);
         if (_start.isAfter(_end)) _start = _end;
@@ -287,6 +300,20 @@ class _DepositScreenState extends State<DepositScreen>
           TextButton(
               onPressed: () => _pickDate(isEnd: true),
               child: Text(isCashier ? 'Ubah' : 'Akhir')),
+          if (!isCashier)
+            TextButton(
+              onPressed: () {
+                final now = DateTime.now();
+                final today = DateTime(now.year, now.month, now.day);
+                setState(() {
+                  _manualRange = false;
+                  _end = today;
+                  _start = today.subtract(const Duration(days: 6));
+                });
+                _load();
+              },
+              child: const Text('Hari ini'),
+            ),
         ],
       ),
     );
