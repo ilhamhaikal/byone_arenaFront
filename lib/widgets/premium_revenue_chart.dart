@@ -243,8 +243,13 @@ class _PremiumRevenueChartState extends State<PremiumRevenueChart> {
 
     const tooltipW = 196.0;
     const tooltipH = 154.0;
-    final left = (pointX - tooltipW / 2).clamp(0.0, size.width - tooltipW);
-    final top = (pointY - tooltipH - 8).clamp(0.0, size.height - tooltipH);
+    // Jangan pakai clamp dengan batas atas negatif: pada chart pendek (HP),
+    // size.height - tooltipH bisa < 0 dan membuat tap melempar ArgumentError
+    // sehingga grafik tampak blank.
+    final maxLeft = math.max(0.0, size.width - tooltipW);
+    final maxTop = math.max(0.0, size.height - tooltipH);
+    final left = (pointX - tooltipW / 2).clamp(0.0, maxLeft);
+    final top = (pointY - tooltipH - 8).clamp(0.0, maxTop);
 
     Widget row(String label, double value, Color color) => Padding(
           padding: const EdgeInsets.only(top: 4),

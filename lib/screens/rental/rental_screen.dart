@@ -19,6 +19,7 @@ import 'end_session_dialog.dart';
 import 'change_duration_dialog.dart';
 import 'add_stick_dialog.dart';
 import 'move_session_dialog.dart';
+import '../receipt/receipt_dialog.dart';
 
 import '../../utils/app_dialog.dart';
 import '../../widgets/payment_method_selector.dart';
@@ -1399,7 +1400,16 @@ class _ConsoleControlCard extends StatelessWidget {
     );
     if (ok == true && context.mounted) {
       final consoleProvider = context.read<ConsoleProvider>();
-      await context.read<SessionProvider>().cancel(sess.id);
+      final sessionProvider = context.read<SessionProvider>();
+      final cancelled = await sessionProvider.cancel(sess.id);
+      if (cancelled == null) {
+        // Sesi sudah dibayar / tidak bisa dibatalkan: beri tahu kasir.
+        if (context.mounted) {
+          showErrorDialog(sessionProvider.error ??
+              'Gagal membatalkan sesi. Sesi yang sudah lunas perlu refund.');
+        }
+        return;
+      }
       // Optimistic update: segera hapus sesi aktif dari overview
       consoleProvider.clearActiveSessionFromOverview(sess.id);
       consoleProvider.setPendingMinutes(sess.id, 0);
@@ -2026,6 +2036,12 @@ class _HistoryCard extends StatelessWidget {
         border: Border.all(color: kBorderColor, width: 0.5),
       ),
       child: ListTile(
+        onTap: () => showSessionReceiptDialog(
+          context,
+          sessionId: session.id,
+          title:
+              'Struk ${session.consoleName.isEmpty ? session.consoleType : session.consoleName}',
+        ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         leading: Container(
           width: 44,

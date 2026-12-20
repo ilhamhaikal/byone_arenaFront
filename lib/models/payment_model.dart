@@ -8,6 +8,9 @@ class PaymentModel {
   final String? voucherId;
   final VoucherModel? voucher;
   final double amount;
+
+  /// Jumlah final yang dibayar (setelah diskon). Backend mengirim totalPayment.
+  final double totalPayment;
   final double cashReceived;
   final double changeAmount;
   final double discountAmount; // nominal diskon yang diberikan
@@ -25,6 +28,7 @@ class PaymentModel {
     this.voucherId,
     this.voucher,
     required this.amount,
+    this.totalPayment = 0,
     required this.cashReceived,
     required this.changeAmount,
     this.discountAmount = 0,
@@ -48,6 +52,9 @@ class PaymentModel {
           ? VoucherModel.fromJson(json['voucher'] as Map<String, dynamic>)
           : null,
       amount: (json['amount'] as num?)?.toDouble() ?? 0,
+      totalPayment: (json['totalPayment'] as num?)?.toDouble() ??
+          (json['amount'] as num?)?.toDouble() ??
+          0,
       cashReceived: (json['cashReceived'] as num?)?.toDouble() ?? 0,
       changeAmount: (json['changeAmount'] as num?)?.toDouble() ?? 0,
       discountAmount: (json['discountAmount'] as num?)?.toDouble() ?? 0,

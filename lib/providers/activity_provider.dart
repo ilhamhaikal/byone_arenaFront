@@ -17,6 +17,11 @@ class ActivityProvider extends ChangeNotifier {
     _pollTimer = Timer.periodic(Duration(seconds: interval), (_) => _load());
   }
 
+  /// Muat ulang daftar aktivitas terbaru sekarang.
+  void refresh() {
+    _load();
+  }
+
   void stopPolling() {
     _pollTimer?.cancel();
     _pollTimer = null;

@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -15,10 +18,11 @@ String _durationLabel(int minutes) {
   return rem == 0 ? '$h jam' : '$h jam $rem menit';
 }
 
-/// Dialog untuk mengurangi durasi sesi aktif yang belum dibayar.
+/// Dialog untuk mengoreksi durasi sesi aktif yang belum dibayar.
 ///
-/// Tagihan pending disesuaikan oleh backend (stored procedure). Fitur ini
-/// hanya untuk sesi non-paket yang belum dibayar, tanpa bonus/diskon.
+/// Durasi boleh ditambah atau dikurangi. Tagihan pending disesuaikan oleh
+/// backend (stored procedure); bonus promo yang menempel akan dihapus bila
+/// durasi diubah. Sesi yang sudah dibayar memerlukan refund dan ditolak.
 Future<void> showChangeDurationDialog(
   BuildContext context, {
   required String sessionId,
@@ -33,16 +37,10 @@ Future<void> showChangeDurationDialog(
     await showWarningDialog('Sesi ini tidak memiliki durasi booking.');
     return;
   }
-  final rawMin = elapsedMinutes - 10;
-  if (rawMin >= currentDurationMinutes) {
-    await showWarningDialog(
-      'Sesi sudah berjalan $elapsedMinutes menit, sehingga tidak bisa '
-      'dikurangi menjadi lebih kecil dari $currentDurationMinutes menit. '
-      'Gunakan tombol Akhiri seperti biasa.',
-    );
-    return;
-  }
-  final minAllowed = rawMin.clamp(1, currentDurationMinutes - 1);
+  // Koreksi boleh menurun (mis. menghapus bonus promo yang salah) atau
+  // menambah durasi. Batas bawah hanya untuk mencegah durasi lebih pendek
+  // dari waktu yang sudah berjalan.
+  final minAllowed = math.max(1, elapsedMinutes - 10);
 
   final fmt = NumberFormat('#,###', 'id');
   final ctrl = TextEditingController(text: '$currentDurationMinutes');
@@ -55,17 +53,26 @@ Future<void> showChangeDurationDialog(
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSt) {
         final minutes = int.tryParse(ctrl.text.trim()) ?? 0;
-        final valid = minutes >= minAllowed && minutes < currentDurationMinutes;
+        final valid = minutes >= minAllowed && minutes <= 10080;
         final estimateValue =
             estimate(valid ? minutes : currentDurationMinutes);
-        final presets = <int>[30, 60, 90, 120, 150, 180, 240]
-            .where((m) => m >= minAllowed && m < currentDurationMinutes)
-            .toSet()
-            .toList()
+        final presets = <int>[
+          30,
+          60,
+          90,
+          120,
+          150,
+          180,
+          240,
+          currentDurationMinutes
+        ].where((m) => m >= minAllowed).toSet().toList()
           ..sort();
 
         return AlertDialog(
           backgroundColor: kSurface,
+          scrollable: true,
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           title: const Row(
             children: [
               Icon(Icons.edit_calendar_rounded, color: kPrimaryBlue, size: 22),
@@ -98,10 +105,11 @@ Future<void> showChangeDurationDialog(
                 TextField(
                   controller: ctrl,
                   keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: InputDecoration(
                     labelText: 'Durasi baru (menit)',
                     helperText:
-                        'Minimal $minAllowed menit, maksimal ${currentDurationMinutes - 1} menit',
+                        'Minimal $minAllowed menit. Boleh lebih besar dari durasi sekarang.',
                     errorText: error,
                   ),
                   onChanged: (_) => setSt(() => error = null),
@@ -168,8 +176,7 @@ Future<void> showChangeDurationDialog(
                     error = 'Minimal $minAllowed menit (sudah berjalan '
                         '$elapsedMinutes menit)';
                   } else {
-                    error = 'Harus lebih kecil dari durasi saat ini '
-                        '($currentDurationMinutes menit)';
+                    error = 'Maksimal 10.080 menit';
                   }
                 });
               },
@@ -194,10 +201,14 @@ Future<void> showChangeDurationDialog(
   }
 
   onChanged?.call();
+  final bonusNote = result.message.toLowerCase().contains('bonus')
+      ? '\nBonus promo dihapus dari sesi ini.'
+      : '';
   await showSuccessDialog(
     'Durasi diubah dari ${_durationLabel(result.oldDurationMinutes)} '
     'menjadi ${_durationLabel(result.newDurationMinutes)}.\n\n'
-    'Tagihan baru: Rp ${fmt.format(result.totalPrice.toInt())} (pending).',
+    'Tagihan baru: Rp ${fmt.format(result.totalPrice.toInt())} (pending).'
+    '$bonusNote',
     title: 'Durasi Diubah',
   );
 }

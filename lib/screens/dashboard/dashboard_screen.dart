@@ -41,6 +41,7 @@ import '../membership/membership_screen.dart';
 import '../rental/rental_screen.dart';
 import '../rental/change_duration_dialog.dart';
 import '../rental/add_stick_dialog.dart';
+import '../receipt/receipt_dialog.dart';
 import '../rental/move_session_dialog.dart';
 import '../discount/discount_screen.dart';
 import '../voucher/voucher_screen.dart';
@@ -129,6 +130,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     context.read<ConsoleProvider>().loadOverview();
     context.read<DashboardSummaryProvider>().loadSummary();
     context.read<FoodOrderProvider>().loadOrders();
+    context.read<RevenueChartProvider>().loadChart();
     context.read<LicenseProvider>().loadStatus(silent: true);
   }
 
@@ -939,6 +941,7 @@ class _HomeTabState extends State<_HomeTab> {
                     console.loadOverview(),
                     context.read<DashboardSummaryProvider>().loadSummary(),
                     context.read<FoodOrderProvider>().loadOrders(),
+                    context.read<RevenueChartProvider>().loadChart(),
                   ]);
                 },
                 child: CustomScrollView(
@@ -961,6 +964,8 @@ class _HomeTabState extends State<_HomeTab> {
                             context
                                 .read<DashboardSummaryProvider>()
                                 .loadSummary();
+                            context.read<RevenueChartProvider>().loadChart();
+                            context.read<ActivityProvider>().refresh();
                           },
                         ),
                         _LogoutButton(
@@ -2693,200 +2698,224 @@ class _DashSessionCard extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            // Console type badge
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                gradient: typeGrad,
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(color: typeColor.withAlpha(80), blurRadius: 8)
-                ],
-              ),
-              child: const Center(
-                child: Icon(
-                  Icons.sports_esports,
-                  color: Colors.white,
-                  size: 22,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 520;
+            final infoChildren = <Widget>[
+              // Console type badge
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  gradient: typeGrad,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(color: typeColor.withAlpha(80), blurRadius: 8)
+                  ],
+                ),
+                child: const Center(
+                  child: Icon(
+                    Icons.sports_esports,
+                    color: Colors.white,
+                    size: 22,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            // Info
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                      session.consoleName.isEmpty
-                          ? session.consoleType
-                          : session.consoleName,
+              const SizedBox(width: 12),
+              // Info
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                        session.consoleName.isEmpty
+                            ? session.consoleType
+                            : session.consoleName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            color: typeColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13)),
+                    const SizedBox(height: 2),
+                    Text(
+                      session.customerName ?? 'Umum (Tamu)',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          color: typeColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13)),
-                  const SizedBox(height: 2),
-                  Text(
-                    session.customerName ?? 'Umum (Tamu)',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: kTextSecondary, fontSize: 12),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${(session.console?.includedSticks ?? 2) + session.extraStickCount} stik'
-                    '${session.extraStickCount > 0 ? ' • +${session.extraStickCount} tambahan' : ''}',
-                    style: const TextStyle(color: kTextSecondary, fontSize: 9),
-                  ),
-                ],
-              ),
-            ),
-            // Timer
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                          color: kSuccessColor, shape: BoxShape.circle),
+                      style:
+                          const TextStyle(color: kTextSecondary, fontSize: 12),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(height: 2),
                     Text(
-                      '$h:$m:$s',
-                      style: const TextStyle(
-                          color: kSuccessColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                          fontFamily: 'Poppins'),
+                      '${(session.console?.includedSticks ?? 2) + session.extraStickCount} stik'
+                      '${session.extraStickCount > 0 ? ' • +${session.extraStickCount} tambahan' : ''}',
+                      style:
+                          const TextStyle(color: kTextSecondary, fontSize: 9),
                     ),
                   ],
                 ),
-                Text(
-                  bookedShort == null ? 'bermain' : 'bermain · $bookedShort',
-                  style: const TextStyle(color: kTextSecondary, fontSize: 10),
-                ),
-                const SizedBox(height: 5),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: remainingColor.withAlpha(22),
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(color: remainingColor.withAlpha(60)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+              ),
+              // Timer
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Row(
                     children: [
-                      Icon(
-                        endAt == null
-                            ? Icons.all_inclusive_rounded
-                            : isOvertime
-                                ? Icons.timer_off_rounded
-                                : Icons.timer_outlined,
-                        size: 10,
-                        color: remainingColor,
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                            color: kSuccessColor, shape: BoxShape.circle),
                       ),
-                      const SizedBox(width: 3),
+                      const SizedBox(width: 4),
                       Text(
-                        remainingLabel,
-                        style: TextStyle(
-                            color: remainingColor,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700),
+                        '$h:$m:$s',
+                        style: const TextStyle(
+                            color: kSuccessColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            fontFamily: 'Poppins'),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(width: 2),
-            IconButton(
-              tooltip: (session.isPackage ||
-                      (session.bookedDurationMinutes ?? 0) <= 0)
-                  ? 'Ubah durasi tidak tersedia'
-                  : 'Ubah durasi/tagihan',
-              onPressed: (session.isPackage ||
-                      (session.bookedDurationMinutes ?? 0) <= 0)
-                  ? null
-                  : () => showChangeDurationDialog(
-                        context,
-                        sessionId: session.id,
-                        consoleName: session.consoleName.isEmpty
-                            ? session.consoleType
-                            : session.consoleName,
-                        customerName: session.customerName ?? 'Umum',
-                        currentDurationMinutes:
-                            session.bookedDurationMinutes ?? 0,
-                        elapsedMinutes: session.elapsed.inMinutes,
-                        pricePerHour: session.pricePerHour,
-                        onChanged: () {
-                          context.read<ConsoleProvider>().loadOverview();
-                          context
-                              .read<DashboardSummaryProvider>()
-                              .loadSummary();
-                        },
-                      ),
-              icon: const Icon(Icons.edit_calendar_rounded),
-              iconSize: 18,
-              color: kAccentPurple,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
-            ),
-            IconButton(
-              tooltip: 'Pindah konsol',
-              onPressed: () => showMoveSessionDialog(
-                context,
-                sessionId: session.id,
-                sourceConsoleName: session.consoleName.isEmpty
-                    ? session.consoleType
-                    : session.consoleName,
-                isPackage: session.isPackage,
-                onChanged: () {
-                  context.read<ConsoleProvider>().loadOverview();
-                  context.read<SessionProvider>().loadActive();
-                  context.read<DashboardSummaryProvider>().loadSummary();
-                },
+                  Text(
+                    bookedShort == null ? 'bermain' : 'bermain · $bookedShort',
+                    style: const TextStyle(color: kTextSecondary, fontSize: 10),
+                  ),
+                  const SizedBox(height: 5),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: remainingColor.withAlpha(22),
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: remainingColor.withAlpha(60)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          endAt == null
+                              ? Icons.all_inclusive_rounded
+                              : isOvertime
+                                  ? Icons.timer_off_rounded
+                                  : Icons.timer_outlined,
+                          size: 10,
+                          color: remainingColor,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          remainingLabel,
+                          style: TextStyle(
+                              color: remainingColor,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              icon: const Icon(Icons.swap_horiz_rounded),
-              iconSize: 18,
-              color: kPrimaryBlue,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
-            ),
-            if (stickEnabled)
+            ];
+            final actions = <Widget>[
+              const SizedBox(width: 2),
               IconButton(
-                tooltip: 'Tambah stik',
-                onPressed: () => showAddStickDialog(
+                tooltip: (session.isPackage ||
+                        (session.bookedDurationMinutes ?? 0) <= 0)
+                    ? 'Ubah durasi tidak tersedia'
+                    : 'Ubah durasi/tagihan',
+                onPressed: (session.isPackage ||
+                        (session.bookedDurationMinutes ?? 0) <= 0)
+                    ? null
+                    : () => showChangeDurationDialog(
+                          context,
+                          sessionId: session.id,
+                          consoleName: session.consoleName.isEmpty
+                              ? session.consoleType
+                              : session.consoleName,
+                          customerName: session.customerName ?? 'Umum',
+                          currentDurationMinutes:
+                              session.bookedDurationMinutes ?? 0,
+                          elapsedMinutes: session.elapsed.inMinutes,
+                          pricePerHour: session.pricePerHour,
+                          onChanged: () {
+                            context.read<ConsoleProvider>().loadOverview();
+                            context
+                                .read<DashboardSummaryProvider>()
+                                .loadSummary();
+                          },
+                        ),
+                icon: const Icon(Icons.edit_calendar_rounded),
+                iconSize: 18,
+                color: kAccentPurple,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
+              ),
+              IconButton(
+                tooltip: 'Pindah konsol',
+                onPressed: () => showMoveSessionDialog(
                   context,
                   sessionId: session.id,
-                  consoleName: session.consoleName.isEmpty
+                  sourceConsoleName: session.consoleName.isEmpty
                       ? session.consoleType
                       : session.consoleName,
-                  customerName: session.customerName ?? 'Umum',
-                  includedSticks: session.console?.includedSticks ?? 2,
-                  extraStickCount: session.extraStickCount,
+                  isPackage: session.isPackage,
                   onChanged: () {
                     context.read<ConsoleProvider>().loadOverview();
                     context.read<SessionProvider>().loadActive();
                     context.read<DashboardSummaryProvider>().loadSummary();
                   },
                 ),
-                icon: const Icon(Icons.sports_esports_rounded),
+                icon: const Icon(Icons.swap_horiz_rounded),
                 iconSize: 18,
-                color: kSuccessColor,
+                color: kPrimaryBlue,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 30, minHeight: 32),
               ),
-            _NotifyRemainingButton(session: session),
-          ],
+              if (stickEnabled)
+                IconButton(
+                  tooltip: 'Tambah stik',
+                  onPressed: () => showAddStickDialog(
+                    context,
+                    sessionId: session.id,
+                    consoleName: session.consoleName.isEmpty
+                        ? session.consoleType
+                        : session.consoleName,
+                    customerName: session.customerName ?? 'Umum',
+                    includedSticks: session.console?.includedSticks ?? 2,
+                    extraStickCount: session.extraStickCount,
+                    onChanged: () {
+                      context.read<ConsoleProvider>().loadOverview();
+                      context.read<SessionProvider>().loadActive();
+                      context.read<DashboardSummaryProvider>().loadSummary();
+                    },
+                  ),
+                  icon: const Icon(Icons.sports_esports_rounded),
+                  iconSize: 18,
+                  color: kSuccessColor,
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 30, minHeight: 32),
+                ),
+              _NotifyRemainingButton(session: session),
+            ];
+            if (compact) {
+              // Layar HP sempit: aksi dipindah ke baris kedua agar tidak
+              // meluber keluar kartu (overflow).
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: infoChildren),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: actions,
+                  ),
+                ],
+              );
+            }
+            return Row(children: [...infoChildren, ...actions]);
+          },
         ),
       ),
     );
@@ -3252,10 +3281,23 @@ class _PendingPaymentsBanner extends StatelessWidget {
     if (confirmed != null) {
       // Optimistic: hapus langsung dari list tanpa tunggu polling
       prov.removePendingOptimistic(payment.id);
-      if (dialogCtx.mounted) Navigator.pop(dialogCtx); // tutup dialog list
-      showSuccessDialog(isCash
+      BuildContext? parentContext;
+      if (dialogCtx.mounted) {
+        parentContext = Navigator.of(dialogCtx).context;
+        Navigator.pop(dialogCtx); // tutup dialog list
+      }
+      await showSuccessDialog(isCash
           ? 'Pembayaran Tunai berhasil dikonfirmasi'
           : 'Pembayaran QRIS berhasil dikonfirmasi');
+      if (parentContext != null &&
+          parentContext.mounted &&
+          payment.sessionId.isNotEmpty) {
+        await showSessionReceiptDialog(
+          parentContext,
+          sessionId: payment.sessionId,
+          title: 'Struk Pembayaran',
+        );
+      }
     } else {
       showErrorDialog(prov.error ?? 'Gagal konfirmasi');
     }

@@ -9,6 +9,7 @@ import '../../providers/session_provider.dart';
 import '../../services/console_service.dart';
 
 import '../../utils/app_dialog.dart';
+import '../receipt/receipt_dialog.dart';
 import '../../widgets/payment_method_selector.dart';
 
 import '../../utils/responsive.dart';
@@ -247,28 +248,38 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
         ? ' Berlaku sampai ${DateFormat('dd/MM/yyyy HH:mm').format(expires.toLocal())}.'
         : '';
 
-    Navigator.pop(context);
+    final nav = Navigator.of(context);
+    nav.pop();
+    final parentContext = nav.context;
 
     if (widget.saveMode && savedRecovery > 0) {
-      showSuccessDialog(
+      await showSuccessDialog(
         'Sisa waktu berhasil disimpan.\n\n'
         '$savedRecovery menit.$expiryText',
         title: 'Waktu Disimpan',
       );
     } else if (savedRecovery > 0) {
-      showSuccessDialog(
+      await showSuccessDialog(
         'Sesi diakhiri.\n\n'
         '$savedRecovery menit sisa disimpan otomatis.$expiryText',
         title: 'Sesi Diakhiri',
       );
     } else if (savedBank > 0) {
-      showSuccessDialog(
+      await showSuccessDialog(
         'Sesi berhasil diakhiri.\n\n'
         '$savedBank menit sisa disimpan ke Bank Waktu member.',
         title: 'Sesi Diakhiri',
       );
     } else {
-      showSuccessDialog('Sesi berhasil diakhiri.');
+      await showSuccessDialog('Sesi berhasil diakhiri.');
+    }
+
+    if (parentContext.mounted) {
+      await showSessionReceiptDialog(
+        parentContext,
+        sessionId: widget.sessionId,
+        title: widget.saveMode ? 'Struk Simpan Waktu' : 'Struk Sesi',
+      );
     }
   }
 

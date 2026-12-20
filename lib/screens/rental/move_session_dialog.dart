@@ -43,6 +43,11 @@ Future<void> showMoveSessionDialog(
             error = result == null
                 ? (sessionProvider.error ?? 'Gagal mengambil konsol tujuan')
                 : null;
+            if (result != null && result.isNotEmpty) {
+              final stillValid =
+                  selectedId != null && result.any((c) => c.id == selectedId);
+              if (!stillValid) selectedId = result.first.id;
+            }
           });
         }
 
@@ -88,22 +93,29 @@ Future<void> showMoveSessionDialog(
                   style: const TextStyle(color: kTextSecondary, fontSize: 11),
                 ),
                 const SizedBox(height: 12),
+                if (error != null) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
+                      color: kErrorColor.withAlpha(15),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: kErrorColor.withAlpha(50)),
+                    ),
+                    child: Text(error!,
+                        style:
+                            const TextStyle(color: kErrorColor, fontSize: 11)),
+                  ),
+                  if (targets == null)
+                    OutlinedButton(
+                        onPressed: load, child: const Text('Coba Lagi')),
+                ],
                 if (loading)
                   const Padding(
                     padding: EdgeInsets.all(24),
                     child: Center(
                         child: CircularProgressIndicator(color: kPrimaryBlue)),
-                  )
-                else if (error != null)
-                  Column(
-                    children: [
-                      Text(error!,
-                          style: const TextStyle(
-                              color: kErrorColor, fontSize: 12)),
-                      const SizedBox(height: 8),
-                      OutlinedButton(
-                          onPressed: load, child: const Text('Coba Lagi')),
-                    ],
                   )
                 else if (list.isEmpty)
                   Container(
@@ -197,10 +209,7 @@ Future<void> showMoveSessionDialog(
               child: const Text('Batal'),
             ),
             ElevatedButton(
-              onPressed: submitting ||
-                      loading ||
-                      error != null ||
-                      selectedId == null
+              onPressed: submitting || loading || selectedId == null
                   ? null
                   : () async {
                       setSt(() => submitting = true);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../receipt/receipt_dialog.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../config/app_theme.dart';
@@ -398,6 +399,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
         // Tampilkan dialog sukses DULU (sebelum pop, agar context masih valid)
         showDialog(
           context: context,
+          barrierDismissible: false,
           builder: (successCtx) => AlertDialog(
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -496,15 +498,20 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
               ],
             ),
             actions: [
-              TextButton(
-                onPressed: () {
+              ElevatedButton.icon(
+                onPressed: () async {
                   Navigator.of(successCtx).pop(); // tutup dialog sukses
+                  await showSessionReceiptDialog(
+                    context,
+                    sessionId: session.id,
+                    title: 'Struk Sesi Baru',
+                  );
                   if (mounted) {
                     Navigator.of(context).pop(); // tutup dialog start session
                   }
                 },
-                child: const Text('OK',
-                    style: TextStyle(fontWeight: FontWeight.w600)),
+                icon: const Icon(Icons.receipt_long_rounded, size: 16),
+                label: const Text('Lihat Struk'),
               ),
             ],
           ),
