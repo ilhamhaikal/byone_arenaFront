@@ -46,6 +46,17 @@ class SessionProvider extends ChangeNotifier {
     }
   }
 
+  /// Pastikan sesi juga masuk ke daftar lengkap agar Riwayat langsung
+  /// menampilkan transaksi yang baru dimulai/diakhiri tanpa menunggu polling.
+  void _upsertAll(SessionModel session) {
+    final idx = _allSessions.indexWhere((s) => s.id == session.id);
+    if (idx == -1) {
+      _allSessions.insert(0, session);
+    } else {
+      _allSessions[idx] = session;
+    }
+  }
+
   Future<SessionModel?> start({
     required String consoleId,
     required int bookedDurationMinutes,
@@ -74,6 +85,7 @@ class SessionProvider extends ChangeNotifier {
         payNow: payNow,
       );
       _activeSessions.insert(0, session);
+      _upsertAll(session);
       notifyListeners();
       return session;
     } catch (e) {
@@ -87,8 +99,7 @@ class SessionProvider extends ChangeNotifier {
     try {
       final session = await _service.end(id);
       _activeSessions.removeWhere((s) => s.id == id);
-      final idx = _allSessions.indexWhere((s) => s.id == id);
-      if (idx != -1) _allSessions[idx] = session;
+      _upsertAll(session);
       notifyListeners();
       return session;
     } catch (e) {
@@ -102,6 +113,7 @@ class SessionProvider extends ChangeNotifier {
     try {
       final session = await _service.cancel(id);
       _activeSessions.removeWhere((s) => s.id == id);
+      _upsertAll(session);
       notifyListeners();
       return session;
     } catch (e) {
@@ -117,8 +129,7 @@ class SessionProvider extends ChangeNotifier {
     try {
       final session = await _service.saveTime(id);
       _activeSessions.removeWhere((s) => s.id == id);
-      final idx = _allSessions.indexWhere((s) => s.id == id);
-      if (idx != -1) _allSessions[idx] = session;
+      _upsertAll(session);
       notifyListeners();
       return session;
     } catch (e) {
@@ -235,6 +246,7 @@ class SessionProvider extends ChangeNotifier {
         notes: notes,
       );
       _activeSessions.insert(0, session);
+      _upsertAll(session);
       notifyListeners();
       return session;
     } catch (e) {
@@ -269,6 +281,7 @@ class SessionProvider extends ChangeNotifier {
         // Update sesi di list aktif
         final idx = _activeSessions.indexWhere((s) => s.id == id);
         if (idx != -1) _activeSessions[idx] = session;
+        _upsertAll(session);
         notifyListeners();
       }
       return session;
