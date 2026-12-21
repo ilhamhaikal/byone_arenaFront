@@ -2132,6 +2132,22 @@ class _TransactionCard extends StatelessWidget {
         ),
         title: Row(
           children: [
+            if (item.transactionNo > 0) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  color: typeColor.withAlpha(20),
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: typeColor.withAlpha(60)),
+                ),
+                child: Text('No. ${item.transactionNo}',
+                    style: TextStyle(
+                        color: typeColor,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700)),
+              ),
+              const SizedBox(width: 6),
+            ],
             Expanded(
               child: Text(
                 item.consoleName.isEmpty ? item.consoleType : item.consoleName,

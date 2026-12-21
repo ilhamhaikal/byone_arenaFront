@@ -22,6 +22,7 @@ class RentalTransactionModel {
   final DateTime? endTime;
   final int bookedDurationMinutes;
   final int paymentSeq;
+  final int transactionNo;
   final bool isExtension;
 
   const RentalTransactionModel({
@@ -43,6 +44,7 @@ class RentalTransactionModel {
     this.endTime,
     this.bookedDurationMinutes = 0,
     this.paymentSeq = 1,
+    this.transactionNo = 0,
     this.isExtension = false,
   });
 
@@ -73,6 +75,7 @@ class RentalTransactionModel {
       bookedDurationMinutes:
           (json['bookedDurationMinutes'] as num?)?.toInt() ?? 0,
       paymentSeq: (json['paymentSeq'] as num?)?.toInt() ?? 1,
+      transactionNo: (json['transactionNo'] as num?)?.toInt() ?? 0,
       isExtension: json['isExtension'] as bool? ?? false,
     );
   }
