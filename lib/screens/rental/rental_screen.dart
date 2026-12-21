@@ -6,7 +6,7 @@ import '../../config/app_theme.dart';
 import '../../config/permissions.dart';
 import '../../models/console_overview_model.dart';
 import '../../models/promo_bonus_model.dart';
-import '../../models/session_model.dart';
+import '../../models/rental_transaction_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/console_provider.dart';
 import '../../providers/ingredient_provider.dart';
@@ -14,6 +14,7 @@ import '../../providers/menu_provider.dart';
 import '../../providers/promo_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../providers/stick_price_provider.dart';
+import '../../services/payment_service.dart';
 import 'start_session_dialog.dart';
 import 'end_session_dialog.dart';
 import 'change_duration_dialog.dart';
@@ -1849,11 +1850,60 @@ class _HistoryTab extends StatefulWidget {
 }
 
 class _HistoryTabState extends State<_HistoryTab> {
+  final PaymentService _paymentService = PaymentService();
   DateTime? _selectedDate;
+  List<RentalTransactionModel> _items = const [];
+  bool _loading = true;
+  String? _error;
+  int _requestId = 0;
+  Timer? _timer;
 
-  bool _sameDay(DateTime a, DateTime b) {
-    final x = a.toLocal();
-    return x.year == b.year && x.month == b.month && x.day == b.day;
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    // Segarkan riwayat secara berkala agar transaksi baru (termasuk dari
+    // dashboard) langsung terlihat tanpa harus membuka ulang tab.
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) _load(silent: true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    final id = ++_requestId;
+    if (mounted && !silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
+    try {
+      final date = _selectedDate == null
+          ? null
+          : DateFormat('yyyy-MM-dd').format(_selectedDate!);
+      final items = await _paymentService.getRentalHistory(date: date);
+      if (!mounted || id != _requestId) return;
+      setState(() {
+        _items = items;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted || id != _requestId) return;
+      setState(() {
+        // Saat refresh diam-diam, pertahankan data lama agar daftar tidak
+        // berkedip kosong hanya karena gangguan jaringan sesaat.
+        if (!silent || _items.isEmpty) {
+          _error = e.toString().replaceFirst('Exception: ', '');
+        }
+        _loading = false;
+      });
+    }
   }
 
   Future<void> _pickDate() async {
@@ -1871,88 +1921,109 @@ class _HistoryTabState extends State<_HistoryTab> {
     );
     if (picked != null && mounted) {
       setState(() => _selectedDate = picked);
+      _load();
     }
+  }
+
+  void _clearDate() {
+    setState(() => _selectedDate = null);
+    _load();
+  }
+
+  Future<void> _refresh() async {
+    await _load();
+    widget.onRefresh();
   }
 
   @override
   Widget build(BuildContext context) {
     final fmt = NumberFormat('#,###', 'id');
-    return Consumer<SessionProvider>(
-      builder: (context, p, _) {
-        final all = p.allSessions.where((s) => !s.isActive).toList();
-        final history = _selectedDate == null
-            ? all
-            : all.where((s) => _sameDay(s.startTime, _selectedDate!)).toList();
-        final totalPaid =
-            history.fold<double>(0, (sum, s) => sum + s.paidAmount);
-        final totalBill = history.fold<double>(
-            0, (sum, s) => sum + (s.totalPrice ?? 0) + s.extraStickAmount);
+    final totalPaid = _items.fold<double>(0, (sum, t) => sum + t.totalPayment);
 
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text('Riwayat Sesi',
-                            style: TextStyle(
-                                color: kTextPrimary,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700)),
-                      ),
-                      if (_selectedDate != null)
-                        TextButton(
-                          onPressed: () => setState(() => _selectedDate = null),
-                          child: const Text('Semua tanggal',
-                              style: TextStyle(fontSize: 11)),
-                        ),
-                    ],
+                  const Expanded(
+                    child: Text('Riwayat Transaksi',
+                        style: TextStyle(
+                            color: kTextPrimary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700)),
                   ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${history.length} sesi • Dibayar Rp '
-                          '${fmt.format(totalPaid.toInt())}'
-                          '${totalBill != totalPaid ? ' • Tagihan Rp ${fmt.format(totalBill.toInt())}' : ''}',
-                          style: const TextStyle(
-                              color: kTextSecondary, fontSize: 11),
-                        ),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: _pickDate,
-                        icon:
-                            const Icon(Icons.calendar_month_rounded, size: 15),
-                        label: Text(
-                          _selectedDate == null
-                              ? 'Pilih tanggal'
-                              : DateFormat('dd/MM/yyyy').format(_selectedDate!),
-                          style: const TextStyle(fontSize: 11),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: kPrimaryBlue,
-                          side: BorderSide(color: kPrimaryBlue.withAlpha(80)),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 8),
-                          minimumSize: Size.zero,
-                        ),
-                      ),
-                    ],
+                  if (_selectedDate != null)
+                    TextButton(
+                      onPressed: _clearDate,
+                      child: const Text('Semua tanggal',
+                          style: TextStyle(fontSize: 11)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${_items.length} transaksi rental • Dibayar Rp '
+                      '${fmt.format(totalPaid.toInt())}',
+                      style:
+                          const TextStyle(color: kTextSecondary, fontSize: 11),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _pickDate,
+                    icon: const Icon(Icons.calendar_month_rounded, size: 15),
+                    label: Text(
+                      _selectedDate == null
+                          ? 'Pilih tanggal'
+                          : DateFormat('dd/MM/yyyy').format(_selectedDate!),
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: kPrimaryBlue,
+                      side: BorderSide(color: kPrimaryBlue.withAlpha(80)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 8),
+                      minimumSize: Size.zero,
+                    ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 6),
-            Expanded(
-              child: p.isLoading && all.isEmpty
-                  ? const Center(
-                      child: CircularProgressIndicator(color: kPrimaryBlue))
-                  : history.isEmpty
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: _loading && _items.isEmpty
+              ? const Center(
+                  child: CircularProgressIndicator(color: kPrimaryBlue))
+              : _error != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.error_outline_rounded,
+                                size: 48, color: kErrorColor),
+                            const SizedBox(height: 10),
+                            Text(_error!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: kErrorColor)),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                                onPressed: _load,
+                                child: const Text('Coba Lagi')),
+                          ],
+                        ),
+                      ),
+                    )
+                  : _items.isEmpty
                       ? Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -1961,9 +2032,9 @@ class _HistoryTabState extends State<_HistoryTab> {
                                   size: 64, color: kTextSecondary),
                               const SizedBox(height: 12),
                               Text(
-                                all.isEmpty
-                                    ? 'Belum ada riwayat sesi'
-                                    : 'Tidak ada sesi pada tanggal '
+                                _selectedDate == null
+                                    ? 'Belum ada transaksi'
+                                    : 'Tidak ada transaksi pada tanggal '
                                         '${DateFormat('dd/MM/yyyy').format(_selectedDate!)}',
                                 style: const TextStyle(
                                     color: kTextSecondary, fontSize: 14),
@@ -1974,25 +2045,23 @@ class _HistoryTabState extends State<_HistoryTab> {
                       : RefreshIndicator(
                           color: kPrimaryBlue,
                           backgroundColor: kSurface,
-                          onRefresh: () async => widget.onRefresh(),
+                          onRefresh: _refresh,
                           child: ListView.builder(
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                            itemCount: history.length,
+                            itemCount: _items.length,
                             itemBuilder: (ctx, i) =>
-                                _HistoryCard(session: history[i]),
+                                _TransactionCard(item: _items[i]),
                           ),
                         ),
-            ),
-          ],
-        );
-      },
+        ),
+      ],
     );
   }
 }
 
-class _HistoryCard extends StatelessWidget {
-  final SessionModel session;
-  const _HistoryCard({required this.session});
+class _TransactionCard extends StatelessWidget {
+  final RentalTransactionModel item;
+  const _TransactionCard({required this.item});
 
   Color _typeColor(String type) {
     switch (type) {
@@ -2007,26 +2076,28 @@ class _HistoryCard extends StatelessWidget {
     }
   }
 
+  Color get _statusColor {
+    switch (item.sessionStatus) {
+      case 'completed':
+        return kSuccessColor;
+      case 'active':
+        return kPrimaryBlue;
+      case 'interrupted':
+        return kWarningColor;
+      case 'recovered':
+        return kWarningColor;
+      default:
+        return kErrorColor;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final fmt = DateFormat('dd MMM · HH:mm', 'id');
-    final isCompleted = session.isCompleted;
-    final bill = (session.totalPrice ?? 0) + session.extraStickAmount;
-    final isInterrupted = session.isInterrupted;
-    final isExpired = isInterrupted &&
-        session.savedTimeExpiresAt != null &&
-        session.savedTimeExpiresAt!.isBefore(DateTime.now());
-    final statusColor = isCompleted
-        ? kSuccessColor
-        : isInterrupted
-            ? (isExpired ? kTextSecondary : kWarningColor)
-            : kErrorColor;
-    final statusLabel = isCompleted
-        ? 'Selesai'
-        : isInterrupted
-            ? (isExpired ? 'Kedaluwarsa' : 'Disimpan')
-            : 'Dibatalkan';
-    final typeColor = _typeColor(session.consoleType);
+    final fmt = NumberFormat('#,###', 'id');
+    final dateFmt = DateFormat('dd MMM yyyy • HH:mm', 'id');
+    final typeColor = _typeColor(item.consoleType);
+    final paidAt =
+        item.paidAt == null ? '-' : dateFmt.format(item.paidAt!.toLocal());
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -2038,9 +2109,9 @@ class _HistoryCard extends StatelessWidget {
       child: ListTile(
         onTap: () => showSessionReceiptDialog(
           context,
-          sessionId: session.id,
+          sessionId: item.sessionId,
           title:
-              'Struk ${session.consoleName.isEmpty ? session.consoleType : session.consoleName}',
+              'Struk ${item.consoleName.isEmpty ? 'Transaksi' : item.consoleName}',
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         leading: Container(
@@ -2052,86 +2123,76 @@ class _HistoryCard extends StatelessWidget {
             border: Border.all(color: typeColor.withAlpha(80), width: 0.5),
           ),
           child: Icon(
-            session.consoleType == 'AndroidTV'
-                ? Icons.tv_outlined
-                : Icons.sports_esports,
+            item.isExtension
+                ? Icons.more_time_rounded
+                : Icons.receipt_long_rounded,
             color: typeColor,
             size: 22,
           ),
         ),
-        title: Text(
-          session.consoleName.isNotEmpty
-              ? session.consoleName
-              : session.consoleType,
-          style: const TextStyle(
-              color: kTextPrimary, fontWeight: FontWeight.w600, fontSize: 14),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                item.consoleName.isEmpty ? item.consoleType : item.consoleName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    color: kTextPrimary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13),
+              ),
+            ),
+            Text('Rp ${fmt.format(item.totalPayment.toInt())}',
+                style: const TextStyle(
+                    color: kSuccessColor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13)),
+          ],
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(fmt.format(session.startTime),
+            Text('${item.customerName} • ${item.transactionLabel}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: kTextSecondary, fontSize: 11)),
-            Text(session.customerName ?? 'Umum',
-                style: const TextStyle(color: kTextSecondary, fontSize: 11)),
-            if (isInterrupted && session.remainingRecoveryMinutes > 0)
-              Text(
-                'Sisa ${session.remainingRecoveryMinutes} menit'
-                '${isExpired ? ' • kedaluwarsa' : session.savedTimeExpiresAt != null ? ' • s/d ${fmt.format(session.savedTimeExpiresAt!.toLocal())}' : ''}',
-                style: const TextStyle(color: kWarningColor, fontSize: 10),
-              ),
+            Text('$paidAt • ${item.methodLabel}',
+                style: const TextStyle(color: kTextSecondary, fontSize: 10)),
+            if (item.notes.isNotEmpty)
+              Text(item.notes,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: kTextSecondary, fontSize: 10)),
           ],
         ),
         trailing: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(
-              'Rp ${NumberFormat('#,###', 'id').format(session.paidAmount.toInt())}',
-              style: const TextStyle(
-                  color: kTextPrimary,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13),
-            ),
-            const Text('dibayar',
-                style: TextStyle(color: kTextSecondary, fontSize: 9)),
-            if (bill.round() != session.paidAmount.round()) ...[
-              const SizedBox(height: 1),
-              Text(
-                'tagihan Rp ${NumberFormat('#,###', 'id').format(bill.toInt())}',
-                style: const TextStyle(color: kTextSecondary, fontSize: 9),
-              ),
-            ],
-            if (session.extraStickAmount > 0) ...[
-              const SizedBox(height: 1),
-              Text(
-                'termasuk stik Rp ${NumberFormat('#,###', 'id').format(session.extraStickAmount.toInt())}',
-                style: const TextStyle(color: kSuccessColor, fontSize: 9),
-              ),
-            ],
-            const SizedBox(height: 4),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: statusColor.withAlpha(25),
-                borderRadius: BorderRadius.circular(6),
+                color: _statusColor.withAlpha(22),
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(color: _statusColor.withAlpha(60)),
               ),
-              child: Text(
-                statusLabel,
-                style: TextStyle(
-                    color: statusColor,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600),
-              ),
+              child: Text(item.sessionStatusLabel,
+                  style: TextStyle(
+                      color: _statusColor,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700)),
             ),
+            const SizedBox(height: 4),
+            const Icon(Icons.chevron_right_rounded,
+                size: 16, color: kTextSecondary),
           ],
         ),
-        isThreeLine: true,
       ),
     );
   }
 }
 
-// ── Tombol volume TV per unit ──────────────────────────────────────────────
 class _TvVolumeButtons extends StatelessWidget {
   final String consoleId;
   const _TvVolumeButtons({required this.consoleId});

@@ -1,5 +1,6 @@
 import '../config/api_config.dart';
 import '../models/payment_model.dart';
+import '../models/rental_transaction_model.dart';
 import '../models/pending_payments_response.dart';
 import '../models/session_payments_summary.dart';
 import 'api_service.dart';
@@ -12,6 +13,20 @@ class PaymentService {
     return PaymentModel.fromJson(response['data'] as Map<String, dynamic>);
   }
 
+  /// Riwayat transaksi rental (satu baris per pembayaran lunas).
+  /// [date] format YYYY-MM-DD; null = semua tanggal. Filter backend memakai
+  /// tanggal bayar (paid_at) agar sama dengan dasar tanggal laporan.
+  Future<List<RentalTransactionModel>> getRentalHistory({String? date}) async {
+    final response = await _api.get(
+      '${ApiConfig.payments}/history',
+      date == null || date.isEmpty ? null : {'date': date},
+    );
+    final List data = response['data'] ?? [];
+    return data
+        .map((e) => RentalTransactionModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
   Future<PaymentModel> getBySession(String sessionId) async {
     final response = await _api.get('${ApiConfig.sessions}/$sessionId/payment');
     return PaymentModel.fromJson(response['data'] as Map<String, dynamic>);
@@ -22,8 +37,10 @@ class PaymentService {
   /// Sumber kebenaran tunggal untuk total tagihan sesi — jangan hitung ulang
   /// di frontend (lihat docs/FRONTEND_SESSION_PAYMENT_FIX_GUIDE.md).
   Future<SessionPaymentsSummary> getAllBySession(String sessionId) async {
-    final response = await _api.get('${ApiConfig.sessions}/$sessionId/payments');
-    return SessionPaymentsSummary.fromJson(response['data'] as Map<String, dynamic>);
+    final response =
+        await _api.get('${ApiConfig.sessions}/$sessionId/payments');
+    return SessionPaymentsSummary.fromJson(
+        response['data'] as Map<String, dynamic>);
   }
 
   /// [voucherCode] opsional — kode voucher diskon
@@ -38,7 +55,8 @@ class PaymentService {
       'sessionId': sessionId,
       'cashReceived': cashReceived,
       'paymentMethod': paymentMethod,
-      if (voucherCode != null && voucherCode.isNotEmpty) 'voucherCode': voucherCode,
+      if (voucherCode != null && voucherCode.isNotEmpty)
+        'voucherCode': voucherCode,
       if (notes != null && notes.isNotEmpty) 'notes': notes,
     });
     return PaymentModel.fromJson(response['data'] as Map<String, dynamic>);

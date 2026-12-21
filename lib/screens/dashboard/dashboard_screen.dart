@@ -996,10 +996,10 @@ class _HomeTabState extends State<_HomeTab> {
                       SliverToBoxAdapter(
                         child: _InterruptedSessionsBanner(
                           sessions: dashSummary.activeInterruptedSessions,
-                          // Pemulihan tetap khusus admin (lihat AdminOnly di
-                          // route /sessions/:id/recover), tetapi notifikasi
-                          // simpan waktu harus tetap terlihat oleh kasir.
-                          canRecover: auth.user?.role != 'kasir',
+                          // Pemulihan waktu tersimpan boleh dilakukan admin
+                          // maupun kasir yang punya izin tulis menu Rental.
+                          canRecover:
+                              app_perms.canWriteMenu(auth.user, 'rental'),
                           onNewRental: () {
                             context
                                 .findAncestorStateOfType<
@@ -3554,7 +3554,7 @@ class _InterruptedSessionsBannerState
           ],
         ),
         content: SizedBox(
-          width: Responsive.dialogWidth(context, max: 420.0),
+          width: Responsive.dialogWidth(ctx, max: 420.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -3661,7 +3661,7 @@ class _InterruptedSessionsBannerState
           title: Text('Daftar Sesi Terputus (${items.length})',
               style: const TextStyle(color: kTextPrimary)),
           content: SizedBox(
-            width: Responsive.dialogWidth(context, max: 540.0),
+            width: Responsive.dialogWidth(ctx, max: 540.0),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 420),
               child: ListView.separated(
@@ -3691,7 +3691,7 @@ class _InterruptedSessionsBannerState
                           const TextStyle(color: kTextSecondary, fontSize: 10),
                     ),
                     trailing: !widget.canRecover
-                        ? const Text('Khusus admin',
+                        ? const Text('Tidak berizin',
                             style:
                                 TextStyle(color: kTextSecondary, fontSize: 10))
                         : isLoading
@@ -3793,10 +3793,10 @@ class _InterruptedSessionsBannerState
           Text(
             widget.canRecover
                 ? 'Sisa waktu dari listrik mati, TV offline, atau simpan waktu '
-                    'non-member. Bisa dilanjutkan admin dengan voucher GRATIS '
+                    'non-member. Bisa dilanjutkan admin/kasir dengan voucher GRATIS '
                     'sebelum kedaluwarsa.'
                 : 'Sisa waktu dari listrik mati, TV offline, atau simpan waktu '
-                    'non-member. Minta admin untuk melanjutkan sebelum '
+                    'non-member. Minta petugas berizin (admin/kasir) untuk melanjutkan sebelum '
                     'kedaluwarsa.',
             style: const TextStyle(color: kTextSecondary, fontSize: 11),
           ),
