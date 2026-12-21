@@ -13,7 +13,8 @@ class PaymentModel {
   final double totalPayment;
   final double cashReceived;
   final double changeAmount;
-  final double discountAmount; // nominal diskon yang diberikan
+  final double discountAmount; // diskon voucher / manual
+  final double autoDiscountAmount; // diskon otomatis (happy hour, member, dll)
   final String paymentMethod; // cash
   final String paymentStatus; // pending, paid, refunded
   final String? notes;
@@ -32,6 +33,7 @@ class PaymentModel {
     required this.cashReceived,
     required this.changeAmount,
     this.discountAmount = 0,
+    this.autoDiscountAmount = 0,
     required this.paymentMethod,
     required this.paymentStatus,
     this.notes,
@@ -58,6 +60,7 @@ class PaymentModel {
       cashReceived: (json['cashReceived'] as num?)?.toDouble() ?? 0,
       changeAmount: (json['changeAmount'] as num?)?.toDouble() ?? 0,
       discountAmount: (json['discountAmount'] as num?)?.toDouble() ?? 0,
+      autoDiscountAmount: (json['autoDiscountAmount'] as num?)?.toDouble() ?? 0,
       paymentMethod: (json['paymentMethod'] as String?) ?? 'cash',
       paymentStatus: (json['paymentStatus'] as String?) ?? 'pending',
       notes: json['notes'] as String?,

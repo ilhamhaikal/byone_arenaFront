@@ -322,14 +322,18 @@ class _PanelTab extends StatelessWidget {
           onRefresh: () async => p.loadOverview(),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              // Grid columns berdasarkan lebar layar
-              final crossAxisCount = constraints.maxWidth >= 1200
+              // Grid columns berdasarkan lebar layar. Di HP (<520px)
+              // gunakan SATU kolom agar tombol dan teks kartu tidak terpotong.
+              final w = constraints.maxWidth;
+              final crossAxisCount = w >= 1400
                   ? 5
-                  : constraints.maxWidth >= 900
+                  : w >= 1100
                       ? 4
-                      : constraints.maxWidth >= 600
+                      : w >= 760
                           ? 3
-                          : 2;
+                          : w >= 520
+                              ? 2
+                              : 1;
 
               // Build grid rows manually (karena card height bervariasi)
               final rows = <List<ConsoleOverviewModel>>[];

@@ -12,10 +12,12 @@ import android.media.tv.TvInputInfo
 import android.media.tv.TvInputManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -57,6 +59,56 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
         private const val CHANNEL = "byone/device"
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        applyKioskScreen()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Terapkan ulang setiap kali Activity tampil (termasuk setelah TV
+        // bangun dari standby), supaya screensaver tidak menutup aplikasi.
+        applyKioskScreen()
+    }
+
+    /// Kiosk TV:
+    /// - FLAG_KEEP_SCREEN_ON mencegah layar tidur/daydream Android.
+    /// - Matikan screensaver/daydream lewat Settings bila izin diberikan
+    ///   (WRITE_SECURE_SETTINGS — bisa di-grant via ADB).
+    private fun applyKioskScreen() {
+        try {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } catch (_: Exception) {
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            try {
+                setShowWhenLocked(true)
+                setTurnScreenOn(true)
+            } catch (_: Exception) {
+            }
+        }
+        try {
+            Settings.Secure.putInt(
+                contentResolver,
+                "screensaver_enabled",
+                0
+            )
+            Settings.Secure.putInt(
+                contentResolver,
+                "screensaver_activate_on_sleep",
+                0
+            )
+            Settings.Secure.putInt(
+                contentResolver,
+                "screensaver_activate_on_dock",
+                0
+            )
+        } catch (_: Exception) {
+            // Izin WRITE_SECURE_SETTINGS belum diberikan — FLAG_KEEP_SCREEN_ON
+            // tetap mencegah screensaver Android aktif.
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
@@ -66,6 +118,11 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
         ).setMethodCallHandler { call, result ->
 
             when (call.method) {
+
+                "applyKioskMode" -> {
+                    applyKioskScreen()
+                    result.success(true)
+                }
 
                 "isAndroidTV" -> {
 

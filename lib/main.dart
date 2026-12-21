@@ -132,6 +132,10 @@ class _AppRootState extends State<_AppRoot> {
 
   Future<void> _loadRole() async {
     _isAndroidTv = await DeviceService.isAndroidTV();
+    if (_isAndroidTv) {
+      // Kiosk TV: jangan biarkan layar tidur/screensaver menutupi aplikasi.
+      await DeviceService.applyKioskMode();
+    }
 
     debugPrint("======================");
     debugPrint("ANDROID TV : $_isAndroidTv");

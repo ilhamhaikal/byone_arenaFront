@@ -9,6 +9,7 @@ import 'package:printing/printing.dart';
 import '../../config/app_theme.dart';
 import '../../config/brand_config.dart';
 import '../../models/food_order_model.dart';
+import '../../models/payment_model.dart';
 import '../../models/session_model.dart';
 import '../../models/session_payments_summary.dart';
 import '../../services/food_order_service.dart';
@@ -27,17 +28,63 @@ class SessionReceiptData {
     required this.foodOrders,
   });
 
+  List<PaymentModel> get activePayments =>
+      payments.payments.where((p) => p.paymentStatus != 'refunded').toList();
+
+  bool get hasPayments => activePayments.isNotEmpty;
+
   double get foodTotal => foodOrders
       .where((o) => o.status != 'cancelled')
       .fold(0.0, (sum, o) => sum + (o.totalAmount - o.discountAmount));
 
-  double get rentalBill => (session.totalPrice ?? 0) + session.extraStickAmount;
+  /// Subtotal rental SEBELUM diskon. Payment adalah sumber kebenaran; jika
+  /// belum ada payment (mis. sesi gratis tanpa baris pembayaran), pakai
+  /// total_price sesi sebagai fallback.
+  double get rentalSubtotal {
+    if (!hasPayments) {
+      return (session.totalPrice ?? 0) + session.extraStickAmount;
+    }
+    return activePayments.fold(0.0, (sum, p) => sum + p.amount);
+  }
 
-  double get grandBill => rentalBill + foodTotal;
+  /// Diskon dari voucher (termasuk voucher GRATIS 100%).
+  double get voucherDiscount => activePayments
+      .where((p) => p.voucherId != null)
+      .fold(0.0, (sum, p) => sum + p.discountAmount);
+
+  /// Diskon manual + diskon otomatis (happy hour/member, dsb).
+  double get otherDiscount => activePayments.fold(0.0, (sum, p) {
+        final manual = p.voucherId == null ? p.discountAmount : 0.0;
+        return sum + manual + p.autoDiscountAmount;
+      });
+
+  double get discountTotal => voucherDiscount + otherDiscount;
+
+  double get rentalTotal =>
+      (rentalSubtotal - discountTotal).clamp(0, double.infinity);
+
+  double get grandBill => rentalTotal + foodTotal;
 
   double get totalPaid => payments.totalPaid + foodTotal;
 
   double get remaining => (grandBill - totalPaid).clamp(0, double.infinity);
+
+  /// Voucher yang dipakai, dikelompokkan per kode untuk baris ringkasan.
+  Map<String, double> get voucherLines {
+    final map = <String, double>{};
+    for (final p in activePayments) {
+      if (p.voucherId == null || p.discountAmount <= 0) continue;
+      final code = p.voucher?.code;
+      final label = (code != null && code.isNotEmpty)
+          ? code
+          : (p.voucher?.name ?? 'Voucher');
+      map[label] = (map[label] ?? 0) + p.discountAmount;
+    }
+    return map;
+  }
+
+  /// Tagihan nol karena voucher GRATIS / diskon penuh.
+  bool get isFullyFree => grandBill <= 0 && totalPaid <= 0;
 
   String get invoiceNumber =>
       'INV-${session.id.replaceAll('-', '').substring(0, 8).toUpperCase()}';
@@ -322,7 +369,7 @@ class _ReceiptView extends StatelessWidget {
           ),
           const Divider(color: kBorderColor, height: 18),
           ...rows,
-          if (data.payments.payments.isNotEmpty) ...[
+          if (data.activePayments.isNotEmpty) ...[
             const Divider(color: kBorderColor, height: 18),
             const Text('PEMBAYARAN',
                 style: TextStyle(
@@ -330,44 +377,8 @@ class _ReceiptView extends StatelessWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1)),
-            const SizedBox(height: 4),
-            ...data.payments.payments
-                .where((p) => p.paymentStatus != 'refunded')
-                .map(
-                  (p) => Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            p.notes?.isNotEmpty == true
-                                ? p.notes!
-                                : (p.paymentMethod == 'cash'
-                                    ? 'Tunai'
-                                    : p.paymentMethod.toUpperCase()),
-                            style: const TextStyle(
-                                color: kTextPrimary, fontSize: 11),
-                          ),
-                        ),
-                        Text('Rp ${fmt.format(p.totalPayment.toInt())}',
-                            style: TextStyle(
-                                color: p.paymentStatus == 'paid'
-                                    ? kSuccessColor
-                                    : kWarningColor,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600)),
-                        const SizedBox(width: 6),
-                        Text(p.paymentStatus == 'paid' ? 'LUNAS' : 'PENDING',
-                            style: TextStyle(
-                                color: p.paymentStatus == 'paid'
-                                    ? kSuccessColor
-                                    : kWarningColor,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w700)),
-                      ],
-                    ),
-                  ),
-                ),
+            for (var i = 0; i < data.activePayments.length; i++)
+              _paymentBlock(data.activePayments[i], i, fmt),
           ],
           if (data.foodOrders.isNotEmpty) ...[
             const Divider(color: kBorderColor, height: 18),
@@ -405,10 +416,41 @@ class _ReceiptView extends StatelessWidget {
             ],
           ],
           const Divider(color: kBorderColor, height: 18),
-          _totalRow('Tagihan rental', data.rentalBill, fmt),
+          if (data.discountTotal > 0) ...[
+            _totalRow('Subtotal rental', data.rentalSubtotal, fmt),
+            for (final v in data.voucherLines.entries)
+              _totalRow('Voucher ${v.key}', -v.value, fmt,
+                  color: kSuccessColor),
+            if (data.otherDiscount > 0)
+              _totalRow('Diskon', -data.otherDiscount, fmt,
+                  color: kSuccessColor),
+            _totalRow('Total rental', data.rentalTotal, fmt),
+          ] else
+            _totalRow('Tagihan rental', data.rentalTotal, fmt),
           if (data.foodTotal > 0)
             _totalRow('Makanan/Minuman', data.foodTotal, fmt),
           _totalRow('Total tagihan', data.grandBill, fmt, bold: true),
+          if (data.isFullyFree)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Center(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: kSuccessColor.withAlpha(20),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: kSuccessColor.withAlpha(80)),
+                  ),
+                  child: const Text('GRATIS',
+                      style: TextStyle(
+                          color: kSuccessColor,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1)),
+                ),
+              ),
+            ),
           _totalRow('Total dibayar', data.totalPaid, fmt, color: kSuccessColor),
           if (data.remaining > 0)
             _totalRow('Sisa tagihan', data.remaining, fmt,
@@ -418,6 +460,69 @@ class _ReceiptView extends StatelessWidget {
             child: Text('Terima kasih telah bermain di Byone Arena',
                 style: TextStyle(color: kTextSecondary, fontSize: 9)),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _paymentBlock(PaymentModel p, int index, NumberFormat fmt) {
+    final paid = p.paymentStatus == 'paid';
+    final statusColor = paid ? kSuccessColor : kWarningColor;
+    final method = switch (p.paymentMethod.toLowerCase()) {
+      'cash' => 'Tunai',
+      'qris' => 'QRIS',
+      'transfer' => 'Transfer',
+      final m => m.toUpperCase(),
+    };
+    final time = p.paidAt != null
+        ? DateFormat('dd/MM HH:mm').format(p.paidAt!.toLocal())
+        : DateFormat('dd/MM HH:mm').format(p.createdAt.toLocal());
+    final hasAdj = p.discountAmount > 0 || p.autoDiscountAmount > 0;
+    final voucherLabel = p.voucher?.code.isNotEmpty == true
+        ? 'Voucher ${p.voucher!.code}'
+        : 'Voucher';
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text('#${index + 1} $method • $time',
+                    style: const TextStyle(
+                        color: kTextPrimary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600)),
+              ),
+              Text(paid ? 'LUNAS' : 'PENDING',
+                  style: TextStyle(
+                      color: statusColor,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700)),
+            ],
+          ),
+          if (hasAdj) ...[
+            const SizedBox(height: 3),
+            _totalRow('Tagihan', p.amount, fmt),
+            if (p.voucherId != null && p.discountAmount > 0)
+              _totalRow(voucherLabel, -p.discountAmount, fmt,
+                  color: kSuccessColor),
+            if (p.voucherId == null && p.discountAmount > 0)
+              _totalRow('Diskon', -p.discountAmount, fmt, color: kSuccessColor),
+            if (p.autoDiscountAmount > 0)
+              _totalRow('Diskon otomatis', -p.autoDiscountAmount, fmt,
+                  color: kSuccessColor),
+          ],
+          _totalRow(paid ? 'Dibayar' : 'Tagihan', p.totalPayment, fmt,
+              color: statusColor, bold: hasAdj),
+          if (p.notes?.isNotEmpty == true)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(p.notes!,
+                  style: const TextStyle(color: kTextSecondary, fontSize: 9)),
+            ),
         ],
       ),
     );
@@ -505,30 +610,13 @@ Future<Uint8List> _buildPdf(SessionReceiptData data) async {
             1: const pw.FlexColumnWidth(),
           },
         ),
-        if (data.payments.payments.isNotEmpty) ...[
+        if (data.activePayments.isNotEmpty) ...[
           pw.SizedBox(height: 10),
           pw.Text('PEMBAYARAN',
               style: const pw.TextStyle(
                   fontSize: 9, fontWeight: pw.FontWeight.bold)),
-          pw.TableHelper.fromTextArray(
-            headers: const ['Keterangan', 'Nominal', 'Status'],
-            data: data.payments.payments
-                .where((p) => p.paymentStatus != 'refunded')
-                .map((p) => [
-                      p.notes?.isNotEmpty == true
-                          ? p.notes!
-                          : (p.paymentMethod == 'cash'
-                              ? 'Tunai'
-                              : p.paymentMethod.toUpperCase()),
-                      'Rp ${fmt.format(p.totalPayment.toInt())}',
-                      p.paymentStatus == 'paid' ? 'LUNAS' : 'PENDING',
-                    ])
-                .toList(),
-            border: null,
-            headerStyle:
-                const pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
-            cellStyle: const pw.TextStyle(fontSize: 8),
-          ),
+          for (var i = 0; i < data.activePayments.length; i++)
+            ..._pdfPayment(data.activePayments[i], i, fmt),
         ],
         if (data.foodOrders.isNotEmpty) ...[
           pw.SizedBox(height: 10),
@@ -556,10 +644,26 @@ Future<Uint8List> _buildPdf(SessionReceiptData data) async {
         ],
         pw.SizedBox(height: 12),
         pw.Divider(),
-        _pdfTotal('Tagihan rental', data.rentalBill, fmt),
+        if (data.discountTotal > 0) ...[
+          _pdfTotal('Subtotal rental', data.rentalSubtotal, fmt),
+          for (final v in data.voucherLines.entries)
+            _pdfTotal('Voucher ${v.key}', -v.value, fmt),
+          if (data.otherDiscount > 0)
+            _pdfTotal('Diskon', -data.otherDiscount, fmt),
+          _pdfTotal('Total rental', data.rentalTotal, fmt),
+        ] else
+          _pdfTotal('Tagihan rental', data.rentalTotal, fmt),
         if (data.foodTotal > 0)
           _pdfTotal('Makanan/Minuman', data.foodTotal, fmt),
         _pdfTotal('Total tagihan', data.grandBill, fmt, bold: true),
+        if (data.isFullyFree) ...[
+          pw.SizedBox(height: 4),
+          pw.Center(
+            child: pw.Text('GRATIS',
+                style: const pw.TextStyle(
+                    fontSize: 10, fontWeight: pw.FontWeight.bold)),
+          ),
+        ],
         _pdfTotal('Total dibayar', data.totalPaid, fmt),
         if (data.remaining > 0) _pdfTotal('Sisa tagihan', data.remaining, fmt),
         pw.SizedBox(height: 12),
@@ -570,6 +674,53 @@ Future<Uint8List> _buildPdf(SessionReceiptData data) async {
     ),
   );
   return doc.save();
+}
+
+Iterable<pw.Widget> _pdfPayment(
+    PaymentModel p, int index, NumberFormat fmt) sync* {
+  final paid = p.paymentStatus == 'paid';
+  final method = switch (p.paymentMethod.toLowerCase()) {
+    'cash' => 'Tunai',
+    'qris' => 'QRIS',
+    'transfer' => 'Transfer',
+    final m => m.toUpperCase(),
+  };
+  final time = p.paidAt != null
+      ? DateFormat('dd/MM HH:mm').format(p.paidAt!.toLocal())
+      : DateFormat('dd/MM HH:mm').format(p.createdAt.toLocal());
+  final hasAdj = p.discountAmount > 0 || p.autoDiscountAmount > 0;
+  final voucherLabel = p.voucher?.code.isNotEmpty == true
+      ? 'Voucher ${p.voucher!.code}'
+      : 'Voucher';
+
+  yield pw.SizedBox(height: 6);
+  yield pw.Row(
+    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+    children: [
+      pw.Text('#${index + 1} $method • $time',
+          style:
+              const pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
+      pw.Text(paid ? 'LUNAS' : 'PENDING',
+          style: const pw.TextStyle(fontSize: 8)),
+    ],
+  );
+  if (hasAdj) {
+    yield _pdfTotal('Tagihan', p.amount, fmt);
+    if (p.voucherId != null && p.discountAmount > 0) {
+      yield _pdfTotal(voucherLabel, -p.discountAmount, fmt);
+    }
+    if (p.voucherId == null && p.discountAmount > 0) {
+      yield _pdfTotal('Diskon', -p.discountAmount, fmt);
+    }
+    if (p.autoDiscountAmount > 0) {
+      yield _pdfTotal('Diskon otomatis', -p.autoDiscountAmount, fmt);
+    }
+  }
+  yield _pdfTotal(paid ? 'Dibayar' : 'Tagihan', p.totalPayment, fmt,
+      bold: hasAdj);
+  if (p.notes?.isNotEmpty == true) {
+    yield pw.Text(p.notes!, style: const pw.TextStyle(fontSize: 7));
+  }
 }
 
 pw.Widget _pdfTotal(String label, double value, NumberFormat fmt,
@@ -583,7 +734,10 @@ pw.Widget _pdfTotal(String label, double value, NumberFormat fmt,
             style: pw.TextStyle(
                 fontSize: bold ? 10 : 8,
                 fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal)),
-        pw.Text('Rp ${fmt.format(value.toInt())}',
+        pw.Text(
+            value < 0
+                ? '-Rp ${fmt.format((-value).toInt())}'
+                : 'Rp ${fmt.format(value.toInt())}',
             style: pw.TextStyle(
                 fontSize: bold ? 10 : 8,
                 fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal)),
