@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../config/app_theme.dart';
 import '../../config/permissions.dart' as app_perms;
+import '../../services/app_info_service.dart';
 import '../../config/feature_flags.dart';
 import '../../config/brand_config.dart';
 import '../../models/session_model.dart';
@@ -462,6 +463,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             _LogoutButton(
               onOpenDeposit: () => setPageByKey('deposit'),
             ),
+            const _SidebarVersion(),
             const SizedBox(height: 8),
           ],
         ),
@@ -2229,6 +2231,29 @@ class _QuickBtn extends StatelessWidget {
 }
 
 // ── Existing Logout Button ────────────────────────────────────────────────
+class _SidebarVersion extends StatelessWidget {
+  const _SidebarVersion();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String>(
+      future: AppInfoService.versionLabel(),
+      builder: (context, snapshot) {
+        final label = snapshot.data ?? '';
+        if (label.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: Text(
+            'Versi $label',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: kTextSecondary, fontSize: 9),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _LogoutButton extends StatelessWidget {
   final VoidCallback? onOpenDeposit;
   const _LogoutButton({this.onOpenDeposit});

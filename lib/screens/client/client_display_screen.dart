@@ -6,6 +6,7 @@ import '../../config/app_theme.dart';
 import '../../config/brand_config.dart';
 import '../../models/tv_notification_model.dart';
 import '../../providers/client_provider.dart';
+import '../../services/app_info_service.dart';
 import '../../services/app_update_service.dart';
 import '../../services/device_service.dart';
 import '../../services/native_overlay_service.dart';
@@ -570,6 +571,12 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
                   onDismiss: () => setState(() => _kioskBannerDismissed = true),
                 ),
               ),
+            // ── Versi aplikasi (pojok kiri bawah, sejajar jam) ───────
+            const Positioned(
+              bottom: 10,
+              left: 12,
+              child: _AppVersionBadge(),
+            ),
             // ── System indicator ─────────────────────────────────────
             const Positioned(
               bottom: 10,
@@ -1858,6 +1865,47 @@ class _KioskSetupBanner extends StatelessWidget {
               tooltip: 'Nanti',
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AppVersionBadge extends StatefulWidget {
+  const _AppVersionBadge();
+
+  @override
+  State<_AppVersionBadge> createState() => _AppVersionBadgeState();
+}
+
+class _AppVersionBadgeState extends State<_AppVersionBadge> {
+  String _label = '';
+
+  @override
+  void initState() {
+    super.initState();
+    AppInfoService.versionLabel().then((v) {
+      if (mounted) setState(() => _label = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_label.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0x8005050A),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0x20FFFFFF), width: 0.5),
+      ),
+      child: Text(
+        _label,
+        style: const TextStyle(
+          color: Color(0x99FFFFFF),
+          fontSize: 9,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0.3,
         ),
       ),
     );
