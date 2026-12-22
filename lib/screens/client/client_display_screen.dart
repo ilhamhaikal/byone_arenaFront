@@ -6,6 +6,8 @@ import '../../config/app_theme.dart';
 import '../../config/brand_config.dart';
 import '../../models/tv_notification_model.dart';
 import '../../providers/client_provider.dart';
+import '../../services/app_update_service.dart';
+import '../../services/device_service.dart';
 import '../../services/native_overlay_service.dart';
 import '../../widgets/idle_screensaver.dart';
 
@@ -17,7 +19,7 @@ class ClientDisplayScreen extends StatefulWidget {
 }
 
 class _ClientDisplayScreenState extends State<ClientDisplayScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   Timer? _ticker;
   Timer? _notifTimer;
   int _lastNotifSeq = 0;
@@ -28,6 +30,12 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
   // menit, dan keduanya muncul lagi setelah sesi di-extend.
   bool _warning10Shown = false;
   bool _warning5Shown = false;
+
+  // Kiosk setup (aksesibilitas/home) + update APK.
+  Timer? _updateTimer;
+  bool _accessibilityEnabled = true;
+  bool _isDefaultHome = true;
+  bool _kioskBannerDismissed = false;
 
   // ── Local remaining-time tracker (clock-sync safe) ─────────────────
   // JANGAN hitung sisa waktu dari endScheduledAt.difference(DateTime.now())
@@ -66,11 +74,20 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ClientProvider>().startPolling(interval: 10);
+      _refreshKioskStatus();
+      AppUpdateService.checkAndPrompt(context);
     });
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) _onTick();
+    });
+    _updateTimer = Timer.periodic(const Duration(hours: 6), (_) {
+      if (!mounted) return;
+      if (context.read<ClientProvider>().state == ClientDisplayState.idle) {
+        AppUpdateService.checkAndPrompt(context, force: true);
+      }
     });
 
     // Transisi crossfade antar state (800ms)
@@ -88,11 +105,29 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
     _notifTimer?.cancel();
     _warningDismissTimer?.cancel();
     _overtimeAutoIdleTimer?.cancel();
+    _updateTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _transCtrl.dispose();
     if (_overlayStarted) {
       NativeOverlayService.stop();
     }
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshKioskStatus();
+  }
+
+  Future<void> _refreshKioskStatus() async {
+    final acc = await DeviceService.isAccessibilityEnabled();
+    final home = await DeviceService.isDefaultHome();
+    if (mounted) {
+      setState(() {
+        _accessibilityEnabled = acc;
+        _isDefaultHome = home;
+      });
+    }
   }
 
   /// Trigger crossfade saat state berubah
@@ -517,6 +552,24 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
                   Opacity(opacity: _transFade.value, child: child),
               child: KeyedSubtree(key: ValueKey(stateKey), child: body),
             ),
+            // ── Setup kiosk sekali (auto-start tanpa ADB) ────────────
+            if (!_kioskBannerDismissed &&
+                !_accessibilityEnabled &&
+                !_isDefaultHome)
+              Positioned(
+                top: 12,
+                left: 12,
+                right: 12,
+                child: _KioskSetupBanner(
+                  onEnableAccessibility: () async {
+                    await DeviceService.openAccessibilitySettings();
+                  },
+                  onSetHome: () async {
+                    await DeviceService.requestHomeRole();
+                  },
+                  onDismiss: () => setState(() => _kioskBannerDismissed = true),
+                ),
+              ),
             // ── System indicator ─────────────────────────────────────
             const Positioned(
               bottom: 10,
@@ -1737,6 +1790,74 @@ class _BrandTextState extends State<_BrandText> with TickerProviderStateMixin {
             color: Colors.white,
             letterSpacing: 7,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Banner sekali-aktifkan untuk kiosk TV tanpa ADB/developer mode.
+class _KioskSetupBanner extends StatelessWidget {
+  final Future<void> Function() onEnableAccessibility;
+  final Future<void> Function() onSetHome;
+  final VoidCallback onDismiss;
+
+  const _KioskSetupBanner({
+    required this.onEnableAccessibility,
+    required this.onSetHome,
+    required this.onDismiss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF13131F).withAlpha(245),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: kPrimaryBlue.withAlpha(110)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.rocket_launch_rounded,
+                color: kPrimaryBlue, size: 22),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'Aktifkan sekali agar TV langsung membuka Byone Arena '
+                'saat dinyalakan (tanpa ADB).',
+                style: TextStyle(color: kTextPrimary, fontSize: 11),
+              ),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton(
+              onPressed: () => onSetHome(),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: kSuccessColor,
+                side: BorderSide(color: kSuccessColor.withAlpha(120)),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, 32),
+              ),
+              child: const Text('Jadikan Home', style: TextStyle(fontSize: 10)),
+            ),
+            const SizedBox(width: 6),
+            ElevatedButton(
+              onPressed: () => onEnableAccessibility(),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, 32),
+              ),
+              child: const Text('Aktifkan', style: TextStyle(fontSize: 10)),
+            ),
+            IconButton(
+              onPressed: onDismiss,
+              icon: const Icon(Icons.close_rounded,
+                  color: kTextSecondary, size: 18),
+              tooltip: 'Nanti',
+            ),
+          ],
         ),
       ),
     );

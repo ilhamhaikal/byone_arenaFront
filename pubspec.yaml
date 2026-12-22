@@ -3,7 +3,7 @@ description: Aplikasi Rental PS - Manajemen Kiosk PlayStation
 
 publish_to: "none"
 
-version: 1.1.10+24
+version: 1.1.11+25
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -37,6 +37,7 @@ dependencies:
 
   # Format & Utilities
   intl: ^0.19.0
+  path_provider: ^2.1.5
   uuid: ^4.4.0
   equatable: ^2.0.5
   gamepads: ^0.1.15

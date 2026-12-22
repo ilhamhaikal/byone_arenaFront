@@ -1,6 +1,7 @@
 package com.byonearena.app
 
 import android.app.ActivityManager
+import android.app.role.RoleManager
 import android.content.Context
 import android.content.ComponentName
 import android.content.Intent
@@ -18,10 +19,12 @@ import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import org.flame_engine.gamepads_android.GamepadsCompatibleActivity
+import java.io.File
 
 class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
 
@@ -118,6 +121,138 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
         ).setMethodCallHandler { call, result ->
 
             when (call.method) {
+
+                "getAppVersion" -> {
+                    try {
+                        val info = packageManager.getPackageInfo(packageName, 0)
+                        val code =
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                                info.longVersionCode
+                            } else {
+                                @Suppress("DEPRECATION")
+                                info.versionCode.toLong()
+                            }
+                        result.success(
+                            mapOf(
+                                "versionCode" to code,
+                                "versionName" to (info.versionName ?: "")
+                            )
+                        )
+                    } catch (e: Exception) {
+                        result.error("VERSION_ERROR", e.message, null)
+                    }
+                }
+
+                "isAccessibilityEnabled" -> {
+                    val enabled = Settings.Secure.getString(
+                        contentResolver,
+                        Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+                    ) ?: ""
+                    val full = "$packageName/${KioskAccessibilityService::class.java.name}"
+                    val short = "$packageName/.KioskAccessibilityService"
+                    val active = enabled.split(':').any { it == full || it == short }
+                    result.success(active)
+                }
+
+                "openAccessibilitySettings" -> {
+                    try {
+                        startActivity(
+                            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                        )
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
+
+                "isDefaultHome" -> {
+                    try {
+                        val intent = Intent(Intent.ACTION_MAIN)
+                            .addCategory(Intent.CATEGORY_HOME)
+                        val res = packageManager.resolveActivity(
+                            intent,
+                            PackageManager.MATCH_DEFAULT_ONLY
+                        )
+                        result.success(res?.activityInfo?.packageName == packageName)
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
+
+                "requestHomeRole" -> {
+                    try {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            val rm = getSystemService(RoleManager::class.java)
+                            if (rm != null &&
+                                rm.isRoleAvailable(RoleManager.ROLE_HOME) &&
+                                !rm.isRoleHeld(RoleManager.ROLE_HOME)
+                            ) {
+                                startActivityForResult(
+                                    rm.createRequestRoleIntent(RoleManager.ROLE_HOME),
+                                    1001
+                                )
+                                result.success(true)
+                            } else {
+                                result.success(false)
+                            }
+                        } else {
+                            // Android TV lama: buka halaman Home/default apps.
+                            val intent = Intent(Settings.ACTION_HOME_SETTINGS)
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            startActivity(intent)
+                            result.success(true)
+                        }
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
+
+                "installApk" -> {
+                    val path = call.arguments as? String
+                    if (path.isNullOrBlank()) {
+                        result.error("INVALID_PATH", "Path APK kosong", null)
+                        return@setMethodCallHandler
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                        !packageManager.canRequestPackageInstalls()
+                    ) {
+                        try {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:$packageName")
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        } catch (_: Exception) {
+                        }
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val file = File(path)
+                        val uri = FileProvider.getUriForFile(
+                            this,
+                            "$packageName.updates",
+                            file
+                        )
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(
+                                uri,
+                                "application/vnd.android.package-archive"
+                            )
+                            addFlags(
+                                Intent.FLAG_ACTIVITY_NEW_TASK or
+                                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            )
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("INSTALL_ERROR", e.message, null)
+                    }
+                }
 
                 "applyKioskMode" -> {
                     applyKioskScreen()
