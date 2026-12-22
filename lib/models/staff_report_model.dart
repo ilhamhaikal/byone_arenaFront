@@ -17,6 +17,8 @@ class StaffReportPeriod {
 
 class StaffRevenue {
   final double rental, food, dailyRental, membership, game, total;
+  final double cashRevenue, depositedCash;
+  final String depositStatus; // sudah | belum | none
   final int rentalTrx,
       foodTrx,
       dailyRentalTrx,
@@ -31,6 +33,9 @@ class StaffRevenue {
     this.membership = 0,
     this.game = 0,
     this.total = 0,
+    this.cashRevenue = 0,
+    this.depositedCash = 0,
+    this.depositStatus = 'none',
     this.rentalTrx = 0,
     this.foodTrx = 0,
     this.dailyRentalTrx = 0,
@@ -46,6 +51,9 @@ class StaffRevenue {
         membership: (j['membership'] as num?)?.toDouble() ?? 0,
         game: (j['game'] as num?)?.toDouble() ?? 0,
         total: (j['total'] as num?)?.toDouble() ?? 0,
+        cashRevenue: (j['cashRevenue'] as num?)?.toDouble() ?? 0,
+        depositedCash: (j['depositedCash'] as num?)?.toDouble() ?? 0,
+        depositStatus: j['depositStatus']?.toString() ?? 'none',
         rentalTrx: (j['rentalTrx'] as num?)?.toInt() ?? 0,
         foodTrx: (j['foodTrx'] as num?)?.toInt() ?? 0,
         dailyRentalTrx: (j['dailyRentalTrx'] as num?)?.toInt() ?? 0,

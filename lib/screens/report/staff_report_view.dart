@@ -246,9 +246,21 @@ class _StaffReportViewState extends State<StaffReportView> {
           style: const TextStyle(
               color: kTextPrimary, fontWeight: FontWeight.w600, fontSize: 14),
         ),
-        subtitle: Text(
-          '${user.username} • ${user.role}',
-          style: const TextStyle(color: kTextSecondary, fontSize: 11),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${user.username} • ${user.role}',
+              style: const TextStyle(color: kTextSecondary, fontSize: 11),
+            ),
+            if (user.totals.depositStatus != 'none')
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: _depositChip(user.totals.depositStatus,
+                    deposited: user.totals.depositedCash,
+                    cash: user.totals.cashRevenue),
+              ),
+          ],
         ),
         trailing: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -365,9 +377,50 @@ class _StaffReportViewState extends State<StaffReportView> {
               _moneyChip('Harian', day.revenue.dailyRental, f),
               _moneyChip('Member', day.revenue.membership, f),
               _moneyChip('Game', day.revenue.game, f),
+              _moneyChip('Tunai', day.revenue.cashRevenue, f),
             ],
           ),
+          if (day.revenue.depositStatus != 'none') ...[
+            const SizedBox(height: 6),
+            _depositChip(day.revenue.depositStatus,
+                deposited: day.revenue.depositedCash,
+                cash: day.revenue.cashRevenue),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _depositChip(String status, {double? deposited, double? cash}) {
+    final Color color;
+    final String label;
+    switch (status) {
+      case 'sudah':
+        color = kSuccessColor;
+        label = 'Sudah disetor';
+        break;
+      case 'belum':
+        color = kWarningColor;
+        label = 'Belum disetor';
+        break;
+      default:
+        return const SizedBox.shrink();
+    }
+    final f = NumberFormat('#,###', 'id');
+    final detail = (cash != null && cash > 0)
+        ? ' • Rp ${f.format((deposited ?? 0).toInt())}/Rp ${f.format(cash.toInt())}'
+        : '';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withAlpha(18),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withAlpha(70)),
+      ),
+      child: Text(
+        '$label$detail',
+        style:
+            TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w700),
       ),
     );
   }
