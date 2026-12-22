@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'config/app_theme.dart';
 import 'config/brand_config.dart';
 import 'config/platform_config.dart';
+import 'services/app_update_service.dart';
 import 'services/device_service.dart';
 import 'providers/auth_provider.dart';
 import 'providers/client_provider.dart';
@@ -130,6 +131,13 @@ class _AppRootState extends State<_AppRoot> {
     _loadRole();
   }
 
+  void _scheduleUpdateCheck() {
+    if (PlatformConfig.isDesktop || PlatformConfig.isWeb) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppUpdateService.checkAndPrompt(context);
+    });
+  }
+
   Future<void> _loadRole() async {
     _isAndroidTv = await DeviceService.isAndroidTV();
     if (_isAndroidTv) {
@@ -152,6 +160,7 @@ class _AppRootState extends State<_AppRoot> {
         _role = AppRole.client;
         _loading = false;
       });
+      _scheduleUpdateCheck();
 
       return;
     }
@@ -201,6 +210,7 @@ class _AppRootState extends State<_AppRoot> {
         context.read<AuthProvider>().checkAuth();
       });
     }
+    _scheduleUpdateCheck();
   }
 
   Future<void> _selectRole(AppRole role) async {
