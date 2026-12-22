@@ -8,6 +8,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/console_provider.dart';
 import '../../providers/license_provider.dart';
 import '../../providers/stick_price_provider.dart';
+import '../../services/setup_grace_service.dart';
 import 'console_form_dialog.dart';
 import 'connect_tv_dialog.dart';
 import 'stick_price_dialog.dart';
@@ -24,6 +25,7 @@ class ConsoleScreen extends StatefulWidget {
 class _ConsoleScreenState extends State<ConsoleScreen> {
   // Filter: 'all' | 'available' | 'in_use' | 'maintenance'
   String _filter = 'all';
+  SetupGraceSettings? _grace;
 
   @override
   void initState() {
@@ -31,12 +33,99 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ConsoleProvider>().loadAll();
       context.read<StickPriceProvider>().load();
+      _loadGrace();
     });
+  }
+
+  Future<void> _loadGrace() async {
+    try {
+      final value = await SetupGraceService().get();
+      if (mounted) setState(() => _grace = value);
+    } catch (_) {
+      // biarkan nilai default jika gagal memuat
+    }
   }
 
   List<ConsoleModel> _filtered(List<ConsoleModel> all) {
     if (_filter == 'all') return all;
     return all.where((c) => c.status == _filter).toList();
+  }
+
+  Future<void> _editGrace() async {
+    var enabled = _grace?.enabled ?? true;
+    var minutes = _grace?.minutes ?? 2;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSt) => AlertDialog(
+          backgroundColor: kSurface,
+          title: const Text('Toleransi Awal Sesi'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Waktu persiapan konsol di awal sesi yang tidak dihitung '
+                  'sebagai waktu bermain. Bisa dimatikan atau diatur 0-5 menit.',
+                  style: TextStyle(color: kTextSecondary, fontSize: 12),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Aktifkan toleransi',
+                      style: TextStyle(fontSize: 13)),
+                  value: enabled,
+                  onChanged: (v) => setSt(() => enabled = v),
+                ),
+                DropdownButtonFormField<int>(
+                  initialValue: minutes,
+                  decoration: const InputDecoration(
+                    labelText: 'Durasi toleransi',
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  ),
+                  items: const [0, 1, 2, 3, 4, 5]
+                      .map((m) => DropdownMenuItem(
+                            value: m,
+                            child:
+                                Text(m == 0 ? 'Tanpa toleransi' : '$m menit'),
+                          ))
+                      .toList(),
+                  onChanged:
+                      enabled ? (v) => setSt(() => minutes = v ?? 0) : null,
+                ),
+                const SizedBox(height: 6),
+                const Text('Maksimal 5 menit.',
+                    style: TextStyle(color: kTextSecondary, fontSize: 10)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Batal')),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved != true || !mounted) return;
+    try {
+      final result = await SetupGraceService()
+          .update(enabled: enabled, minutes: minutes.clamp(0, 5));
+      if (!mounted) return;
+      setState(() => _grace = result);
+      await showSuccessDialog('Toleransi awal sesi disimpan: '
+          '${result.enabled ? '${result.minutes} menit' : 'nonaktif'}.');
+    } catch (e) {
+      if (mounted) {
+        showErrorDialog(
+            'Gagal menyimpan toleransi: ${e.toString().replaceFirst('Exception: ', '')}');
+      }
+    }
   }
 
   @override
@@ -151,6 +240,58 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
                               style: TextStyle(fontSize: 11)),
                           style: TextButton.styleFrom(
                             foregroundColor: kSuccessColor,
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // ─── Toleransi awal sesi ─────────────────────────────────────
+              Container(
+                color: kSecondaryColor,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: (_grace?.enabled ?? true)
+                        ? kPrimaryBlue.withAlpha(12)
+                        : kTextSecondary.withAlpha(12),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                        color: (_grace?.enabled ?? true)
+                            ? kPrimaryBlue.withAlpha(50)
+                            : kTextSecondary.withAlpha(50)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.timer_outlined,
+                          size: 16,
+                          color: (_grace?.enabled ?? true)
+                              ? kPrimaryBlue
+                              : kTextSecondary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Toleransi awal sesi: '
+                          '${_grace == null ? 'memuat...' : '${_grace!.minutes} menit'}'
+                          ' • ${(_grace?.enabled ?? true) ? 'Aktif' : 'Nonaktif'}',
+                          style: const TextStyle(
+                              color: kTextPrimary, fontSize: 11),
+                        ),
+                      ),
+                      if (canManage)
+                        TextButton.icon(
+                          onPressed: _editGrace,
+                          icon: const Icon(Icons.edit_rounded, size: 14),
+                          label: const Text('Ubah',
+                              style: TextStyle(fontSize: 11)),
+                          style: TextButton.styleFrom(
+                            foregroundColor: kPrimaryBlue,
                             padding: const EdgeInsets.symmetric(horizontal: 6),
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
