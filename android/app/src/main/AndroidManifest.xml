@@ -59,7 +59,7 @@
             <!-- Kiosk TV: izinkan APK ini dijadikan launcher/default home.
                  Setelah dijadikan default, aplikasi otomatis tampil saat TV
                  dinyalakan dari remote tanpa perlu dibuka manual. -->
-            <intent-filter>
+            <intent-filter android:priority="10">
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.HOME"/>
                 <category android:name="android.intent.category.DEFAULT"/>
