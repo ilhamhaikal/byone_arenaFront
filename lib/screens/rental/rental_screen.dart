@@ -15,7 +15,6 @@ import '../../providers/promo_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../providers/stick_price_provider.dart';
 import '../../services/payment_service.dart';
-import '../../services/tv_power_service.dart';
 import 'start_session_dialog.dart';
 import 'end_session_dialog.dart';
 import 'change_duration_dialog.dart';
@@ -722,24 +721,14 @@ class _ConsoleControlCard extends StatelessWidget {
                           else
                             GestureDetector(
                               onTap: () async {
-                                final turningOn = !isOn;
-                                final ok = turningOn
-                                    ? await cp.wake(console.id)
-                                    : await cp.sleep(console.id);
-                                // Daya fisik TV (ADB) — hanya dari PC admin.
-                                final powerError =
-                                    await TvPowerService.setPower(
-                                  ipAddress: console.ipAddress ?? '',
-                                  on: turningOn,
-                                );
+                                final ok = isOn
+                                    ? await cp.sleep(console.id)
+                                    : await cp.wake(console.id);
                                 if (ok) {
                                   // Beri waktu backend update, lalu refresh
                                   await Future.delayed(
                                       const Duration(milliseconds: 500));
                                   onReload();
-                                }
-                                if (powerError != null && context.mounted) {
-                                  showWarningDialog(powerError);
                                 }
                               },
                               child: AnimatedContainer(
@@ -890,11 +879,6 @@ class _ConsoleControlCard extends StatelessWidget {
                 ),
                 _TvVolumeButtons(consoleId: console.id),
                 const SizedBox(width: 4),
-                if (canWrite) ...[
-                  _TvPowerButton(
-                      consoleId: console.id, ipAddress: console.ipAddress),
-                  const SizedBox(width: 4),
-                ],
                 Tooltip(
                   message: sess.isPackage
                       ? 'Sesi paket tidak bisa diubah'
@@ -1379,9 +1363,6 @@ class _ConsoleControlCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 4),
-            _TvPowerButton(consoleId: console.id, ipAddress: console.ipAddress),
-            const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
@@ -2230,67 +2211,6 @@ class _TransactionCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Tombol daya TV fisik (sleep/wake) untuk kartu sesi aktif.
-class _TvPowerButton extends StatelessWidget {
-  final String consoleId;
-  final String? ipAddress;
-  const _TvPowerButton({required this.consoleId, this.ipAddress});
-
-  @override
-  Widget build(BuildContext context) {
-    return Consumer<ConsoleProvider>(
-      builder: (context, cp, _) {
-        final latest = cp.overview.where((c) => c.id == consoleId).firstOrNull;
-        final isOn = latest?.screenStatus == 'on';
-        final busy = cp.tvActionTarget == consoleId;
-        return Tooltip(
-          message: isOn ? 'Matikan TV' : 'Nyalakan TV',
-          child: InkWell(
-            onTap: busy
-                ? null
-                : () async {
-                    final turningOn = !isOn;
-                    final ok = turningOn
-                        ? await cp.wake(consoleId)
-                        : await cp.sleep(consoleId);
-                    final powerError = await TvPowerService.setPower(
-                      ipAddress: ipAddress ?? '',
-                      on: turningOn,
-                    );
-                    if (ok) {
-                      await Future.delayed(const Duration(milliseconds: 500));
-                    }
-                    if (powerError != null && context.mounted) {
-                      showWarningDialog(powerError);
-                    }
-                  },
-            borderRadius: BorderRadius.circular(6),
-            child: Container(
-              width: 27,
-              height: 27,
-              decoration: BoxDecoration(
-                color: kCardColor,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: kBorderColor, width: 0.6),
-              ),
-              alignment: Alignment.center,
-              child: busy
-                  ? const SizedBox(
-                      width: 12,
-                      height: 12,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 1.5, color: kTextSecondary),
-                    )
-                  : Icon(Icons.power_settings_new_rounded,
-                      size: 15, color: isOn ? kErrorColor : kSuccessColor),
-            ),
-          ),
-        );
-      },
     );
   }
 }
