@@ -1379,6 +1379,9 @@ class _ConsoleControlCard extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(width: 4),
+            _TvPowerButton(consoleId: console.id, ipAddress: console.ipAddress),
+            const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
