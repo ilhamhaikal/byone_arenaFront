@@ -259,6 +259,20 @@ class SessionService {
 
   /// Pulihkan sesi yang terputus (listrik mati / TV offline) memakai voucher
   /// GRATIS. Backend membuat sesi baru dengan sisa waktu dari sesi asal.
+  /// Selesaikan atau batalkan sesi yang waktunya disimpan.
+  /// action: 'complete' atau 'cancel'. Mengembalikan pesan server.
+  Future<String> resolveInterrupted(String id, String action) async {
+    final response = await _api.post(
+      '${ApiConfig.sessions}/$id/resolve-interrupted',
+      {'action': action},
+    );
+    final data = response['data'];
+    if (data is Map<String, dynamic>) {
+      return data['message']?.toString() ?? response['message']?.toString() ?? '';
+    }
+    return response['message']?.toString() ?? '';
+  }
+
   Future<SessionModel> recover(String id) async {
     final response = await _api.post('${ApiConfig.sessions}/$id/recover', {});
     final data = response['data'];

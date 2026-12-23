@@ -109,6 +109,20 @@ class SessionProvider extends ChangeNotifier {
     }
   }
 
+  Future<String?> resolveInterrupted(String id, String action) async {
+    try {
+      final message = await _service.resolveInterrupted(id, action);
+      await loadAll();
+      await loadActive();
+      notifyListeners();
+      return message;
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return null;
+    }
+  }
+
   Future<SessionModel?> cancel(String id) async {
     try {
       final session = await _service.cancel(id);

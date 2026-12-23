@@ -84,10 +84,10 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) _onTick();
     });
-    _updateTimer = Timer.periodic(const Duration(hours: 6), (_) {
+    _updateTimer = Timer.periodic(const Duration(minutes: 10), (_) {
       if (!mounted) return;
       if (context.read<ClientProvider>().state == ClientDisplayState.idle) {
-        AppUpdateService.checkAndPrompt(context, force: true);
+        AppUpdateService.checkAndPrompt(context);
       }
     });
 
@@ -117,7 +117,12 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refreshKioskStatus();
+    if (state == AppLifecycleState.resumed) {
+      _refreshKioskStatus();
+      if (context.read<ClientProvider>().state == ClientDisplayState.idle) {
+        AppUpdateService.checkAndPrompt(context);
+      }
+    }
   }
 
   Future<void> _refreshKioskStatus() async {

@@ -20,7 +20,7 @@ class AppUpdateService {
   AppUpdateService._();
 
   static const String _lastCheckKey = 'apk_update_last_check';
-  static const int _cooldownHours = 6;
+  static const int _cooldownMinutes = 30;
   static bool _checking = false;
 
   static Future<void> checkAndPrompt(
@@ -32,7 +32,7 @@ class AppUpdateService {
     final prefs = await SharedPreferences.getInstance();
     final now = DateTime.now().millisecondsSinceEpoch;
     final last = prefs.getInt(_lastCheckKey) ?? 0;
-    if (!force && now - last < _cooldownHours * 3600 * 1000) {
+    if (!force && now - last < _cooldownMinutes * 60 * 1000) {
       _checking = false;
       return;
     }
@@ -62,7 +62,7 @@ class AppUpdateService {
         initialIndex: 1,
         options: const [
           TvChoiceOption(value: false, label: 'Nanti'),
-          TvChoiceOption(value: true, label: 'Update', primary: true),
+          TvChoiceOption(value: true, label: 'Update Sekarang', primary: true),
         ],
       );
       await DeviceService.setDialogOpen(false);

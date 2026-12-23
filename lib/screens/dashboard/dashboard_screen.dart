@@ -3673,6 +3673,55 @@ class _InterruptedSessionsBannerState
     }
   }
 
+  Future<void> _resolveInterrupted(
+    InterruptedSessionSummary item,
+    String action, {
+    ValueChanged<String?>? onLoading,
+  }) async {
+    final isCancel = action == 'cancel';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: kSurface,
+        title: Text(isCancel ? 'Batalkan Sesi Tersimpan?' : 'Tandai Selesai?',
+            style: const TextStyle(color: kTextPrimary, fontSize: 16)),
+        content: Text(
+          '${item.consoleName} • ${item.customerName}\n'
+          'Sisa waktu ${item.remainingMinutes} menit akan dihapus dari panel.\n\n'
+          '${isCancel ? 'Sesi ditandai batal. Pembayaran yang sudah lunas tetap tercatat.' : 'Sesi ditandai selesai dan tidak bisa dilanjutkan lagi.'}',
+          style: const TextStyle(fontSize: 13, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Tidak')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: isCancel ? kErrorColor : kSuccessColor),
+            child: Text(isCancel ? 'Batalkan Sesi' : 'Tandai Selesai'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    onLoading?.call(item.sessionId);
+    try {
+      final provider = context.read<SessionProvider>();
+      final message = await provider.resolveInterrupted(item.sessionId, action);
+      if (!mounted) return;
+      if (message == null) {
+        showErrorDialog(provider.error ?? 'Gagal memproses sesi tersimpan');
+        return;
+      }
+      widget.onChanged();
+      await showSuccessDialog(message,
+          title: isCancel ? 'Sesi Dibatalkan' : 'Sesi Selesai');
+    } finally {
+      onLoading?.call(null);
+    }
+  }
+
   Future<void> _showAll() async {
     final packageWindow = _isPackageRecoveryWindowWIB();
     final items = widget.sessions.where((s) => !s.isExpired).toList();
@@ -3726,23 +3775,79 @@ class _InterruptedSessionsBannerState
                                 child: CircularProgressIndicator(
                                     strokeWidth: 2, color: kWarningColor),
                               )
-                            : TextButton(
-                                onPressed: canRecover && loadingId == null
-                                    ? () async {
-                                        final ok = await _recover(
-                                          item,
-                                          onLoading: (id) {
-                                            if (!ctx.mounted) return;
-                                            setDialogState(
-                                                () => loadingId = id);
-                                          },
-                                        );
-                                        if (ok && ctx.mounted) {
-                                          Navigator.pop(ctx, true);
-                                        }
-                                      }
-                                    : null,
-                                child: const Text('Lanjutkan'),
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (canRecover)
+                                    TextButton(
+                                      onPressed: loadingId == null
+                                          ? () async {
+                                              final ok = await _recover(
+                                                item,
+                                                onLoading: (id) {
+                                                  if (!ctx.mounted) return;
+                                                  setDialogState(
+                                                      () => loadingId = id);
+                                                },
+                                              );
+                                              if (ok && ctx.mounted) {
+                                                Navigator.pop(ctx, true);
+                                              }
+                                            }
+                                          : null,
+                                      child: const Text('Lanjutkan'),
+                                    ),
+                                  IconButton(
+                                    tooltip: 'Tandai selesai',
+                                    onPressed: loadingId == null
+                                        ? () async {
+                                            await _resolveInterrupted(
+                                              item,
+                                              'complete',
+                                              onLoading: (id) {
+                                                if (!ctx.mounted) return;
+                                                setDialogState(
+                                                    () => loadingId = id);
+                                              },
+                                            );
+                                            if (ctx.mounted) {
+                                              Navigator.pop(ctx, true);
+                                            }
+                                          }
+                                        : null,
+                                    icon: const Icon(
+                                        Icons.check_circle_outline_rounded,
+                                        size: 18,
+                                        color: kSuccessColor),
+                                    constraints: const BoxConstraints(
+                                        minWidth: 32, minHeight: 32),
+                                    padding: EdgeInsets.zero,
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Batalkan sesi',
+                                    onPressed: loadingId == null
+                                        ? () async {
+                                            await _resolveInterrupted(
+                                              item,
+                                              'cancel',
+                                              onLoading: (id) {
+                                                if (!ctx.mounted) return;
+                                                setDialogState(
+                                                    () => loadingId = id);
+                                              },
+                                            );
+                                            if (ctx.mounted) {
+                                              Navigator.pop(ctx, true);
+                                            }
+                                          }
+                                        : null,
+                                    icon: const Icon(Icons.cancel_outlined,
+                                        size: 18, color: kErrorColor),
+                                    constraints: const BoxConstraints(
+                                        minWidth: 32, minHeight: 32),
+                                    padding: EdgeInsets.zero,
+                                  ),
+                                ],
                               ),
                   );
                 },
