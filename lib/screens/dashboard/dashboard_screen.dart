@@ -2374,6 +2374,45 @@ class _LogoutButton extends StatelessWidget {
   }
 }
 
+class _LiveClock extends StatefulWidget {
+  const _LiveClock();
+
+  @override
+  State<_LiveClock> createState() => _LiveClockState();
+}
+
+class _LiveClockState extends State<_LiveClock> {
+  late DateTime _now = DateTime.now();
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      DateFormat('HH:mm:ss').format(_now),
+      style: TextStyle(
+        color: kPrimaryBlue.withAlpha(240),
+        fontSize: 13,
+        fontWeight: FontWeight.w800,
+        fontFamily: 'monospace',
+      ),
+    );
+  }
+}
+
 class _DashboardHeader extends StatelessWidget {
   final String user;
   const _DashboardHeader({required this.user});
@@ -2486,12 +2525,7 @@ class _DashboardHeader extends StatelessWidget {
                           child: Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text(DateFormat('HH:mm:ss').format(now),
-                                    style: TextStyle(
-                                        color: kPrimaryBlue.withAlpha(240),
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w800,
-                                        fontFamily: 'monospace')),
+                                const _LiveClock(),
                                 Text(
                                     DateFormat('EEE, d MMM yyyy', 'id')
                                         .format(now),
