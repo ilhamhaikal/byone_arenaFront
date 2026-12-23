@@ -2102,7 +2102,7 @@ class _TransactionCard extends StatelessWidget {
     final fmt = NumberFormat('#,###', 'id');
     final dateFmt = DateFormat('dd MMM yyyy • HH:mm', 'id');
     final typeColor = _typeColor(item.consoleType);
-    final rowDate = item.paidAt ?? item.createdAt;
+    final rowDate = item.createdAt ?? item.paidAt;
     final paidAt = rowDate == null ? '-' : dateFmt.format(rowDate.toLocal());
 
     return Container(
