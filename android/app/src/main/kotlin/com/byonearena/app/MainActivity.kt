@@ -18,8 +18,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
-import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
@@ -38,9 +39,15 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
     // Saat dialog Flutter terbuka, D-pad/ENTER/BACK harus diteruskan ke
     // Flutter agar tombol bisa dipilih dengan remote TV.
     private var flutterDialogOpen = false
-    private var backDownAt = 0L
-    private var centerDownAt = 0L
-    private var lastBackUpAt = 0L
+    private var backDownEventTime = 0L
+    private var centerDownEventTime = 0L
+    // True hanya jika Activity ini yang menerima ACTION_DOWN. Saat tombol
+    // BACK ditekan di aplikasi lain (mis. Setelan), ACTION_UP bisa mendarat
+    // di Activity ini setelah aplikasi lain tertutup. Tanpa penanda ini,
+    // durasi dihitung dari 0 dan tombol dianggap "ditekan lama" sehingga
+    // Setelan langsung terbuka lagi (efek bolak-balik).
+    private var backDownSeen = false
+    private var centerDownSeen = false
 
     private val isTelevision: Boolean by lazy {
         packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
@@ -49,15 +56,48 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
                 .currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
     }
 
+    /**
+     * Remote TV Xiaomi terdeteksi sebagai joystick oleh Android. Kalau
+     * dibiarkan, plugin gamepad menelan SEMUA tombol remote (D-pad, OK,
+     * BACK) sehingga tidak pernah sampai ke Flutter. Kecualikan remote ini
+     * dari gamepad supaya tombolnya berfungsi normal untuk UI TV.
+     */
+    private fun isTvRemote(device: InputDevice?): Boolean {
+        if (device == null) return false
+        val name = device.name ?: ""
+        return (device.vendorId == 0x2717 && device.productId == 0x32b9) ||
+            name.contains("Xiaomi RC", ignoreCase = true) ||
+            name.contains("virtual-remote", ignoreCase = true)
+    }
+
+    private fun isTvRemote(event: KeyEvent): Boolean = isTvRemote(event.device)
+
+    override fun isGamepadsInputDevice(device: InputDevice): Boolean {
+        if (isTvRemote(device)) {
+            Log.i("ByoneRemote", "Excluding TV remote from gamepad: ${device.name}")
+            return false
+        }
+        return super<GamepadsCompatibleActivity>.isGamepadsInputDevice(device)
+    }
+
     override fun dispatchGenericMotionEvent(motionEvent: MotionEvent): Boolean {
         if (motionListener?.invoke(motionEvent) == true) return true
         return super.dispatchGenericMotionEvent(motionEvent)
     }
 
+    override fun onPause() {
+        // Jangan biarkan status tombol tertahan saat Activity kehilangan
+        // fokus (mis. pindah ke Setelan), supaya ACTION_UP dari aplikasi
+        // lain tidak dianggap sebagai tekan-lama.
+        backDownSeen = false
+        centerDownSeen = false
+        super.onPause()
+    }
+
     override fun dispatchKeyEvent(keyEvent: KeyEvent): Boolean {
-        // Fallback tanpa jaringan (khusus TV): tekan lama BACK / OK, atau
-        // tekan BACK dua kali cepat, untuk membuka Pengaturan TV. Jangan
-        // aktif di HP admin supaya tombol BACK tetap normal.
+        // Fallback tanpa jaringan (khusus TV): tekan lama BACK / OK untuk
+        // membuka Pengaturan TV. Jangan aktif di HP admin supaya tombol
+        // BACK tetap normal.
         if (isTelevision && !flutterDialogOpen) {
             if (keyEvent.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
                 keyEvent.keyCode == KeyEvent.KEYCODE_ENTER
@@ -66,35 +106,40 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
                     // Remote mengirim DOWN berulang saat tombol ditahan;
                     // hanya DOWN pertama yang boleh memulai hitungan.
                     if (keyEvent.repeatCount == 0) {
-                        centerDownAt = SystemClock.uptimeMillis()
+                        centerDownEventTime = keyEvent.eventTime
+                        centerDownSeen = true
                     }
                 } else if (keyEvent.action == KeyEvent.ACTION_UP) {
-                    val duration = SystemClock.uptimeMillis() - centerDownAt
-                    if (duration >= 900) {
-                        openTvSettings()
-                        return true
+                    val seen = centerDownSeen
+                    centerDownSeen = false
+                    if (seen) {
+                        val duration = keyEvent.eventTime - centerDownEventTime
+                        if (duration >= 900) {
+                            openTvSettings()
+                            return true
+                        }
                     }
                 }
             }
             if (keyEvent.keyCode == KeyEvent.KEYCODE_BACK) {
                 if (keyEvent.action == KeyEvent.ACTION_DOWN) {
                     if (keyEvent.repeatCount == 0) {
-                        backDownAt = SystemClock.uptimeMillis()
+                        backDownEventTime = keyEvent.eventTime
+                        backDownSeen = true
                     }
+                    // Mode kiosk: BACK tidak boleh memindahkan layar ke
+                    // aplikasi lain di belakang Byone (Live TV/Setelan).
+                    return true
                 } else if (keyEvent.action == KeyEvent.ACTION_UP) {
-                    val now = SystemClock.uptimeMillis()
-                    val duration = now - backDownAt
-                    if (duration >= 800) {
+                    val seen = backDownSeen
+                    backDownSeen = false
+                    val duration = keyEvent.eventTime - backDownEventTime
+                    if (seen && duration >= 500) {
                         openTvSettings()
-                        return true
                     }
-                    // BACK dua kali cepat = buka Pengaturan TV.
-                    if (now - lastBackUpAt <= 600) {
-                        lastBackUpAt = 0L
-                        openTvSettings()
-                        return true
-                    }
-                    lastBackUpAt = now
+                    // BACK singkat tetap ditelan; hanya tekan lama yang
+                    // membuka Setelan TV.
+                    return true
                 }
             }
         }
@@ -115,6 +160,12 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
             return super.dispatchKeyEvent(keyEvent)
         }
         if (flutterDialogOpen && isFlutterNavigationKey(keyEvent.keyCode)) {
+            return super.dispatchKeyEvent(keyEvent)
+        }
+        // Jangan berikan tombol remote TV ke plugin gamepad. Plugin
+        // mengembalikan true untuk semua tombol dari perangkat yang dianggap
+        // joystick, sehingga D-pad/OK tidak pernah sampai ke Flutter.
+        if (isTvRemote(keyEvent)) {
             return super.dispatchKeyEvent(keyEvent)
         }
         if (keyListener?.invoke(keyEvent) == true) return true
