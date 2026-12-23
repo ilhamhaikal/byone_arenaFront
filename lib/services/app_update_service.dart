@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
 import '../config/app_theme.dart';
+import '../widgets/tv_choice_dialog.dart';
 import 'device_service.dart';
 
 /// Pemeriksa update APK dari server (tanpa ADB/USB).
@@ -49,36 +50,22 @@ class AppUpdateService {
       if (!context.mounted) return;
 
       final version = manifest['version']?.toString() ?? '';
-      final go = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: kSurface,
-          title: const Row(
-            children: [
-              Icon(Icons.system_update_alt_rounded, color: kPrimaryBlue),
-              SizedBox(width: 8),
-              Text('Update Aplikasi'),
-            ],
-          ),
-          content: Text(
+      await DeviceService.setDialogOpen(true);
+      if (!context.mounted) return;
+      final go = await showTvChoiceDialog<bool>(
+        context,
+        title: 'Update Aplikasi',
+        message:
             'Versi $version tersedia (sekarang ${current.versionName}).\n\n'
             'Unduh dan pasang sekarang?',
-            style: const TextStyle(fontSize: 14),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Nanti'),
-            ),
-            ElevatedButton.icon(
-              onPressed: () => Navigator.pop(ctx, true),
-              icon: const Icon(Icons.download_rounded, size: 18),
-              label: const Text('Update'),
-            ),
-          ],
-        ),
+        icon: Icons.system_update_alt_rounded,
+        initialIndex: 1,
+        options: const [
+          TvChoiceOption(value: false, label: 'Nanti'),
+          TvChoiceOption(value: true, label: 'Update', primary: true),
+        ],
       );
+      await DeviceService.setDialogOpen(false);
       if (go != true || !context.mounted) return;
 
       final dir = await getTemporaryDirectory();
@@ -142,24 +129,20 @@ class AppUpdateService {
       if (!context.mounted) return;
       final installed = await DeviceService.installApk(file.path);
       if (!installed && context.mounted) {
-        await showDialog<void>(
-          context: context,
-          builder: (_) => AlertDialog(
-            backgroundColor: kSurface,
-            title: const Text('Izinkan Pemasangan'),
-            content: const Text(
-              'Aktifkan "Izinkan dari sumber ini" untuk Byone Arena, lalu '
+        await DeviceService.setDialogOpen(true);
+        if (!context.mounted) return;
+        await showTvChoiceDialog<bool>(
+          context,
+          title: 'Izinkan Pemasangan',
+          message: 'Aktifkan "Izinkan dari sumber ini" untuk Byone Arena, lalu '
               'tekan Update lagi.',
-              style: TextStyle(fontSize: 14),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('OK'),
-              ),
-            ],
-          ),
+          icon: Icons.security_rounded,
+          initialIndex: 0,
+          options: const [
+            TvChoiceOption(value: true, label: 'OK', primary: true),
+          ],
         );
+        await DeviceService.setDialogOpen(false);
       }
     } catch (e) {
       debugPrint('AppUpdateService: $e');

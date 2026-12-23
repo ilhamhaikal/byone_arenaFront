@@ -2102,8 +2102,8 @@ class _TransactionCard extends StatelessWidget {
     final fmt = NumberFormat('#,###', 'id');
     final dateFmt = DateFormat('dd MMM yyyy • HH:mm', 'id');
     final typeColor = _typeColor(item.consoleType);
-    final paidAt =
-        item.paidAt == null ? '-' : dateFmt.format(item.paidAt!.toLocal());
+    final rowDate = item.paidAt ?? item.createdAt;
+    final paidAt = rowDate == null ? '-' : dateFmt.format(rowDate.toLocal());
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),

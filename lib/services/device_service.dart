@@ -16,6 +16,13 @@ class DeviceService {
     }
   }
 
+  static Future<void> setDialogOpen(bool open) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod<bool>('setDialogOpen', open);
+    } catch (_) {}
+  }
+
   static Future<AppVersionInfo?> appVersion() async {
     if (!Platform.isAndroid) return null;
     try {

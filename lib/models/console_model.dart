@@ -16,6 +16,8 @@ class ConsoleModel {
   final List<PricingTierEntry> pricingTiers; // tarif bertingkat
   final double dailyPrice; // harga sewa harian
   final int includedSticks; // jumlah stik bawaan
+  final bool? setupGraceEnabled; // null = ikuti global
+  final int? setupGraceMinutes; // null = ikuti global
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -35,6 +37,8 @@ class ConsoleModel {
     this.pricingTiers = const [],
     this.dailyPrice = 0,
     this.includedSticks = 2,
+    this.setupGraceEnabled,
+    this.setupGraceMinutes,
     this.createdAt,
     this.updatedAt,
   });
@@ -59,6 +63,8 @@ class ConsoleModel {
           [],
       dailyPrice: (json['dailyPrice'] as num?)?.toDouble() ?? 0,
       includedSticks: (json['includedSticks'] as num?)?.toInt() ?? 2,
+      setupGraceEnabled: json['setupGraceEnabled'] as bool?,
+      setupGraceMinutes: (json['setupGraceMinutes'] as num?)?.toInt(),
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString())
           : null,

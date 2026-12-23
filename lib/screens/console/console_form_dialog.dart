@@ -34,6 +34,8 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
   final _pairingService = DevicePairingService();
   String _status = 'available';
   bool _isLoading = false;
+  String _graceMode = 'inherit';
+  int _graceMinutes = 2;
 
   // ── Pairing TV (khusus tambah konsol baru) ──
   bool _pairingLoading = false;
@@ -59,6 +61,14 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
     _ipCtrl.text = c?.ipAddress ?? '';
     _typeCtrl.text = c?.consoleType ?? 'PS4';
     _status = c?.status ?? 'available';
+    if (c?.setupGraceEnabled == null && c?.setupGraceMinutes == null) {
+      _graceMode = 'inherit';
+    } else if (c?.setupGraceEnabled == false) {
+      _graceMode = 'disabled';
+    } else {
+      _graceMode = 'enabled';
+    }
+    _graceMinutes = c?.setupGraceMinutes ?? 2;
 
     // Load existing tiers
     if (c != null && c.pricingTiers.isNotEmpty) {
@@ -174,6 +184,8 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
         if (_descCtrl.text.trim().isNotEmpty)
           'description': _descCtrl.text.trim(),
         if (_ipCtrl.text.trim().isNotEmpty) 'ipAddress': _ipCtrl.text.trim(),
+        'setupGraceMode': _graceMode,
+        if (_graceMode == 'enabled') 'setupGraceMinutes': _graceMinutes,
       };
       // Harga hanya dikirim jika user punya izin. Tanpa ini backend menolak
       // update karena dianggap mencoba mengubah harga.
@@ -217,6 +229,8 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
       pricingTiers: _buildPricingTiers(),
       dailyPrice: dailyPrice,
       includedSticks: includedSticks,
+      setupGraceMode: _graceMode,
+      setupGraceMinutes: _graceMode == 'enabled' ? _graceMinutes : null,
     );
 
     if (created == null) {
@@ -405,6 +419,41 @@ class _ConsoleFormDialogState extends State<ConsoleFormDialog> {
                     style: TextStyle(color: kTextSecondary, fontSize: 10),
                   ),
                 ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _graceMode,
+                  decoration: const InputDecoration(
+                    labelText: 'Toleransi Awal Sesi',
+                    prefixIcon: Icon(Icons.timer_outlined),
+                    helperText:
+                        'Ikuti global = memakai pengaturan di bagian atas menu Konsol.',
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                        value: 'inherit', child: Text('Ikuti global')),
+                    DropdownMenuItem(value: 'enabled', child: Text('Aktif')),
+                    DropdownMenuItem(
+                        value: 'disabled', child: Text('Nonaktif')),
+                  ],
+                  onChanged: (v) => setState(() => _graceMode = v ?? 'inherit'),
+                ),
+                if (_graceMode == 'enabled') ...[
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<int>(
+                    initialValue: _graceMinutes,
+                    decoration: const InputDecoration(
+                      labelText: 'Durasi Toleransi',
+                      prefixIcon: Icon(Icons.hourglass_bottom_rounded),
+                    ),
+                    items: const [0, 1, 2, 3, 4, 5]
+                        .map((m) => DropdownMenuItem(
+                              value: m,
+                              child: Text(m == 0 ? '0 menit' : '$m menit'),
+                            ))
+                        .toList(),
+                    onChanged: (v) => setState(() => _graceMinutes = v ?? 2),
+                  ),
+                ],
                 // ── Pricing Tiers ──
                 if (!priceLocked) ...[
                   const SizedBox(height: 16),

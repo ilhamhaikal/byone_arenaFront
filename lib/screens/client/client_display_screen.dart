@@ -11,6 +11,7 @@ import '../../services/app_update_service.dart';
 import '../../services/device_service.dart';
 import '../../services/native_overlay_service.dart';
 import '../../widgets/idle_screensaver.dart';
+import '../../widgets/tv_choice_dialog.dart';
 
 class ClientDisplayScreen extends StatefulWidget {
   const ClientDisplayScreen({super.key});
@@ -34,9 +35,8 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
 
   // Kiosk setup (aksesibilitas/home) + update APK.
   Timer? _updateTimer;
-  bool _accessibilityEnabled = true;
-  bool _isDefaultHome = true;
   bool _kioskBannerDismissed = false;
+  bool _kioskDialogShown = false;
 
   // ── Local remaining-time tracker (clock-sync safe) ─────────────────
   // JANGAN hitung sisa waktu dari endScheduledAt.difference(DateTime.now())
@@ -123,11 +123,44 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
   Future<void> _refreshKioskStatus() async {
     final acc = await DeviceService.isAccessibilityEnabled();
     final home = await DeviceService.isDefaultHome();
-    if (mounted) {
-      setState(() {
-        _accessibilityEnabled = acc;
-        _isDefaultHome = home;
+    if (!mounted) return;
+    if (!acc && !home && !_kioskBannerDismissed && !_kioskDialogShown) {
+      _kioskDialogShown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showKioskSetupDialog();
       });
+    }
+  }
+
+  Future<void> _showKioskSetupDialog() async {
+    if (!mounted) return;
+    await DeviceService.setDialogOpen(true);
+    if (!mounted) return;
+    final action = await showTvChoiceDialog<String>(
+      context,
+      title: 'Aktifkan Auto-Start TV',
+      message:
+          'Sekali pengaturan: jadikan Byone Arena sebagai Home atau aktifkan '
+          'aksesibilitas, agar TV langsung membuka Byone saat dinyalakan.',
+      icon: Icons.rocket_launch_rounded,
+      initialIndex: 2,
+      options: const [
+        TvChoiceOption(value: 'later', label: 'Nanti'),
+        TvChoiceOption(value: 'home', label: 'Jadikan Home'),
+        TvChoiceOption(
+            value: 'accessibility', label: 'Aktifkan', primary: true),
+      ],
+    );
+    await DeviceService.setDialogOpen(false);
+    if (!mounted) return;
+    if (action == 'home') {
+      await DeviceService.requestHomeRole();
+      _refreshKioskStatus();
+    } else if (action == 'accessibility') {
+      await DeviceService.openAccessibilitySettings();
+      _refreshKioskStatus();
+    } else {
+      setState(() => _kioskBannerDismissed = true);
     }
   }
 
@@ -553,24 +586,6 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
                   Opacity(opacity: _transFade.value, child: child),
               child: KeyedSubtree(key: ValueKey(stateKey), child: body),
             ),
-            // ── Setup kiosk sekali (auto-start tanpa ADB) ────────────
-            if (!_kioskBannerDismissed &&
-                !_accessibilityEnabled &&
-                !_isDefaultHome)
-              Positioned(
-                top: 12,
-                left: 12,
-                right: 12,
-                child: _KioskSetupBanner(
-                  onEnableAccessibility: () async {
-                    await DeviceService.openAccessibilitySettings();
-                  },
-                  onSetHome: () async {
-                    await DeviceService.requestHomeRole();
-                  },
-                  onDismiss: () => setState(() => _kioskBannerDismissed = true),
-                ),
-              ),
             // ── Versi aplikasi (pojok kiri bawah, sejajar jam) ───────
             const Positioned(
               bottom: 10,
@@ -1797,74 +1812,6 @@ class _BrandTextState extends State<_BrandText> with TickerProviderStateMixin {
             color: Colors.white,
             letterSpacing: 7,
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Banner sekali-aktifkan untuk kiosk TV tanpa ADB/developer mode.
-class _KioskSetupBanner extends StatelessWidget {
-  final Future<void> Function() onEnableAccessibility;
-  final Future<void> Function() onSetHome;
-  final VoidCallback onDismiss;
-
-  const _KioskSetupBanner({
-    required this.onEnableAccessibility,
-    required this.onSetHome,
-    required this.onDismiss,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-        decoration: BoxDecoration(
-          color: const Color(0xFF13131F).withAlpha(245),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: kPrimaryBlue.withAlpha(110)),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.rocket_launch_rounded,
-                color: kPrimaryBlue, size: 22),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                'Aktifkan sekali agar TV langsung membuka Byone Arena '
-                'saat dinyalakan (tanpa ADB).',
-                style: TextStyle(color: kTextPrimary, fontSize: 11),
-              ),
-            ),
-            const SizedBox(width: 8),
-            OutlinedButton(
-              onPressed: () => onSetHome(),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: kSuccessColor,
-                side: BorderSide(color: kSuccessColor.withAlpha(120)),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: const Size(0, 32),
-              ),
-              child: const Text('Jadikan Home', style: TextStyle(fontSize: 10)),
-            ),
-            const SizedBox(width: 6),
-            ElevatedButton(
-              onPressed: () => onEnableAccessibility(),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: const Size(0, 32),
-              ),
-              child: const Text('Aktifkan', style: TextStyle(fontSize: 10)),
-            ),
-            IconButton(
-              onPressed: onDismiss,
-              icon: const Icon(Icons.close_rounded,
-                  color: kTextSecondary, size: 18),
-              tooltip: 'Nanti',
-            ),
-          ],
         ),
       ),
     );

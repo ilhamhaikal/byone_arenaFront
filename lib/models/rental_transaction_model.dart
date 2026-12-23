@@ -7,6 +7,8 @@ class RentalTransactionModel {
   final String paymentId;
   final String sessionId;
   final DateTime? paidAt;
+  final DateTime? createdAt;
+  final double sessionTotal;
   final double amount;
   final double discountAmount;
   final double autoDiscountAmount;
@@ -29,6 +31,8 @@ class RentalTransactionModel {
     required this.paymentId,
     required this.sessionId,
     this.paidAt,
+    this.createdAt,
+    this.sessionTotal = 0,
     this.amount = 0,
     this.discountAmount = 0,
     this.autoDiscountAmount = 0,
@@ -55,6 +59,10 @@ class RentalTransactionModel {
       paidAt: json['paidAt'] != null
           ? DateTime.tryParse(json['paidAt'].toString())
           : null,
+      createdAt: json['createdAt'] != null
+          ? DateTime.tryParse(json['createdAt'].toString())
+          : null,
+      sessionTotal: (json['sessionTotal'] as num?)?.toDouble() ?? 0,
       amount: (json['amount'] as num?)?.toDouble() ?? 0,
       discountAmount: (json['discountAmount'] as num?)?.toDouble() ?? 0,
       autoDiscountAmount: (json['autoDiscountAmount'] as num?)?.toDouble() ?? 0,

@@ -437,19 +437,22 @@ class _RevenueSummaryCard extends StatelessWidget {
             style: const TextStyle(color: kTextSecondary, fontSize: 12)),
         const SizedBox(height: 16),
         Wrap(spacing: 22, runSpacing: 10, children: [
-          _MiniStat('Nilai Awal (sebelum diskon)',
+          _MiniStat('Pendapatan Kotor (sebelum diskon)',
               'Rp ${f.format(revenue.totalBaseAmount.toInt())}', kTextPrimary),
           _MiniStat(
               'Diskon Sesi',
               'Rp ${f.format(revenue.totalAutoDiscount.toInt())}',
               kWarningColor),
+          _MiniStat('Diskon Voucher',
+              'Rp ${f.format(revenue.voucherDiscount.toInt())}', kAccentPurple),
           _MiniStat('Voucher Dipakai', '${transactions.voucherTransactions}×',
               kAccentPurple),
         ]),
         const SizedBox(height: 8),
         const Text(
-          'Diskon otomatis sudah dipotong dari total uang masuk. '
-          'Voucher ditampilkan sebagai jumlah pemakaian.',
+          'Pendapatan bersih = pendapatan kotor - diskon otomatis - diskon voucher. '
+          'Voucher GRATIS 100% berarti pelanggan membayar Rp0; nilainya dicatat '
+          'sebagai diskon, bukan uang masuk.',
           style: TextStyle(color: kTextSecondary, fontSize: 10),
         ),
       ]),

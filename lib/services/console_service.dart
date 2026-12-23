@@ -46,6 +46,8 @@ class ConsoleService {
     List<Map<String, dynamic>>? pricingTiers,
     double? dailyPrice,
     int? includedSticks,
+    String? setupGraceMode,
+    int? setupGraceMinutes,
   }) async {
     final response = await _api.post(ApiConfig.consoles, {
       'name': name,
@@ -57,6 +59,8 @@ class ConsoleService {
         'pricingTiers': pricingTiers,
       if (dailyPrice != null && dailyPrice > 0) 'dailyPrice': dailyPrice,
       if (includedSticks != null) 'includedSticks': includedSticks,
+      if (setupGraceMode != null) 'setupGraceMode': setupGraceMode,
+      if (setupGraceMinutes != null) 'setupGraceMinutes': setupGraceMinutes,
     });
     return ConsoleModel.fromJson(response['data'] as Map<String, dynamic>);
   }

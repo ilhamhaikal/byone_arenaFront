@@ -277,7 +277,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Toleransi awal sesi: '
+                          'Toleransi awal sesi (global): '
                           '${_grace == null ? 'memuat...' : '${_grace!.minutes} menit'}'
                           ' • ${(_grace?.enabled ?? true) ? 'Aktif' : 'Nonaktif'}',
                           style: const TextStyle(

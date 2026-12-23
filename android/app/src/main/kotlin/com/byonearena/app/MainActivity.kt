@@ -31,6 +31,9 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
     // ── Controller (plugin gamepads) ───────────────────────────────────
     private var keyListener: ((KeyEvent) -> Boolean)? = null
     private var motionListener: ((MotionEvent) -> Boolean)? = null
+    // Saat dialog Flutter terbuka, D-pad/ENTER/BACK harus diteruskan ke
+    // Flutter agar tombol bisa dipilih dengan remote TV.
+    private var flutterDialogOpen = false
 
     override fun dispatchGenericMotionEvent(motionEvent: MotionEvent): Boolean {
         if (motionListener?.invoke(motionEvent) == true) return true
@@ -38,8 +41,25 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
     }
 
     override fun dispatchKeyEvent(keyEvent: KeyEvent): Boolean {
+        if (flutterDialogOpen && isFlutterNavigationKey(keyEvent.keyCode)) {
+            return super.dispatchKeyEvent(keyEvent)
+        }
         if (keyListener?.invoke(keyEvent) == true) return true
         return super.dispatchKeyEvent(keyEvent)
+    }
+
+    private fun isFlutterNavigationKey(keyCode: Int): Boolean = when (keyCode) {
+        KeyEvent.KEYCODE_DPAD_UP,
+        KeyEvent.KEYCODE_DPAD_DOWN,
+        KeyEvent.KEYCODE_DPAD_LEFT,
+        KeyEvent.KEYCODE_DPAD_RIGHT,
+        KeyEvent.KEYCODE_DPAD_CENTER,
+        KeyEvent.KEYCODE_ENTER,
+        KeyEvent.KEYCODE_NUMPAD_ENTER,
+        KeyEvent.KEYCODE_BACK,
+        KeyEvent.KEYCODE_ESCAPE,
+        KeyEvent.KEYCODE_TAB -> true
+        else -> false
     }
 
     override fun registerInputDeviceListener(
@@ -121,6 +141,11 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
         ).setMethodCallHandler { call, result ->
 
             when (call.method) {
+
+                "setDialogOpen" -> {
+                    flutterDialogOpen = call.arguments as? Boolean ?: false
+                    result.success(true)
+                }
 
                 "getAppVersion" -> {
                     try {
