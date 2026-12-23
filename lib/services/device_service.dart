@@ -48,6 +48,26 @@ class DeviceService {
     }
   }
 
+  /// Dialog pilihan native Android (ramah remote TV).
+  static Future<bool?> showChoiceDialog({
+    required String title,
+    required String message,
+    required String positive,
+    String negative = 'Batal',
+  }) async {
+    if (!Platform.isAndroid) return null;
+    try {
+      return await _channel.invokeMethod<bool>('showChoiceDialog', {
+        'title': title,
+        'message': message,
+        'positive': positive,
+        'negative': negative,
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<bool> openTvSettings() async {
     if (!Platform.isAndroid) return false;
     try {

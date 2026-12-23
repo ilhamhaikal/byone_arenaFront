@@ -1,6 +1,7 @@
 package com.byonearena.app
 
 import android.app.ActivityManager
+import android.app.AlertDialog
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.ComponentName
@@ -208,6 +209,46 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
                 "setDialogOpen" -> {
                     flutterDialogOpen = call.arguments as? Boolean ?: false
                     result.success(true)
+                }
+
+                "showChoiceDialog" -> {
+                    val args = call.arguments as? Map<*, *>
+                    val title = args?.get("title") as? String ?: "Konfirmasi"
+                    val message = args?.get("message") as? String ?: ""
+                    val positive = args?.get("positive") as? String ?: "OK"
+                    val negative = args?.get("negative") as? String ?: "Batal"
+                    runOnUiThread {
+                        var replied = false
+                        try {
+                            val dialog = AlertDialog.Builder(this)
+                                .setTitle(title)
+                                .setMessage(message)
+                                .setCancelable(false)
+                                .setPositiveButton(positive) { _, _ ->
+                                    if (!replied) {
+                                        replied = true
+                                        result.success(true)
+                                    }
+                                }
+                                .setNegativeButton(negative) { _, _ ->
+                                    if (!replied) {
+                                        replied = true
+                                        result.success(false)
+                                    }
+                                }
+                                .create()
+                            dialog.setOnShowListener {
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                                    ?.requestFocus()
+                            }
+                            dialog.show()
+                        } catch (e: Exception) {
+                            if (!replied) {
+                                replied = true
+                                result.error("DIALOG_ERROR", e.message, null)
+                            }
+                        }
+                    }
                 }
 
                 "getAppVersion" -> {

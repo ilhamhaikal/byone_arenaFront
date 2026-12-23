@@ -8,7 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
 import '../config/app_theme.dart';
-import '../widgets/tv_choice_dialog.dart';
 import 'device_service.dart';
 
 /// Pemeriksa update APK dari server (tanpa ADB/USB).
@@ -50,22 +49,14 @@ class AppUpdateService {
       if (!context.mounted) return;
 
       final version = manifest['version']?.toString() ?? '';
-      await DeviceService.setDialogOpen(true);
-      if (!context.mounted) return;
-      final go = await showTvChoiceDialog<bool>(
-        context,
+      final go = await DeviceService.showChoiceDialog(
         title: 'Update Aplikasi',
         message:
             'Versi $version tersedia (sekarang ${current.versionName}).\n\n'
             'Unduh dan pasang sekarang?',
-        icon: Icons.system_update_alt_rounded,
-        initialIndex: 1,
-        options: const [
-          TvChoiceOption(value: false, label: 'Nanti'),
-          TvChoiceOption(value: true, label: 'Update Sekarang', primary: true),
-        ],
+        positive: 'Update Sekarang',
+        negative: 'Nanti',
       );
-      await DeviceService.setDialogOpen(false);
       if (go != true || !context.mounted) return;
 
       final dir = await getTemporaryDirectory();
@@ -129,34 +120,23 @@ class AppUpdateService {
       if (!context.mounted) return;
       final installed = await DeviceService.installApk(file.path);
       if (!installed && context.mounted) {
-        await DeviceService.setDialogOpen(true);
-        if (!context.mounted) return;
-        final retry = await showTvChoiceDialog<bool>(
-          context,
+        final retry = await DeviceService.showChoiceDialog(
           title: 'Izinkan Pemasangan',
           message: 'Aktifkan "Izinkan dari sumber ini" untuk Byone Arena. '
               'Setelah kembali ke aplikasi, tekan Coba Lagi.',
-          icon: Icons.security_rounded,
-          initialIndex: 1,
-          options: const [
-            TvChoiceOption(value: false, label: 'Nanti'),
-            TvChoiceOption(value: true, label: 'Coba Lagi', primary: true),
-          ],
+          positive: 'Coba Lagi',
+          negative: 'Nanti',
         );
-        await DeviceService.setDialogOpen(false);
         if (retry == true && context.mounted) {
           final started = await DeviceService.installApk(file.path);
           if (!started && context.mounted) {
-            await showTvChoiceDialog<bool>(
-              context,
+            await DeviceService.showChoiceDialog(
               title: 'Izin Belum Aktif',
               message:
                   'Izinkan pemasangan dari Byone Arena di pengaturan, lalu '
                   'coba lagi.',
-              icon: Icons.error_outline_rounded,
-              options: const [
-                TvChoiceOption(value: true, label: 'OK', primary: true),
-              ],
+              positive: 'OK',
+              negative: 'Tutup',
             );
           }
         }
