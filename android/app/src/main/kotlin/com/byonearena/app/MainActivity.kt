@@ -15,6 +15,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -34,6 +35,7 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
     // Saat dialog Flutter terbuka, D-pad/ENTER/BACK harus diteruskan ke
     // Flutter agar tombol bisa dipilih dengan remote TV.
     private var flutterDialogOpen = false
+    private var backDownAt = 0L
 
     override fun dispatchGenericMotionEvent(motionEvent: MotionEvent): Boolean {
         if (motionListener?.invoke(motionEvent) == true) return true
@@ -41,6 +43,19 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
     }
 
     override fun dispatchKeyEvent(keyEvent: KeyEvent): Boolean {
+        // Fallback tanpa jaringan: tekan lama tombol BACK untuk membuka
+        // Pengaturan TV (berguna saat tombol Settings remote tidak berfungsi).
+        if (keyEvent.keyCode == KeyEvent.KEYCODE_BACK) {
+            if (keyEvent.action == KeyEvent.ACTION_DOWN) {
+                backDownAt = SystemClock.uptimeMillis()
+            } else if (keyEvent.action == KeyEvent.ACTION_UP) {
+                val duration = SystemClock.uptimeMillis() - backDownAt
+                if (!flutterDialogOpen && duration >= 800) {
+                    openTvSettings()
+                    return true
+                }
+            }
+        }
         // Tombol Settings/Menu di remote TV tidak punya handler saat launcher
         // Google TV dinonaktifkan. Buka Settings TV langsung dari aplikasi.
         if (keyEvent.keyCode == KeyEvent.KEYCODE_SETTINGS ||
