@@ -530,6 +530,19 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
     });
   }
 
+  /// True saat TV tidak bisa menjangkau server (WiFi/LAN mati), baik saat
+  /// cold start (state loading + error) maupun setelah pairing gagal.
+  /// Dipakai untuk menampilkan tombol besar "Buka Pengaturan TV" dan
+  /// memindahkan fokus awal ke tombol itu, bukan ke tombol kecil di pojok.
+  bool _needsNetworkHelp(ClientProvider p) {
+    if (p.state != ClientDisplayState.loading &&
+        p.state != ClientDisplayState.notFound) {
+      return false;
+    }
+    final err = p.error?.toLowerCase() ?? '';
+    return err.contains('server') || err.contains('terhubung');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<ClientProvider>(
@@ -592,10 +605,12 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
               child: KeyedSubtree(key: ValueKey(stateKey), child: body),
             ),
             // ── Tombol Pengaturan TV (bisa diakses dengan OK remote) ──
-            const Positioned(
+            Positioned(
               top: 8,
               right: 12,
-              child: _TvSettingsButton(),
+              child: _TvSettingsButton(
+                autofocus: !_needsNetworkHelp(p),
+              ),
             ),
             // ── Versi aplikasi (pojok kiri bawah, sejajar jam) ───────
             const Positioned(
@@ -825,7 +840,8 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (p.state == ClientDisplayState.loading) ...[
+            if (p.state == ClientDisplayState.loading &&
+                !_needsNetworkHelp(p)) ...[
               const SizedBox(
                   width: 40,
                   height: 40,
@@ -834,6 +850,40 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
               const SizedBox(height: 20),
               const Text('Menghubungkan...',
                   style: TextStyle(color: kTextSecondary, fontSize: 14)),
+            ] else if (_needsNetworkHelp(p)) ...[
+              const Icon(Icons.wifi_off_rounded,
+                  size: 56, color: kWarningColor),
+              const SizedBox(height: 18),
+              const Text(
+                'TV BELUM TERHUBUNG KE JARINGAN',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: kTextPrimary,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.2),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Periksa kabel/WiFi TV, lalu sambungkan lewat Pengaturan TV.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: kTextSecondary, fontSize: 12),
+              ),
+              const SizedBox(height: 24),
+              const _SettingsCta(),
+              const SizedBox(height: 12),
+              const Text(
+                'Tekan OK pada tombol di atas.\n'
+                'Atau tekan lama BACK, atau BACK dua kali, di remote.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: kTextSecondary, fontSize: 10),
+              ),
+              const SizedBox(height: 20),
+              OutlinedButton.icon(
+                onPressed: () => p.startPolling(interval: 10),
+                icon: const Icon(Icons.refresh, size: 14),
+                label: const Text('Coba Lagi'),
+              ),
             ] else ...[
               const Icon(Icons.tv_off_rounded, size: 56, color: kTextSecondary),
               const SizedBox(height: 20),
@@ -842,19 +892,19 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
                       color: kTextPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.bold)),
+              if (p.error != null) ...[
+                const SizedBox(height: 8),
+                Text(p.error!,
+                    style: const TextStyle(color: kErrorColor, fontSize: 11),
+                    textAlign: TextAlign.center),
+              ],
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: () => p.startPolling(interval: 10),
+                icon: const Icon(Icons.refresh, size: 14),
+                label: const Text('Coba Lagi'),
+              ),
             ],
-            if (p.error != null) ...[
-              const SizedBox(height: 8),
-              Text(p.error!,
-                  style: const TextStyle(color: kErrorColor, fontSize: 11),
-                  textAlign: TextAlign.center),
-            ],
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              onPressed: () => p.startPolling(interval: 10),
-              icon: const Icon(Icons.refresh, size: 14),
-              label: const Text('Coba Lagi'),
-            ),
           ],
         ),
       ),
@@ -1871,23 +1921,105 @@ class _AppVersionBadgeState extends State<_AppVersionBadge> {
 }
 
 class _TvSettingsButton extends StatelessWidget {
-  const _TvSettingsButton();
+  final bool autofocus;
+  const _TvSettingsButton({this.autofocus = true});
 
   @override
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
-      autofocus: true,
+      autofocus: autofocus,
       onPressed: () => DeviceService.openTvSettings(),
       icon: const Icon(Icons.settings_rounded, size: 14),
       label: const Text('Pengaturan TV',
           style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600)),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: kTextPrimary,
-        backgroundColor: const Color(0xCC05050A),
-        side: const BorderSide(color: Color(0x30FFFFFF)),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        minimumSize: const Size(0, 30),
+      style: ButtonStyle(
+        foregroundColor: const WidgetStatePropertyAll(kTextPrimary),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? const Color(0xFF12265A)
+              : const Color(0xCC05050A),
+        ),
+        side: WidgetStateProperty.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.focused)
+                ? kPrimaryBlue
+                : const Color(0x30FFFFFF),
+            width: states.contains(WidgetState.focused) ? 2 : 1,
+          ),
+        ),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        ),
+        minimumSize: const WidgetStatePropertyAll(Size(0, 30)),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tombol besar khusus layar "TV belum terhubung ke jaringan".
+/// Fokus selalu diminta ulang saat aplikasi kembali dari Settings supaya
+/// remote tetap bisa menekan OK tanpa perlu menggeser fokus.
+class _SettingsCta extends StatefulWidget {
+  const _SettingsCta();
+
+  @override
+  State<_SettingsCta> createState() => _SettingsCtaState();
+}
+
+class _SettingsCtaState extends State<_SettingsCta>
+    with WidgetsBindingObserver {
+  final FocusNode _focusNode = FocusNode(debugLabel: 'buka-pengaturan-tv');
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _requestFocus();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _requestFocus();
+  }
+
+  void _requestFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _focusNode.canRequestFocus) {
+        _focusNode.requestFocus();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton.icon(
+      focusNode: _focusNode,
+      autofocus: true,
+      onPressed: () => DeviceService.openTvSettings(),
+      icon: const Icon(Icons.settings_rounded, size: 22),
+      label: const Text(
+        'BUKA PENGATURAN TV',
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+      ),
+      style: ElevatedButton.styleFrom(
+        foregroundColor: Colors.white,
+        backgroundColor: kPrimaryBlue,
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
+        minimumSize: const Size(320, 56),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
       ),
     );
   }

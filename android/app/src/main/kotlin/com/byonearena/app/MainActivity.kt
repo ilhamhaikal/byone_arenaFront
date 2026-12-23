@@ -2,11 +2,13 @@ package com.byonearena.app
 
 import android.app.ActivityManager
 import android.app.AlertDialog
+import android.app.UiModeManager
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.hardware.input.InputManager
 import android.media.AudioManager
 import android.media.tv.TvContract
@@ -38,6 +40,14 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
     private var flutterDialogOpen = false
     private var backDownAt = 0L
     private var centerDownAt = 0L
+    private var lastBackUpAt = 0L
+
+    private val isTelevision: Boolean by lazy {
+        packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            packageManager.hasSystemFeature(PackageManager.FEATURE_TELEVISION) ||
+            (getSystemService(Context.UI_MODE_SERVICE) as UiModeManager)
+                .currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+    }
 
     override fun dispatchGenericMotionEvent(motionEvent: MotionEvent): Boolean {
         if (motionListener?.invoke(motionEvent) == true) return true
@@ -45,30 +55,46 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
     }
 
     override fun dispatchKeyEvent(keyEvent: KeyEvent): Boolean {
-        // Fallback tanpa jaringan: tekan lama tombol BACK untuk membuka
-        // Pengaturan TV (berguna saat tombol Settings remote tidak berfungsi).
-        // Fallback: tekan lama OK (center) juga membuka Pengaturan TV.
-        if (keyEvent.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
-            keyEvent.keyCode == KeyEvent.KEYCODE_ENTER
-        ) {
-            if (keyEvent.action == KeyEvent.ACTION_DOWN) {
-                centerDownAt = SystemClock.uptimeMillis()
-            } else if (keyEvent.action == KeyEvent.ACTION_UP) {
-                val duration = SystemClock.uptimeMillis() - centerDownAt
-                if (!flutterDialogOpen && duration >= 900) {
-                    openTvSettings()
-                    return true
+        // Fallback tanpa jaringan (khusus TV): tekan lama BACK / OK, atau
+        // tekan BACK dua kali cepat, untuk membuka Pengaturan TV. Jangan
+        // aktif di HP admin supaya tombol BACK tetap normal.
+        if (isTelevision && !flutterDialogOpen) {
+            if (keyEvent.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                keyEvent.keyCode == KeyEvent.KEYCODE_ENTER
+            ) {
+                if (keyEvent.action == KeyEvent.ACTION_DOWN) {
+                    // Remote mengirim DOWN berulang saat tombol ditahan;
+                    // hanya DOWN pertama yang boleh memulai hitungan.
+                    if (keyEvent.repeatCount == 0) {
+                        centerDownAt = SystemClock.uptimeMillis()
+                    }
+                } else if (keyEvent.action == KeyEvent.ACTION_UP) {
+                    val duration = SystemClock.uptimeMillis() - centerDownAt
+                    if (duration >= 900) {
+                        openTvSettings()
+                        return true
+                    }
                 }
             }
-        }
-        if (keyEvent.keyCode == KeyEvent.KEYCODE_BACK) {
-            if (keyEvent.action == KeyEvent.ACTION_DOWN) {
-                backDownAt = SystemClock.uptimeMillis()
-            } else if (keyEvent.action == KeyEvent.ACTION_UP) {
-                val duration = SystemClock.uptimeMillis() - backDownAt
-                if (!flutterDialogOpen && duration >= 800) {
-                    openTvSettings()
-                    return true
+            if (keyEvent.keyCode == KeyEvent.KEYCODE_BACK) {
+                if (keyEvent.action == KeyEvent.ACTION_DOWN) {
+                    if (keyEvent.repeatCount == 0) {
+                        backDownAt = SystemClock.uptimeMillis()
+                    }
+                } else if (keyEvent.action == KeyEvent.ACTION_UP) {
+                    val now = SystemClock.uptimeMillis()
+                    val duration = now - backDownAt
+                    if (duration >= 800) {
+                        openTvSettings()
+                        return true
+                    }
+                    // BACK dua kali cepat = buka Pengaturan TV.
+                    if (now - lastBackUpAt <= 600) {
+                        lastBackUpAt = 0L
+                        openTvSettings()
+                        return true
+                    }
+                    lastBackUpAt = now
                 }
             }
         }
