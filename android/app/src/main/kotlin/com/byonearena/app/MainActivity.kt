@@ -37,6 +37,7 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
     // Flutter agar tombol bisa dipilih dengan remote TV.
     private var flutterDialogOpen = false
     private var backDownAt = 0L
+    private var centerDownAt = 0L
 
     override fun dispatchGenericMotionEvent(motionEvent: MotionEvent): Boolean {
         if (motionListener?.invoke(motionEvent) == true) return true
@@ -46,6 +47,20 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
     override fun dispatchKeyEvent(keyEvent: KeyEvent): Boolean {
         // Fallback tanpa jaringan: tekan lama tombol BACK untuk membuka
         // Pengaturan TV (berguna saat tombol Settings remote tidak berfungsi).
+        // Fallback: tekan lama OK (center) juga membuka Pengaturan TV.
+        if (keyEvent.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+            keyEvent.keyCode == KeyEvent.KEYCODE_ENTER
+        ) {
+            if (keyEvent.action == KeyEvent.ACTION_DOWN) {
+                centerDownAt = SystemClock.uptimeMillis()
+            } else if (keyEvent.action == KeyEvent.ACTION_UP) {
+                val duration = SystemClock.uptimeMillis() - centerDownAt
+                if (!flutterDialogOpen && duration >= 900) {
+                    openTvSettings()
+                    return true
+                }
+            }
+        }
         if (keyEvent.keyCode == KeyEvent.KEYCODE_BACK) {
             if (keyEvent.action == KeyEvent.ACTION_DOWN) {
                 backDownAt = SystemClock.uptimeMillis()
