@@ -48,6 +48,15 @@ class DeviceService {
     }
   }
 
+  static Future<bool> openTvSettings() async {
+    if (!Platform.isAndroid) return false;
+    try {
+      return await _channel.invokeMethod<bool>('openTvSettings') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<bool> openAccessibilitySettings() async {
     if (!Platform.isAndroid) return false;
     try {

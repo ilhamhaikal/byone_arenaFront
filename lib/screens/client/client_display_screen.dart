@@ -591,6 +591,12 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
                   Opacity(opacity: _transFade.value, child: child),
               child: KeyedSubtree(key: ValueKey(stateKey), child: body),
             ),
+            // ── Tombol Pengaturan TV (bisa diakses dengan OK remote) ──
+            const Positioned(
+              top: 8,
+              right: 12,
+              child: _TvSettingsButton(),
+            ),
             // ── Versi aplikasi (pojok kiri bawah, sejajar jam) ───────
             const Positioned(
               bottom: 10,
@@ -1859,6 +1865,29 @@ class _AppVersionBadgeState extends State<_AppVersionBadge> {
           fontWeight: FontWeight.w500,
           letterSpacing: 0.3,
         ),
+      ),
+    );
+  }
+}
+
+class _TvSettingsButton extends StatelessWidget {
+  const _TvSettingsButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      autofocus: true,
+      onPressed: () => DeviceService.openTvSettings(),
+      icon: const Icon(Icons.settings_rounded, size: 14),
+      label: const Text('Pengaturan TV',
+          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600)),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: kTextPrimary,
+        backgroundColor: const Color(0xCC05050A),
+        side: const BorderSide(color: Color(0x30FFFFFF)),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        minimumSize: const Size(0, 30),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
     );
   }

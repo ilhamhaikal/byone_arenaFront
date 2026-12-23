@@ -41,11 +41,59 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
     }
 
     override fun dispatchKeyEvent(keyEvent: KeyEvent): Boolean {
+        // Tombol Settings/Menu di remote TV tidak punya handler saat launcher
+        // Google TV dinonaktifkan. Buka Settings TV langsung dari aplikasi.
+        if (keyEvent.keyCode == KeyEvent.KEYCODE_SETTINGS ||
+            keyEvent.keyCode == KeyEvent.KEYCODE_MENU ||
+            keyEvent.keyCode == KeyEvent.KEYCODE_APP_SWITCH ||
+            keyEvent.keyCode == 181 // KEYCODE_TV_SETTINGS
+        ) {
+            // Remote MiTV mengirim KEY_TASKMANAGER/APP_SWITCH untuk tombol
+            // Settings. Buka Settings TV langsung.
+            openTvSettings()
+            return true
+        }
+        // Tombol sistem TV lain (Info/Guide/Input/Home) diteruskan ke Android.
+        if (isSystemPassthroughKey(keyEvent.keyCode)) {
+            return super.dispatchKeyEvent(keyEvent)
+        }
         if (flutterDialogOpen && isFlutterNavigationKey(keyEvent.keyCode)) {
             return super.dispatchKeyEvent(keyEvent)
         }
         if (keyListener?.invoke(keyEvent) == true) return true
         return super.dispatchKeyEvent(keyEvent)
+    }
+
+    private fun openTvSettings() {
+        val intents = listOf(
+            Intent(Settings.ACTION_SETTINGS),
+            Intent("android.settings.SETTINGS"),
+            Intent().setComponent(
+                ComponentName(
+                    "com.android.tv.settings",
+                    "com.android.tv.settings.MainSettings"
+                )
+            )
+        )
+        for (intent in intents) {
+            try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+                return
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun isSystemPassthroughKey(keyCode: Int): Boolean = when (keyCode) {
+        KeyEvent.KEYCODE_HOME,
+        KeyEvent.KEYCODE_SETTINGS,
+        KeyEvent.KEYCODE_MENU,
+        181, // KEYCODE_TV_SETTINGS (konstanta tidak tersedia di SDK ini)
+        KeyEvent.KEYCODE_INFO,
+        KeyEvent.KEYCODE_GUIDE,
+        KeyEvent.KEYCODE_TV_INPUT -> true
+        else -> false
     }
 
     private fun isFlutterNavigationKey(keyCode: Int): Boolean = when (keyCode) {
@@ -177,6 +225,11 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
                     val short = "$packageName/.KioskAccessibilityService"
                     val active = enabled.split(':').any { it == full || it == short }
                     result.success(active)
+                }
+
+                "openTvSettings" -> {
+                    openTvSettings()
+                    result.success(true)
                 }
 
                 "openAccessibilitySettings" -> {
