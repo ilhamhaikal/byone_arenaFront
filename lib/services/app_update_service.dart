@@ -131,18 +131,35 @@ class AppUpdateService {
       if (!installed && context.mounted) {
         await DeviceService.setDialogOpen(true);
         if (!context.mounted) return;
-        await showTvChoiceDialog<bool>(
+        final retry = await showTvChoiceDialog<bool>(
           context,
           title: 'Izinkan Pemasangan',
-          message: 'Aktifkan "Izinkan dari sumber ini" untuk Byone Arena, lalu '
-              'tekan Update lagi.',
+          message: 'Aktifkan "Izinkan dari sumber ini" untuk Byone Arena. '
+              'Setelah kembali ke aplikasi, tekan Coba Lagi.',
           icon: Icons.security_rounded,
-          initialIndex: 0,
+          initialIndex: 1,
           options: const [
-            TvChoiceOption(value: true, label: 'OK', primary: true),
+            TvChoiceOption(value: false, label: 'Nanti'),
+            TvChoiceOption(value: true, label: 'Coba Lagi', primary: true),
           ],
         );
         await DeviceService.setDialogOpen(false);
+        if (retry == true && context.mounted) {
+          final started = await DeviceService.installApk(file.path);
+          if (!started && context.mounted) {
+            await showTvChoiceDialog<bool>(
+              context,
+              title: 'Izin Belum Aktif',
+              message:
+                  'Izinkan pemasangan dari Byone Arena di pengaturan, lalu '
+                  'coba lagi.',
+              icon: Icons.error_outline_rounded,
+              options: const [
+                TvChoiceOption(value: true, label: 'OK', primary: true),
+              ],
+            );
+          }
+        }
       }
     } catch (e) {
       debugPrint('AppUpdateService: $e');

@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 import '../../config/app_theme.dart';
 import '../../config/permissions.dart' as app_perms;
 import '../../services/app_info_service.dart';
+import '../../services/app_update_service.dart';
 import '../../config/feature_flags.dart';
+import '../../config/platform_config.dart';
 import '../../config/brand_config.dart';
 import '../../models/session_model.dart';
 import '../../models/dashboard_summary_model.dart';
@@ -2243,10 +2245,28 @@ class _SidebarVersion extends StatelessWidget {
         if (label.isEmpty) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.only(bottom: 2),
-          child: Text(
-            'Versi $label',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: kTextSecondary, fontSize: 9),
+          child: Column(
+            children: [
+              Text(
+                'Versi $label',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: kTextSecondary, fontSize: 9),
+              ),
+              if (!PlatformConfig.isDesktop && !PlatformConfig.isWeb)
+                TextButton.icon(
+                  onPressed: () =>
+                      AppUpdateService.checkAndPrompt(context, force: true),
+                  icon: const Icon(Icons.system_update_alt_rounded, size: 12),
+                  label:
+                      const Text('Cek Update', style: TextStyle(fontSize: 9)),
+                  style: TextButton.styleFrom(
+                    foregroundColor: kPrimaryBlue,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+            ],
           ),
         );
       },
