@@ -1358,7 +1358,13 @@ class _PremiumStatsGrid extends StatelessWidget {
               icon: Icons.receipt_long_rounded,
               illustrationIcon: Icons.swap_horiz_rounded,
               gradient: const [Color(0xFFFF1744), Color(0xFFFF4081)],
-              borderColor: const Color(0xFFFF1744)),
+              borderColor: const Color(0xFFFF1744),
+              onTap: () => showPaymentMethodBreakdownDialog(context,
+                  title: 'Detail Transaksi Hari Ini',
+                  subtitle:
+                      'Rincian transaksi hari ini menurut metode pembayaran.',
+                  methods: summary?.revenueMethods ?? const [],
+                  total: revenue)),
           DashboardStatCard(
               title: 'VOUCHER',
               value: '$voucherCount',
