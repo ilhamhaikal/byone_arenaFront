@@ -19,7 +19,7 @@ class AppUpdateService {
   AppUpdateService._();
 
   static const String _lastCheckKey = 'apk_update_last_check';
-  static const int _cooldownMinutes = 30;
+  static const int _cooldownMinutes = 10;
   static bool _checking = false;
 
   static Future<void> checkAndPrompt(
@@ -31,10 +31,13 @@ class AppUpdateService {
     final prefs = await SharedPreferences.getInstance();
     final now = DateTime.now().millisecondsSinceEpoch;
     final last = prefs.getInt(_lastCheckKey) ?? 0;
-    if (!force && now - last < _cooldownMinutes * 60 * 1000) {
+    // now < last berarti jam perangkat mundur; jangan biarkan cooldown
+    // memblokir update karena selisih jam.
+    if (!force && now > last && now - last < _cooldownMinutes * 60 * 1000) {
       _checking = false;
       return;
     }
+    var fetched = false;
     try {
       final origin = Uri.parse(ApiConfig.baseUrl).origin;
       final response = await http
@@ -43,6 +46,9 @@ class AppUpdateService {
       if (response.statusCode != 200) return;
       final manifest = jsonDecode(response.body);
       if (manifest is! Map<String, dynamic>) return;
+      // Server berhasil dicek. Baru setelah ini cooldown boleh diperbarui,
+      // supaya gangguan jaringan tidak mengunci percobaan berikutnya.
+      fetched = true;
       final targetCode = (manifest['versionCode'] as num?)?.toInt() ?? 0;
       final current = await DeviceService.appVersion();
       if (current == null || targetCode <= current.versionCode) return;
@@ -145,7 +151,9 @@ class AppUpdateService {
       debugPrint('AppUpdateService: $e');
     } finally {
       _checking = false;
-      await prefs.setInt(_lastCheckKey, now);
+      if (fetched) {
+        await prefs.setInt(_lastCheckKey, now);
+      }
     }
   }
 }

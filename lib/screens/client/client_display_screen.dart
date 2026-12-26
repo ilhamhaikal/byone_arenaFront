@@ -176,6 +176,12 @@ class _ClientDisplayScreenState extends State<ClientDisplayScreen>
     _prevState = newState;
     _transCtrl.forward(from: 0);
 
+    // Begitu kembali idle (mis. sesi selesai), cek update saat itu juga
+    // tanpa menunggu timer 10 menit.
+    if (newState == ClientDisplayState.idle) {
+      AppUpdateService.checkAndPrompt(context);
+    }
+
     if (newState == ClientDisplayState.overtime) {
       // Baru masuk "waktu habis" — tampilkan sebentar, lalu paksa kembali idle
       // di sisi client tanpa menunggu backend mengakhiri sesi.
