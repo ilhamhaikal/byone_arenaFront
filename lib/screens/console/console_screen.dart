@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -26,6 +28,7 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
   // Filter: 'all' | 'available' | 'in_use' | 'maintenance'
   String _filter = 'all';
   SetupGraceSettings? _grace;
+  Timer? _refreshTimer;
 
   @override
   void initState() {
@@ -35,6 +38,20 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
       context.read<StickPriceProvider>().load();
       _loadGrace();
     });
+    // Status konsol berubah karena sesi mulai/selesai di perangkat lain.
+    // Polling ringan ini mencegah kartu menampilkan "Dalam Sesi" padahal
+    // sesi sudah selesai (data provider hanya dimuat sekali saat dibuka).
+    _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (!mounted) return;
+      final provider = context.read<ConsoleProvider>();
+      if (!provider.isLoading) provider.loadAll();
+    });
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadGrace() async {
