@@ -17,6 +17,7 @@ class PaymentModel {
   final double autoDiscountAmount; // diskon otomatis (happy hour, member, dll)
   final String paymentMethod; // cash
   final String paymentStatus; // pending, paid, refunded
+  final String paymentKind; // rental, extension, stick
   final String? notes;
   final DateTime? paidAt;
   final DateTime createdAt;
@@ -36,6 +37,7 @@ class PaymentModel {
     this.autoDiscountAmount = 0,
     required this.paymentMethod,
     required this.paymentStatus,
+    this.paymentKind = 'rental',
     this.notes,
     this.paidAt,
     required this.createdAt,
@@ -81,6 +83,7 @@ class PaymentModel {
       autoDiscountAmount: (json['autoDiscountAmount'] as num?)?.toDouble() ?? 0,
       paymentMethod: (json['paymentMethod'] as String?) ?? 'cash',
       paymentStatus: (json['paymentStatus'] as String?) ?? 'pending',
+      paymentKind: (json['paymentKind'] as String?) ?? 'rental',
       notes: json['notes'] as String?,
       paidAt: json['paidAt'] != null
           ? DateTime.tryParse(json['paidAt'].toString())

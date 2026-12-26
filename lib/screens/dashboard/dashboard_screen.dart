@@ -3405,6 +3405,7 @@ class _PendingPaymentsBanner extends StatelessWidget {
         await showSessionReceiptDialog(
           parentContext,
           sessionId: payment.sessionId,
+          receiptDate: payment.createdAt,
           title: 'Struk Pembayaran',
         );
       }

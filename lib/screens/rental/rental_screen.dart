@@ -2142,8 +2142,10 @@ class _TransactionCard extends StatelessWidget {
         onTap: () => showSessionReceiptDialog(
           context,
           sessionId: item.sessionId,
+          receiptDate: item.createdAt ?? item.paidAt,
           title:
-              'Struk ${item.consoleName.isEmpty ? 'Transaksi' : item.consoleName}',
+              'Struk ${item.consoleName.isEmpty ? 'Transaksi' : item.consoleName}'
+              ' • ${DateFormat('dd/MM/yyyy').format((item.createdAt ?? item.paidAt ?? DateTime.now()).toLocal())}',
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         leading: Container(

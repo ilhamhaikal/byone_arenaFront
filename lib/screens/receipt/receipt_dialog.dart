@@ -22,10 +22,15 @@ class SessionReceiptData {
   final SessionPaymentsSummary payments;
   final List<FoodOrderModel> foodOrders;
 
+  /// Tanggal transaksi yang dipilih dari Riwayat Rental. Null = struk
+  /// sesi penuh (bukan per tanggal transaksi).
+  final DateTime? receiptDate;
+
   const SessionReceiptData({
     required this.session,
     required this.payments,
     required this.foodOrders,
+    this.receiptDate,
   });
 
   List<PaymentModel> get activePayments =>
@@ -86,11 +91,51 @@ class SessionReceiptData {
   /// Tagihan nol karena voucher GRATIS / diskon penuh.
   bool get isFullyFree => grandBill <= 0 && totalPaid <= 0;
 
-  String get invoiceNumber =>
-      'INV-${session.id.replaceAll('-', '').substring(0, 8).toUpperCase()}';
+  /// Satu payment = struk per transaksi (dari Riwayat Rental). Null berarti
+  /// struk sesi penuh (mis. setelah sesi selesai) yang boleh memuat semua
+  /// pembayaran sesi.
+  PaymentModel? get selectedPayment =>
+      activePayments.length == 1 ? activePayments.first : null;
+
+  String get transactionKindLabel {
+    switch (selectedPayment?.paymentKind) {
+      case 'stick':
+        return 'Tambah stik';
+      case 'extension':
+        return 'Perpanjangan';
+      case 'rental':
+        return 'Pembayaran sewa';
+      default:
+        return 'Transaksi';
+    }
+  }
+
+  DateTime? get transactionDate =>
+      selectedPayment?.paidAt ?? selectedPayment?.createdAt;
+
+  String get transactionRef {
+    final p = selectedPayment;
+    if (p == null) return '';
+    final compact = p.id.replaceAll('-', '').toUpperCase();
+    return compact.length >= 8 ? compact.substring(0, 8) : compact;
+  }
+
+  String get invoiceNumber {
+    final base =
+        'INV-${session.id.replaceAll('-', '').substring(0, 8).toUpperCase()}';
+    final p = selectedPayment;
+    if (p == null) return base;
+    final compact = p.id.replaceAll('-', '').toUpperCase();
+    final suffix = compact.length >= 4 ? compact.substring(0, 4) : compact;
+    return '$base-$suffix';
+  }
 }
 
-Future<SessionReceiptData> loadSessionReceipt(String sessionId) async {
+Future<SessionReceiptData> loadSessionReceipt(
+  String sessionId, {
+  String? paymentId,
+  DateTime? receiptDate,
+}) async {
   final sessionService = SessionService();
   final paymentService = PaymentService();
   final foodService = FoodOrderService();
@@ -109,26 +154,89 @@ Future<SessionReceiptData> loadSessionReceipt(String sessionId) async {
   } catch (_) {
     foodOrders = const [];
   }
+
+  // Struk dari Riwayat Rental harus hanya memuat transaksi pada tanggal
+  // yang dipilih, bukan seluruh pembayaran sesi sebelumnya. Ini penting
+  // untuk audit. Jika receiptDate null, paymentId dipakai sebagai fallback.
+  if (receiptDate != null) {
+    final target = DateFormat('yyyy-MM-dd').format(receiptDate.toLocal());
+    final selected = payments.payments
+        .where((p) =>
+            DateFormat('yyyy-MM-dd').format(p.createdAt.toLocal()) == target)
+        .toList();
+    final totalAmount =
+        selected.fold<double>(0, (sum, p) => sum + p.totalPayment);
+    final totalPaid = selected
+        .where((p) => p.paymentStatus == 'paid')
+        .fold<double>(0, (sum, p) => sum + p.totalPayment);
+    final totalPending = selected
+        .where((p) => p.paymentStatus == 'pending')
+        .fold<double>(0, (sum, p) => sum + p.totalPayment);
+    payments = SessionPaymentsSummary(
+      payments: selected,
+      totalAmount: totalAmount,
+      totalPaid: totalPaid,
+      totalPending: totalPending,
+    );
+    foodOrders = const [];
+  } else if (paymentId != null && paymentId.isNotEmpty) {
+    final selected = payments.payments.where((p) => p.id == paymentId).toList();
+    final totalAmount =
+        selected.fold<double>(0, (sum, p) => sum + p.totalPayment);
+    final totalPaid = selected
+        .where((p) => p.paymentStatus == 'paid')
+        .fold<double>(0, (sum, p) => sum + p.totalPayment);
+    final totalPending = selected
+        .where((p) => p.paymentStatus == 'pending')
+        .fold<double>(0, (sum, p) => sum + p.totalPayment);
+    payments = SessionPaymentsSummary(
+      payments: selected,
+      totalAmount: totalAmount,
+      totalPaid: totalPaid,
+      totalPending: totalPending,
+    );
+    // Pesanan makanan adalah transaksi terpisah; jangan ikut di struk
+    // transaksi rental.
+    foodOrders = const [];
+  }
+
   return SessionReceiptData(
-      session: session, payments: payments, foodOrders: foodOrders);
+      session: session,
+      payments: payments,
+      foodOrders: foodOrders,
+      receiptDate: receiptDate);
 }
 
 /// Tampilkan struk transaksi (sesi) dengan opsi cetak dan simpan PDF.
 Future<void> showSessionReceiptDialog(
   BuildContext context, {
   required String sessionId,
+  String? paymentId,
+  DateTime? receiptDate,
   String title = 'Struk Transaksi',
 }) {
   return showDialog<void>(
     context: context,
-    builder: (_) => _SessionReceiptDialog(sessionId: sessionId, title: title),
+    builder: (_) => _SessionReceiptDialog(
+      sessionId: sessionId,
+      paymentId: paymentId,
+      receiptDate: receiptDate,
+      title: title,
+    ),
   );
 }
 
 class _SessionReceiptDialog extends StatefulWidget {
   final String sessionId;
+  final String? paymentId;
+  final DateTime? receiptDate;
   final String title;
-  const _SessionReceiptDialog({required this.sessionId, required this.title});
+  const _SessionReceiptDialog({
+    required this.sessionId,
+    this.paymentId,
+    this.receiptDate,
+    required this.title,
+  });
 
   @override
   State<_SessionReceiptDialog> createState() => _SessionReceiptDialogState();
@@ -152,7 +260,11 @@ class _SessionReceiptDialogState extends State<_SessionReceiptDialog> {
       _error = null;
     });
     try {
-      final data = await loadSessionReceipt(widget.sessionId);
+      final data = await loadSessionReceipt(
+        widget.sessionId,
+        paymentId: widget.paymentId,
+        receiptDate: widget.receiptDate,
+      );
       if (!mounted) return;
       setState(() {
         _data = data;
@@ -329,7 +441,14 @@ class _ReceiptView extends StatelessWidget {
     final dateFmt = DateFormat('dd MMM yyyy HH:mm', 'id');
     final rows = <Widget>[
       _infoRow('No. Struk', data.invoiceNumber),
-      _infoRow('Tanggal', dateFmt.format(s.startTime.toLocal())),
+      if (data.receiptDate != null || data.selectedPayment != null) ...[
+        _infoRow('Jenis Transaksi', data.transactionKindLabel),
+        if (data.transactionDate != null)
+          _infoRow('Tanggal Transaksi',
+              dateFmt.format(data.transactionDate!.toLocal())),
+        _infoRow('Ref. Pembayaran', data.transactionRef),
+      ],
+      _infoRow('Tanggal Sesi', dateFmt.format(s.startTime.toLocal())),
       _infoRow('Konsol', s.consoleName.isEmpty ? '-' : s.consoleName),
       _infoRow('Pelanggan', s.customerName ?? 'Umum'),
       _infoRow('Mulai', dateFmt.format(s.startTime.toLocal())),
@@ -337,7 +456,9 @@ class _ReceiptView extends StatelessWidget {
         _infoRow('Selesai', dateFmt.format(s.endTime!.toLocal())),
       _infoRow('Durasi',
           '${s.durationMinutes ?? 0} menit (booking ${s.bookedDurationMinutes ?? 0} menit)'),
-      if (s.extraStickCount > 0)
+      if (s.extraStickCount > 0 &&
+          (data.receiptDate == null ||
+              data.activePayments.any((p) => p.paymentKind == 'stick')))
         _infoRow('Stik tambahan',
             '${s.extraStickCount} • Rp ${fmt.format(s.extraStickAmount.toInt())}'),
     ];
@@ -490,7 +611,8 @@ class _ReceiptView extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('#${index + 1} $method • $time',
+                child: Text(
+                    '#${index + 1} ${_paymentKindLabel(p)} • $method • $time',
                     style: const TextStyle(
                         color: kTextPrimary,
                         fontSize: 11,
@@ -575,11 +697,19 @@ Future<Uint8List> _buildPdf(SessionReceiptData data) async {
   final dateFmt = DateFormat('dd MMM yyyy HH:mm', 'id');
   final lines = <List<String>>[
     ['No. Struk', data.invoiceNumber],
-    ['Tanggal', dateFmt.format(s.startTime.toLocal())],
+    if (data.receiptDate != null || data.selectedPayment != null) ...[
+      ['Jenis Transaksi', data.transactionKindLabel],
+      if (data.transactionDate != null)
+        ['Tanggal Transaksi', dateFmt.format(data.transactionDate!.toLocal())],
+      ['Ref. Pembayaran', data.transactionRef],
+    ],
+    ['Tanggal Sesi', dateFmt.format(s.startTime.toLocal())],
     ['Konsol', s.consoleName.isEmpty ? '-' : s.consoleName],
     ['Pelanggan', s.customerName ?? 'Umum'],
     ['Durasi', '${s.durationMinutes ?? 0} menit'],
-    if (s.extraStickCount > 0)
+    if (s.extraStickCount > 0 &&
+        (data.receiptDate == null ||
+            data.activePayments.any((p) => p.paymentKind == 'stick')))
       [
         'Stik tambahan',
         '${s.extraStickCount} • Rp ${fmt.format(s.extraStickAmount.toInt())}'
@@ -676,6 +806,12 @@ Future<Uint8List> _buildPdf(SessionReceiptData data) async {
   return doc.save();
 }
 
+String _paymentKindLabel(PaymentModel p) => switch (p.paymentKind) {
+      'stick' => 'Tambah stik',
+      'extension' => 'Perpanjangan',
+      _ => 'Pembayaran',
+    };
+
 Iterable<pw.Widget> _pdfPayment(
     PaymentModel p, int index, NumberFormat fmt) sync* {
   final paid = p.paymentStatus == 'paid';
@@ -697,7 +833,7 @@ Iterable<pw.Widget> _pdfPayment(
   yield pw.Row(
     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
     children: [
-      pw.Text('#${index + 1} $method • $time',
+      pw.Text('#${index + 1} ${_paymentKindLabel(p)} • $method • $time',
           style:
               const pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
       pw.Text(paid ? 'LUNAS' : 'PENDING',

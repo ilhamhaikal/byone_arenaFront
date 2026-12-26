@@ -89,7 +89,8 @@ class RentalTransactionModel {
   }
 
   String get transactionLabel {
-    if (isExtension) return 'Perpanjangan';
+    if (paymentKind == 'stick') return 'Tambah stik';
+    if (paymentKind == 'extension' || isExtension) return 'Perpanjangan';
     if (paymentSeq > 1) return 'Pembayaran ke-$paymentSeq';
     return 'Pembayaran awal';
   }
