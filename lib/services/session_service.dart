@@ -240,8 +240,9 @@ class SessionService {
   /// Konsol kosong yang boleh menjadi tujuan pindah sesi aktif.
   Future<List<ConsoleModel>> getMoveTargets(String id) async {
     final response = await _api.get('${ApiConfig.sessions}/$id/move-targets');
-    final list = response['data'] as List<dynamic>;
-    return list
+    final data = response['data'];
+    if (data is! List) return const [];
+    return data
         .map((e) => ConsoleModel.fromJson(e as Map<String, dynamic>))
         .toList();
   }
@@ -262,8 +263,11 @@ class SessionService {
   Future<List<ConsoleModel>> getRecoveryTargets(String id) async {
     final response =
         await _api.get('${ApiConfig.sessions}/$id/recover-targets');
-    final list = response['data'] as List<dynamic>;
-    return list
+    final data = response['data'];
+    // API mengembalikan null bila tidak ada unit tujuan yang memenuhi syarat.
+    // Jangan di-cast langsung: null bukan List dan akan melempar TypeError.
+    if (data is! List) return const [];
+    return data
         .map((e) => ConsoleModel.fromJson(e as Map<String, dynamic>))
         .toList();
   }
