@@ -180,9 +180,14 @@ class SessionService {
     return SessionModel.fromJson(response['data'] as Map<String, dynamic>);
   }
 
-  Future<SessionModel> cancel(String id) async {
-    final response = await _api.patch('${ApiConfig.sessions}/$id/cancel', {});
-    return SessionModel.fromJson(response['data'] as Map<String, dynamic>);
+  Future<SessionModel> cancel(String id, {bool writeOff = true}) async {
+    // Endpoint cancel tidak selalu mengembalikan objek sesi; ambil ulang
+    // setelah pembatalan agar status/total_price terbaru terbaca.
+    await _api.patch(
+      '${ApiConfig.sessions}/$id/cancel',
+      {'writeOff': writeOff},
+    );
+    return getById(id);
   }
 
   /// Simpan sisa waktu sesi non-member (24 jam). Sesi diakhiri dan konsol

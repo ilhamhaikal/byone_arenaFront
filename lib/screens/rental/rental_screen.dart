@@ -1387,28 +1387,54 @@ class _ConsoleControlCard extends StatelessWidget {
   Future<void> _cancel(BuildContext context) async {
     final sess = console.activeSession;
     if (sess == null) return;
-    final ok = await showDialog<bool>(
+    final action = await showDialog<String>(
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Batalkan Sesi'),
-        content: Text(
-            'Batalkan sesi ${console.name}?\nTidak ada tagihan yang diproses.'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Batalkan sesi ${console.name}?'),
+            const SizedBox(height: 10),
+            const Text(
+              'Jika ada pembayaran pending yang belum dibayar, pilih '
+              '"Simpan Tagihan" agar tagihan tetap tercatat sebagai piutang '
+              'dan muncul di dashboard pending.',
+              style: TextStyle(color: kTextSecondary, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Pilih "Hapus Tagihan" hanya jika sesi ini salah input / '
+              'memang tidak ada tagihan.',
+              style: TextStyle(color: kTextSecondary, fontSize: 12),
+            ),
+          ],
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Tidak')),
+              onPressed: () => Navigator.pop(context, null),
+              child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'writeOff'),
+            style: TextButton.styleFrom(foregroundColor: kErrorColor),
+            child: const Text('Hapus Tagihan'),
+          ),
           ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: kErrorColor),
-            child: const Text('Batalkan Sesi'),
+            onPressed: () => Navigator.pop(context, 'keep'),
+            style: ElevatedButton.styleFrom(backgroundColor: kPrimaryBlue),
+            child: const Text('Simpan Tagihan'),
           ),
         ],
       ),
     );
-    if (ok == true && context.mounted) {
+    if (action != null && context.mounted) {
       final consoleProvider = context.read<ConsoleProvider>();
       final sessionProvider = context.read<SessionProvider>();
-      final cancelled = await sessionProvider.cancel(sess.id);
+      final cancelled = await sessionProvider.cancel(
+        sess.id,
+        writeOff: action == 'writeOff',
+      );
       if (cancelled == null) {
         // Sesi sudah dibayar / tidak bisa dibatalkan: beri tahu kasir.
         if (context.mounted) {

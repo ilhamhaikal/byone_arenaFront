@@ -123,9 +123,9 @@ class SessionProvider extends ChangeNotifier {
     }
   }
 
-  Future<SessionModel?> cancel(String id) async {
+  Future<SessionModel?> cancel(String id, {bool writeOff = true}) async {
     try {
-      final session = await _service.cancel(id);
+      final session = await _service.cancel(id, writeOff: writeOff);
       _activeSessions.removeWhere((s) => s.id == id);
       _upsertAll(session);
       notifyListeners();
