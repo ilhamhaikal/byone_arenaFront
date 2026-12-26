@@ -43,16 +43,34 @@ class PaymentModel {
   });
 
   factory PaymentModel.fromJson(Map<String, dynamic> json) {
+    // Relasi session/voucher bisa saja berbentuk data lama/tidak lengkap.
+    // Jangan sampai satu relasi yang gagal di-parse membuat SELURUH daftar
+    // pembayaran pending gagal dimuat (banner dashboard hanya menampilkan
+    // angka lama). Pembayaran tetap ditampilkan meski detail sesi null.
+    SessionModel? session;
+    final rawSession = json['session'];
+    if (rawSession is Map<String, dynamic>) {
+      try {
+        session = SessionModel.fromJson(rawSession);
+      } catch (_) {
+        session = null;
+      }
+    }
+    VoucherModel? voucher;
+    final rawVoucher = json['voucher'];
+    if (rawVoucher is Map<String, dynamic>) {
+      try {
+        voucher = VoucherModel.fromJson(rawVoucher);
+      } catch (_) {
+        voucher = null;
+      }
+    }
     return PaymentModel(
       id: (json['id'] as String?) ?? '',
       sessionId: (json['sessionId'] as String?) ?? '',
-      session: json['session'] != null
-          ? SessionModel.fromJson(json['session'] as Map<String, dynamic>)
-          : null,
+      session: session,
       voucherId: json['voucherId'] as String?,
-      voucher: json['voucher'] != null
-          ? VoucherModel.fromJson(json['voucher'] as Map<String, dynamic>)
-          : null,
+      voucher: voucher,
       amount: (json['amount'] as num?)?.toDouble() ?? 0,
       totalPayment: (json['totalPayment'] as num?)?.toDouble() ??
           (json['amount'] as num?)?.toDouble() ??

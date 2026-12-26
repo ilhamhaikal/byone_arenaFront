@@ -77,7 +77,8 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
   int _currentIndex = 0;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   Timer? _dashPollTimer;
@@ -100,6 +101,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       // baru diperbarui (mis. setelah akhiri sesi) langsung terlihat.
       if (_navItems[index].id == 'member') {
         context.read<CustomerProvider>().loadAll();
+      }
+      // Kembali ke dashboard setelah membuat sesi bayar-nanti → banner
+      // pending harus langsung menghitung tagihan terbaru, tanpa menunggu
+      // timer polling 10 detik.
+      if (_navItems[index].id == 'dashboard') {
+        context.read<PaymentProvider>().refreshPending();
       }
     }
   }
@@ -128,6 +135,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      // Timer Dart bisa tertunda saat aplikasi di background (terutama HP).
+      // Paksa refresh agar banner pending tidak menampilkan jumlah lama.
+      _refreshDashboardData();
+    }
+  }
+
   void _refreshDashboardData() {
     if (!mounted) return;
     context.read<SessionProvider>().loadActive();
@@ -136,6 +152,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     context.read<FoodOrderProvider>().loadOrders();
     context.read<RevenueChartProvider>().loadChart();
     context.read<LicenseProvider>().loadStatus(silent: true);
+    // Banner pending punya timer sendiri, tetapi saat dashboard dibuka/
+    // di-refresh kita paksa baca ulang agar jumlah tagihan tidak tertinggal.
+    context.read<PaymentProvider>().refreshPending();
   }
 
   /// Pindah tab berdasarkan key di [_navItems] (bukan nomor indeks, agar
@@ -148,6 +167,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final session = context.read<SessionProvider>();
@@ -179,6 +199,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _dashPollTimer?.cancel();
     super.dispose();
   }
@@ -947,6 +968,7 @@ class _HomeTabState extends State<_HomeTab> {
                     context.read<DashboardSummaryProvider>().loadSummary(),
                     context.read<FoodOrderProvider>().loadOrders(),
                     context.read<RevenueChartProvider>().loadChart(),
+                    context.read<PaymentProvider>().refreshPending(),
                   ]);
                 },
                 child: CustomScrollView(
@@ -971,6 +993,7 @@ class _HomeTabState extends State<_HomeTab> {
                                 .loadSummary();
                             context.read<RevenueChartProvider>().loadChart();
                             context.read<ActivityProvider>().refresh();
+                            context.read<PaymentProvider>().refreshPending();
                           },
                         ),
                         _LogoutButton(

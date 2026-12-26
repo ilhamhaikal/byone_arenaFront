@@ -34,14 +34,17 @@ class PaymentProvider extends ChangeNotifier {
   void startPendingPolling({int interval = 10}) {
     _loadPendingPayments();
     _pendingPollTimer?.cancel();
-    _pendingPollTimer =
-        Timer.periodic(Duration(seconds: interval), (_) => _loadPendingPayments());
+    _pendingPollTimer = Timer.periodic(
+        Duration(seconds: interval), (_) => _loadPendingPayments());
   }
 
   void stopPendingPolling() {
     _pendingPollTimer?.cancel();
     _pendingPollTimer = null;
   }
+
+  /// Paksa muat ulang daftar pending saat dashboard dibuka/di-refresh.
+  Future<void> refreshPending() => _loadPendingPayments();
 
   Future<void> _loadPendingPayments() async {
     try {
@@ -60,7 +63,8 @@ class PaymentProvider extends ChangeNotifier {
       // sekali sampai koneksi pulih. Polling tetap berjalan otomatis.
       if (!_pendingLoggedDown) {
         _pendingLoggedDown = true;
-        debugPrint('PendingPayments: server tidak terjangkau, mencoba ulang otomatis ($e)');
+        debugPrint(
+            'PendingPayments: server tidak terjangkau, mencoba ulang otomatis ($e)');
       }
     }
   }
