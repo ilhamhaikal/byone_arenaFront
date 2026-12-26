@@ -137,12 +137,117 @@ class _MembershipScreenState extends State<MembershipScreen> {
     }
   }
 
+  Future<void> _editPoints(CustomerModel customer) async {
+    final pointsCtrl =
+        TextEditingController(text: customer.loyaltyPoints.toString());
+    final reasonCtrl = TextEditingController();
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: kSurface,
+        title: Row(
+          children: [
+            const Icon(Icons.stars_rounded, color: kNeonPink, size: 22),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('Edit Poin — ${customer.name}',
+                  style: const TextStyle(fontSize: 16)),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 360,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Poin saat ini: ${customer.loyaltyPoints}',
+                style: const TextStyle(color: kTextSecondary, fontSize: 12),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: pointsCtrl,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: const TextStyle(color: kTextPrimary),
+                decoration: const InputDecoration(
+                  labelText: 'Poin Baru',
+                  prefixIcon: Icon(Icons.stars_rounded, size: 18),
+                  helperText: 'Isi 0 untuk mengosongkan poin',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: reasonCtrl,
+                maxLength: 255,
+                style: const TextStyle(color: kTextPrimary),
+                decoration: const InputDecoration(
+                  labelText: 'Alasan (opsional)',
+                  prefixIcon: Icon(Icons.notes_rounded, size: 18),
+                  helperText: 'Dicatat di riwayat poin member',
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Hanya admin/superadmin yang dapat mengubah poin. '
+                'Perubahan langsung tersimpan.',
+                style: TextStyle(color: kTextSecondary, fontSize: 10),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final raw = pointsCtrl.text.trim();
+              final value = int.tryParse(raw);
+              if (value == null || value < 0) {
+                showWarningDialog(
+                    'Masukkan jumlah poin yang valid (0 atau lebih).');
+                return;
+              }
+              Navigator.pop(ctx, true);
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: kAccentPurple),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+
+    final points = int.tryParse(pointsCtrl.text.trim());
+    final reason = reasonCtrl.text.trim();
+    pointsCtrl.dispose();
+    reasonCtrl.dispose();
+    if (save != true || points == null || !mounted) return;
+
+    final provider = context.read<CustomerProvider>();
+    final updated =
+        await provider.updatePoints(customer.id, points, reason: reason);
+    if (!mounted) return;
+    if (updated == null) {
+      showErrorDialog(provider.error ?? 'Gagal memperbarui poin');
+    } else {
+      showSuccessDialog(
+        'Poin ${customer.name} diperbarui menjadi ${updated.loyaltyPoints}.',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final canEditPrice = canEditPermission(auth.user, 'member_price');
     final canWrite = canWriteMenu(auth.user, 'member');
     final canDelete = canDeleteMenu(auth.user, 'member');
+    final canEditPoints =
+        auth.user?.role == 'admin' || auth.user?.role == 'superadmin';
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -331,6 +436,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
                     itemBuilder: (ctx, i) => _CustomerCard(
                       customer: p.customers[i],
                       onEdit: canWrite ? () => _openForm(p.customers[i]) : null,
+                      onEditPoints: canEditPoints && p.customers[i].isMember
+                          ? () => _editPoints(p.customers[i])
+                          : null,
                       onDelete: canDelete
                           ? () => _confirmDelete(p.customers[i])
                           : null,
@@ -349,11 +457,13 @@ class _MembershipScreenState extends State<MembershipScreen> {
 class _CustomerCard extends StatelessWidget {
   final CustomerModel customer;
   final VoidCallback? onEdit;
+  final VoidCallback? onEditPoints;
   final VoidCallback? onDelete;
 
   const _CustomerCard({
     required this.customer,
     required this.onEdit,
+    this.onEditPoints,
     required this.onDelete,
   });
 
@@ -496,12 +606,15 @@ class _CustomerCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (onEdit != null || onDelete != null)
+                  if (onEdit != null ||
+                      onEditPoints != null ||
+                      onDelete != null)
                     PopupMenuButton<String>(
                       icon: const Icon(Icons.more_vert_rounded,
                           color: kTextSecondary, size: 20),
                       onSelected: (v) {
                         if (v == 'edit') onEdit?.call();
+                        if (v == 'points') onEditPoints?.call();
                         if (v == 'delete') onDelete?.call();
                       },
                       itemBuilder: (_) => [
@@ -513,6 +626,16 @@ class _CustomerCard extends StatelessWidget {
                                     size: 16, color: kPrimaryBlue),
                                 SizedBox(width: 8),
                                 Text('Edit'),
+                              ])),
+                        if (onEditPoints != null)
+                          const PopupMenuItem(
+                              value: 'points',
+                              child: Row(children: [
+                                Icon(Icons.stars_rounded,
+                                    size: 16, color: kNeonPink),
+                                SizedBox(width: 8),
+                                Text('Edit Poin',
+                                    style: TextStyle(color: kNeonPink)),
                               ])),
                         if (onDelete != null)
                           const PopupMenuItem(

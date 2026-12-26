@@ -8,7 +8,9 @@ class CustomerService {
   Future<List<CustomerModel>> getAll() async {
     final response = await _api.get(ApiConfig.customers);
     final list = response['data'] as List<dynamic>;
-    return list.map((e) => CustomerModel.fromJson(e as Map<String, dynamic>)).toList();
+    return list
+        .map((e) => CustomerModel.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   Future<CustomerModel> getById(String id) async {
@@ -57,6 +59,17 @@ class CustomerService {
     await _api.delete('${ApiConfig.customers}/$id');
   }
 
+  /// Koreksi poin member (admin/superadmin). Backend mencatat perubahan
+  /// beserta alasannya di riwayat poin.
+  Future<CustomerModel> updatePoints(String id, int points,
+      {String? reason}) async {
+    final response = await _api.put('${ApiConfig.customers}/$id/points', {
+      'points': points,
+      if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+    });
+    return CustomerModel.fromJson(response['data'] as Map<String, dynamic>);
+  }
+
   /// Jual membership ke customer — harga otomatis dari backend.
   ///
   /// Response backend berisi info pembayaran (paymentId, kembalian, harga),
@@ -64,10 +77,11 @@ class CustomerService {
   /// hasilnya id kosong dan isMember=false, sehingga kartu member berubah
   /// menjadi "?" dan status member terlihat gagal.
   Future<CustomerModel> sellMembership(String customerId) async {
-    final response = await _api.post(
-        '${ApiConfig.customers}/$customerId/membership', {});
+    final response =
+        await _api.post('${ApiConfig.customers}/$customerId/membership', {});
     final data = response['data'];
-    if (data is Map<String, dynamic> && data['customer'] is Map<String, dynamic>) {
+    if (data is Map<String, dynamic> &&
+        data['customer'] is Map<String, dynamic>) {
       return CustomerModel.fromJson(data['customer'] as Map<String, dynamic>);
     }
     // Backend lama tidak menyertakan customer — ambil data terbaru.
@@ -76,7 +90,8 @@ class CustomerService {
 
   /// Ambil info bank waktu & poin loyalitas member
   Future<Map<String, dynamic>> getLoyalty(String customerId) async {
-    final response = await _api.get('${ApiConfig.customers}/$customerId/loyalty');
+    final response =
+        await _api.get('${ApiConfig.customers}/$customerId/loyalty');
     return response['data'] as Map<String, dynamic>;
   }
 }

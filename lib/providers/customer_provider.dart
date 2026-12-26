@@ -21,10 +21,12 @@ class CustomerProvider extends ChangeNotifier {
   List<CustomerModel> get _filtered {
     if (_searchQuery.isEmpty) return _customers;
     final q = _searchQuery.toLowerCase();
-    return _customers.where((c) =>
-        c.name.toLowerCase().contains(q) ||
-        c.phone.contains(q) ||
-        (c.email?.toLowerCase().contains(q) ?? false)).toList();
+    return _customers
+        .where((c) =>
+            c.name.toLowerCase().contains(q) ||
+            c.phone.contains(q) ||
+            (c.email?.toLowerCase().contains(q) ?? false))
+        .toList();
   }
 
   Future<void> loadAll() async {
@@ -90,6 +92,21 @@ class CustomerProvider extends ChangeNotifier {
       _error = e.toString().replaceFirst('Exception: ', '');
       notifyListeners();
       return false;
+    }
+  }
+
+  Future<CustomerModel?> updatePoints(String id, int points,
+      {String? reason}) async {
+    try {
+      final updated = await _service.updatePoints(id, points, reason: reason);
+      final idx = _customers.indexWhere((c) => c.id == id);
+      if (idx != -1) _customers[idx] = updated;
+      notifyListeners();
+      return updated;
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return null;
     }
   }
 

@@ -257,8 +257,20 @@ class SessionService {
     );
   }
 
+  /// Konsol kosong yang boleh menjadi tujuan pemulihan sesi tersimpan.
+  /// Sesi non-paket hanya mendapat konsol dengan harga/tier sama.
+  Future<List<ConsoleModel>> getRecoveryTargets(String id) async {
+    final response =
+        await _api.get('${ApiConfig.sessions}/$id/recover-targets');
+    final list = response['data'] as List<dynamic>;
+    return list
+        .map((e) => ConsoleModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
   /// Pulihkan sesi yang terputus (listrik mati / TV offline) memakai voucher
   /// GRATIS. Backend membuat sesi baru dengan sisa waktu dari sesi asal.
+  /// [targetConsoleId] opsional: pulihkan di unit lain yang harganya sama.
   /// Selesaikan atau batalkan sesi yang waktunya disimpan.
   /// action: 'complete' atau 'cancel'. Mengembalikan pesan server.
   Future<String> resolveInterrupted(String id, String action) async {
@@ -268,13 +280,21 @@ class SessionService {
     );
     final data = response['data'];
     if (data is Map<String, dynamic>) {
-      return data['message']?.toString() ?? response['message']?.toString() ?? '';
+      return data['message']?.toString() ??
+          response['message']?.toString() ??
+          '';
     }
     return response['message']?.toString() ?? '';
   }
 
-  Future<SessionModel> recover(String id) async {
-    final response = await _api.post('${ApiConfig.sessions}/$id/recover', {});
+  Future<SessionModel> recover(String id, {String? targetConsoleId}) async {
+    final response = await _api.post(
+      '${ApiConfig.sessions}/$id/recover',
+      {
+        if (targetConsoleId != null && targetConsoleId.isNotEmpty)
+          'targetConsoleId': targetConsoleId,
+      },
+    );
     final data = response['data'];
     if (data is Map<String, dynamic>) {
       final session = data['session'];

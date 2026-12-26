@@ -7,6 +7,7 @@ import '../../config/app_theme.dart';
 import '../../config/permissions.dart' as app_perms;
 import '../../services/app_info_service.dart';
 import '../../services/app_update_service.dart';
+import '../../services/desktop_update_service.dart';
 import '../../config/feature_flags.dart';
 import '../../config/platform_config.dart';
 import '../../config/brand_config.dart';
@@ -37,7 +38,6 @@ import '../../providers/ingredient_provider.dart';
 import '../../providers/menu_provider.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/license_provider.dart';
-import '../../services/session_service.dart';
 import '../../services/api_service.dart';
 import '../license/license_screen.dart';
 import '../membership/membership_screen.dart';
@@ -46,6 +46,7 @@ import '../rental/change_duration_dialog.dart';
 import '../rental/add_stick_dialog.dart';
 import '../receipt/receipt_dialog.dart';
 import '../rental/move_session_dialog.dart';
+import '../rental/recover_session_dialog.dart';
 import '../discount/discount_screen.dart';
 import '../voucher/voucher_screen.dart';
 import '../promo/promo_bonus_screen.dart';
@@ -2252,10 +2253,11 @@ class _SidebarVersion extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: kTextSecondary, fontSize: 9),
               ),
-              if (!PlatformConfig.isDesktop && !PlatformConfig.isWeb)
+              if (!PlatformConfig.isWeb)
                 TextButton.icon(
-                  onPressed: () =>
-                      AppUpdateService.checkAndPrompt(context, force: true),
+                  onPressed: () => PlatformConfig.isDesktop
+                      ? DesktopUpdateService.checkAndPrompt(context)
+                      : AppUpdateService.checkAndPrompt(context, force: true),
                   icon: const Icon(Icons.system_update_alt_rounded, size: 12),
                   label:
                       const Text('Cek Update', style: TextStyle(fontSize: 9)),
@@ -3614,105 +3616,20 @@ class _InterruptedSessionsBannerState
       widget.onChanged();
       return false;
     }
-    final savedAt = item.interruptedAt == null
-        ? ''
-        : DateFormat('dd/MM/yyyy HH:mm').format(item.interruptedAt!.toLocal());
     final reasonLabel = _reasonLabel(item.reason);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: kSurface,
-        title: const Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: kWarningColor, size: 24),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text('Lanjutkan Waktu Simpan?',
-                  style: TextStyle(color: kTextPrimary, fontSize: 17)),
-            ),
-          ],
-        ),
-        content: SizedBox(
-          width: Responsive.dialogWidth(ctx, max: 420.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Sesi lama: ${item.consoleName} • ${item.customerName}',
-                style: const TextStyle(
-                    color: kTextPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600),
-              ),
-              if (savedAt.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  'Disimpan: $savedAt'
-                  '${item.reason.isNotEmpty ? ' • $reasonLabel' : ''}',
-                  style: const TextStyle(color: kTextSecondary, fontSize: 12),
-                ),
-              ],
-              const SizedBox(height: 8),
-              Text(
-                'Sisa waktu: ${item.remainingMinutes} menit',
-                style: const TextStyle(
-                    color: kWarningColor,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700),
-              ),
-              if (item.savedTimeExpiresAt != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  'Berlaku sampai: '
-                  '${DateFormat('dd/MM/yyyy HH:mm').format(item.savedTimeExpiresAt!.toLocal())}',
-                  style: const TextStyle(color: kTextSecondary, fontSize: 12),
-                ),
-              ],
-              const SizedBox(height: 14),
-              const Text.rich(
-                TextSpan(
-                  style: TextStyle(
-                      color: kTextSecondary, fontSize: 12, height: 1.4),
-                  children: [
-                    TextSpan(
-                      text:
-                          'Ini akan MELANJUTKAN sisa waktu sesi lama, bukan memulai sewa baru.\n\n',
-                      style: TextStyle(
-                          color: kWarningColor, fontWeight: FontWeight.w700),
-                    ),
-                    TextSpan(
-                      text:
-                          'Hanya untuk pelanggan lama. Untuk pelanggan baru, batalkan dan gunakan tombol Sewa Baru.',
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: kWarningColor),
-            child: const Text('Ya, Lanjutkan'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return false;
 
     onLoading?.call(item.sessionId);
     try {
-      final session = await SessionService().recover(item.sessionId);
-      if (!mounted) return false;
+      final session = await showRecoverSessionDialog(
+        context,
+        item: item,
+        reasonLabel: reasonLabel,
+      );
+      if (session == null || !mounted) return false;
       widget.onChanged();
+      final targetName = session.console?.name ?? item.consoleName;
       await showSuccessDialog(
-        'Sisa waktu sesi ${item.consoleName} dilanjutkan: '
+        'Sisa waktu sesi ${item.consoleName} dilanjutkan di $targetName: '
         '${session.bookedDurationMinutes} menit (GRATIS).',
         title: 'Waktu Dilanjutkan',
       );
