@@ -88,8 +88,10 @@ Future<void> showMoveSessionDialog(
                 const SizedBox(height: 4),
                 Text(
                   isPackage
-                      ? 'Harga paket tetap. Konsol tujuan boleh berbeda harga.'
-                      : 'Hanya konsol kosong dengan harga/tier sama yang ditampilkan.',
+                      ? 'Harga paket tetap. Semua konsol kosong bisa dipilih.'
+                      : 'Hanya konsol kosong dengan harga/tier sama yang ditampilkan. '
+                          'Unit yang masih menyimpan waktu pelanggan lain tetap '
+                          'bisa dipilih; waktu simpan tersebut tidak hilang.',
                   style: const TextStyle(color: kTextSecondary, fontSize: 11),
                 ),
                 const SizedBox(height: 12),
@@ -126,9 +128,27 @@ Future<void> showMoveSessionDialog(
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: kWarningColor.withAlpha(50)),
                     ),
-                    child: const Text(
-                      'Tidak ada konsol kosong yang bisa menjadi tujuan.',
-                      style: TextStyle(color: kWarningColor, fontSize: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Tidak ada konsol kosong yang bisa menjadi tujuan.',
+                          style: TextStyle(color: kWarningColor, fontSize: 12),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Unit yang sedang dipakai tidak bisa dipilih. '
+                          'Tekan Cek Ulang setelah sesi di unit tujuan selesai.',
+                          style: TextStyle(color: kTextSecondary, fontSize: 10),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: submitting ? null : load,
+                          icon: const Icon(Icons.refresh_rounded, size: 14),
+                          label: const Text('Cek Ulang',
+                              style: TextStyle(fontSize: 11)),
+                        ),
+                      ],
                     ),
                   )
                 else

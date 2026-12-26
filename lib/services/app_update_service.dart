@@ -7,8 +7,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
+import '../config/platform_config.dart';
 import '../config/app_theme.dart';
 import 'device_service.dart';
+import '../utils/app_dialog.dart';
 
 /// Pemeriksa update APK dari server (tanpa ADB/USB).
 ///
@@ -40,8 +42,14 @@ class AppUpdateService {
     var fetched = false;
     try {
       final origin = Uri.parse(ApiConfig.baseUrl).origin;
+      // HP admin memakai kanal admin terpisah agar update admin tidak
+      // memicu prompt di TV. TV tetap memakai manifest APK biasa.
+      final isTv = PlatformConfig.isAndroidTV;
+      final manifestUrl = isTv
+          ? '$origin/api/v1/updates/latest'
+          : '$origin/updates/admin-manifest.json';
       final response = await http
-          .get(Uri.parse('$origin/api/v1/updates/latest'))
+          .get(Uri.parse(manifestUrl))
           .timeout(const Duration(seconds: 10));
       if (response.statusCode != 200) return;
       final manifest = jsonDecode(response.body);
@@ -51,8 +59,24 @@ class AppUpdateService {
       fetched = true;
       final targetCode = (manifest['versionCode'] as num?)?.toInt() ?? 0;
       final current = await DeviceService.appVersion();
-      if (current == null || targetCode <= current.versionCode) return;
       if (!context.mounted) return;
+      if (current == null) {
+        if (force) {
+          await showErrorDialog('Gagal membaca versi aplikasi.',
+              title: 'Cek Update');
+        }
+        return;
+      }
+      if (targetCode <= current.versionCode) {
+        if (force) {
+          await showSuccessDialog(
+            'Aplikasi sudah versi terbaru '
+            '(${current.versionName} / ${current.versionCode}).',
+            title: 'Cek Update',
+          );
+        }
+        return;
+      }
 
       final version = manifest['version']?.toString() ?? '';
       final go = await DeviceService.showChoiceDialog(
@@ -149,6 +173,12 @@ class AppUpdateService {
       }
     } catch (e) {
       debugPrint('AppUpdateService: $e');
+      if (force && context.mounted) {
+        await showErrorDialog(
+          'Gagal memeriksa update: ${e.toString().replaceFirst('Exception: ', '')}',
+          title: 'Cek Update',
+        );
+      }
     } finally {
       _checking = false;
       if (fetched) {
