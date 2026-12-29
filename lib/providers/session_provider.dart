@@ -95,6 +95,63 @@ class SessionProvider extends ChangeNotifier {
     }
   }
 
+  void _replaceActive(SessionModel session) {
+    final idx = _activeSessions.indexWhere((s) => s.id == session.id);
+    if (idx == -1) {
+      _activeSessions.insert(0, session);
+    } else {
+      _activeSessions[idx] = session;
+    }
+    _upsertAll(session);
+    notifyListeners();
+  }
+
+  Future<SessionModel?> startOpen({
+    required String consoleId,
+    String? customerId,
+    String? notes,
+  }) async {
+    try {
+      final session = await _service.startOpen(
+        consoleId: consoleId,
+        customerId: customerId,
+        notes: notes,
+      );
+      _activeSessions.insert(0, session);
+      _upsertAll(session);
+      notifyListeners();
+      return session;
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<SessionModel?> pause(String id) async {
+    try {
+      final session = await _service.pause(id);
+      _replaceActive(session);
+      return session;
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<SessionModel?> resume(String id) async {
+    try {
+      final session = await _service.resume(id);
+      _replaceActive(session);
+      return session;
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return null;
+    }
+  }
+
   Future<SessionModel?> end(String id) async {
     try {
       final session = await _service.end(id);

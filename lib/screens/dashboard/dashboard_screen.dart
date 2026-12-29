@@ -13,7 +13,7 @@ import '../../config/platform_config.dart';
 import '../../config/brand_config.dart';
 import '../../models/session_model.dart';
 import '../../models/dashboard_summary_model.dart';
-import '../../models/payment_model.dart';
+import '../../models/pending_session_bill.dart';
 import '../../models/ingredient_model.dart';
 import '../../models/food_order_model.dart';
 import '../../providers/food_order_provider.dart';
@@ -1069,8 +1069,7 @@ class _HomeTabState extends State<_HomeTab> {
                     if (paymentProv.hasPendingPayments)
                       SliverToBoxAdapter(
                         child: _PendingPaymentsBanner(
-                          count: paymentProv.pendingCount,
-                          payments: paymentProv.pendingPayments,
+                          bills: paymentProv.pendingSessionBills,
                         ),
                       ),
                     // ── Banner sesi terputus (listrik/offline/simpan waktu) ──
@@ -2870,21 +2869,26 @@ class _DashSessionCard extends StatelessWidget {
     final remainingMin =
         remainingSec == null ? null : (remainingSec / 60).ceil();
     final isOvertime = remainingMin != null && remainingMin <= 0;
-    final remainingLabel = endAt == null
-        ? 'Tanpa batas'
-        : isOvertime
-            ? 'Waktu habis'
-            : remainingMin! >= 60
-                ? 'Sisa ${remainingMin ~/ 60}j '
-                    '${(remainingMin % 60).toString().padLeft(2, '0')}m'
-                : 'Sisa $remainingMin menit';
-    final remainingColor = endAt == null
-        ? kTextSecondary
-        : isOvertime
-            ? kErrorColor
-            : remainingMin! <= 10
-                ? kWarningColor
-                : kSuccessColor;
+    final isPaused = session.isPaused;
+    final remainingLabel = isPaused
+        ? 'PAUS'
+        : endAt == null
+            ? 'Tanpa batas'
+            : isOvertime
+                ? 'Waktu habis'
+                : remainingMin! >= 60
+                    ? 'Sisa ${remainingMin ~/ 60}j '
+                        '${(remainingMin % 60).toString().padLeft(2, '0')}m'
+                    : 'Sisa $remainingMin menit';
+    final remainingColor = isPaused
+        ? kWarningColor
+        : endAt == null
+            ? kTextSecondary
+            : isOvertime
+                ? kErrorColor
+                : remainingMin! <= 10
+                    ? kWarningColor
+                    : kSuccessColor;
 
     // Durasi yang dibooking, ditampilkan di bawah timer elapsed supaya
     // tidak tertukar dengan label "Sisa ..." (mis. "bermain · 2j" +
@@ -3035,6 +3039,32 @@ class _DashSessionCard extends StatelessWidget {
             final actions = <Widget>[
               const SizedBox(width: 2),
               _DashboardVolumeButtons(consoleId: session.consoleId),
+              if (session.isOpenEnded)
+                IconButton(
+                  tooltip: isPaused ? 'Lanjutkan sesi' : 'Pause sesi',
+                  onPressed: () async {
+                    final provider = context.read<SessionProvider>();
+                    final result = isPaused
+                        ? await provider.resume(session.id)
+                        : await provider.pause(session.id);
+                    if (!context.mounted) return;
+                    if (result == null) {
+                      showErrorDialog(
+                          provider.error ?? 'Gagal mengubah status pause');
+                      return;
+                    }
+                    context.read<ConsoleProvider>().loadOverview();
+                    context.read<DashboardSummaryProvider>().loadSummary();
+                  },
+                  icon: Icon(isPaused
+                      ? Icons.play_arrow_rounded
+                      : Icons.pause_rounded),
+                  iconSize: 18,
+                  color: isPaused ? kSuccessColor : kWarningColor,
+                  padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 30, minHeight: 32),
+                ),
               IconButton(
                 tooltip: (session.isPackage ||
                         (session.bookedDurationMinutes ?? 0) <= 0)
@@ -3278,14 +3308,14 @@ class _DashboardVolumeButtons extends StatelessWidget {
 // Pending Payments Banner — persistent alert di dashboard
 // ═════════════════════════════════════════════════════════════════
 class _PendingPaymentsBanner extends StatelessWidget {
-  final int count;
-  final List<PaymentModel> payments;
-  const _PendingPaymentsBanner({required this.count, required this.payments});
+  final List<PendingSessionBill> bills;
+  const _PendingPaymentsBanner({required this.bills});
 
   @override
   Widget build(BuildContext context) {
     final fmt = NumberFormat('#,###', 'id');
-    final total = payments.fold<double>(0, (sum, p) => sum + p.amount);
+    final count = bills.length;
+    final total = bills.fold<double>(0, (sum, b) => sum + b.amount);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Material(
@@ -3367,6 +3397,7 @@ class _PendingPaymentsBanner extends StatelessWidget {
   void _showPendingList(BuildContext context) {
     final fmt = NumberFormat('#,###', 'id');
     final auth = context.read<AuthProvider>();
+    final count = bills.length;
 
     showDialog(
       context: context,
@@ -3375,7 +3406,7 @@ class _PendingPaymentsBanner extends StatelessWidget {
           children: [
             const Icon(Icons.payments_rounded, color: kAccentPurple, size: 22),
             const SizedBox(width: 8),
-            Text('$count Pembayaran Tertunda',
+            Text('$count Tagihan Tertunda',
                 style:
                     const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
@@ -3386,11 +3417,11 @@ class _PendingPaymentsBanner extends StatelessWidget {
             constraints: const BoxConstraints(maxHeight: 400),
             child: ListView(
               shrinkWrap: true,
-              children: payments
-                  .map((p) => _PendingPaymentTile(
-                        payment: p,
+              children: bills
+                  .map((b) => _PendingSessionTile(
+                        bill: b,
                         fmt: fmt,
-                        onConfirm: () => _confirmPayment(ctx, p),
+                        onConfirm: () => _confirmBill(ctx, b),
                       ))
                   .toList(),
             ),
@@ -3417,11 +3448,11 @@ class _PendingPaymentsBanner extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmPayment(
-      BuildContext dialogCtx, PaymentModel payment) async {
+  Future<void> _confirmBill(
+      BuildContext dialogCtx, PendingSessionBill bill) async {
     final prov = dialogCtx.read<PaymentProvider>();
     final fmt = NumberFormat('#,###', 'id');
-    final total = payment.amount;
+    final total = bill.amount;
 
     // Langkah 1: tanya metode pembayaran dulu (Tunai/QRIS) + uang diterima
     // bila Tunai. Tanpa ini, pembayaran langsung tercatat tanpa user memilih.
@@ -3560,31 +3591,28 @@ class _PendingPaymentsBanner extends StatelessWidget {
         double.tryParse(cashCtrl.text.replaceAll(',', '')) ?? total;
     cashCtrl.dispose();
 
-    // Langkah 2: konfirmasi dengan metode yang dipilih.
-    final confirmed = await prov.confirmPayment(
-      paymentId: payment.id,
+    // Langkah 2: lunasi SEMUA pending sesi ini dalam satu transaksi.
+    final confirmed = await prov.confirmSessionPending(
+      sessionId: bill.sessionId,
       cashReceived: isCash ? cashValue : null,
       paymentMethod: method,
     );
 
     if (confirmed != null) {
-      // Optimistic: hapus langsung dari list tanpa tunggu polling
-      prov.removePendingOptimistic(payment.id);
       BuildContext? parentContext;
       if (dialogCtx.mounted) {
         parentContext = Navigator.of(dialogCtx).context;
         Navigator.pop(dialogCtx); // tutup dialog list
       }
       await showSuccessDialog(isCash
-          ? 'Pembayaran Tunai berhasil dikonfirmasi'
+          ? 'Pembayaran Tunai berhasil — Kembalian: Rp ${fmt.format(confirmed.changeAmount.toInt())}'
           : 'Pembayaran QRIS berhasil dikonfirmasi');
       if (parentContext != null &&
           parentContext.mounted &&
-          payment.sessionId.isNotEmpty) {
+          bill.sessionId.isNotEmpty) {
         await showSessionReceiptDialog(
           parentContext,
-          sessionId: payment.sessionId,
-          receiptDate: payment.createdAt,
+          sessionId: bill.sessionId,
           title: 'Struk Pembayaran',
         );
       }
@@ -3594,21 +3622,21 @@ class _PendingPaymentsBanner extends StatelessWidget {
   }
 }
 
-class _PendingPaymentTile extends StatelessWidget {
-  final PaymentModel payment;
+class _PendingSessionTile extends StatelessWidget {
+  final PendingSessionBill bill;
   final NumberFormat fmt;
   final VoidCallback onConfirm;
 
-  const _PendingPaymentTile({
-    required this.payment,
+  const _PendingSessionTile({
+    required this.bill,
     required this.fmt,
     required this.onConfirm,
   });
 
   @override
   Widget build(BuildContext context) {
-    final consoleName = payment.session?.consoleName ?? 'Konsol';
-    final sessionNote = payment.notes ?? '';
+    final consoleName = bill.consoleName;
+    final sessionNote = bill.notes;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -3629,9 +3657,13 @@ class _PendingPaymentTile extends StatelessWidget {
                         color: kTextPrimary,
                         fontWeight: FontWeight.w600,
                         fontSize: 13)),
+                Text(
+                  '${bill.customerName} • ${bill.paymentCount} tagihan',
+                  style: const TextStyle(color: kTextSecondary, fontSize: 10),
+                ),
                 const SizedBox(height: 2),
                 Text(
-                  'Rp ${fmt.format(payment.amount.toInt())}',
+                  'Rp ${fmt.format(bill.amount.toInt())}',
                   style: const TextStyle(
                     color: kAccentPurple,
                     fontWeight: FontWeight.bold,

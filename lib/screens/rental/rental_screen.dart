@@ -136,6 +136,7 @@ class _RentalScreenState extends State<RentalScreen>
         pricePerHour: console.pricePerHour,
         isMember: sess.isMember,
         isPackage: sess.isPackage,
+        isOpenEnded: sess.isOpenEnded,
         remainingMinutes: sess.remainingMinutes,
         paidDurationMinutes: sess.paidDurationMinutes,
       ),
@@ -1057,10 +1058,16 @@ class _ConsoleControlCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis),
                         )
                       else
-                        const Flexible(
-                          child: Text('Open',
+                        Flexible(
+                          child: Text(sess.isPaused ? 'PAUS' : 'Open',
                               style: TextStyle(
-                                  color: kTextSecondary, fontSize: 11),
+                                  color: sess.isPaused
+                                      ? kWarningColor
+                                      : kTextSecondary,
+                                  fontSize: 11,
+                                  fontWeight: sess.isPaused
+                                      ? FontWeight.bold
+                                      : FontWeight.normal),
                               overflow: TextOverflow.ellipsis),
                         ),
                     ],
@@ -1148,7 +1155,26 @@ class _ConsoleControlCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  if (!sess.isPackage) ...[
+                  if (sess.isOpenEnded) ...[
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _togglePause(context, sess),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(
+                              color: (sess.isPaused
+                                      ? kSuccessColor
+                                      : kWarningColor)
+                                  .withAlpha(120)),
+                          foregroundColor:
+                              sess.isPaused ? kSuccessColor : kWarningColor,
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                        ),
+                        child: Text(sess.isPaused ? 'Lanjut' : 'Pause',
+                            style: const TextStyle(fontSize: 11)),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                  ] else if (!sess.isPackage) ...[
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () =>
@@ -1840,6 +1866,20 @@ class _ConsoleControlCard extends StatelessWidget {
     return left < 0 ? 0 : left;
   }
 
+  Future<void> _togglePause(
+      BuildContext context, ActiveSessionInfo sess) async {
+    final provider = context.read<SessionProvider>();
+    final result = sess.isPaused
+        ? await provider.resume(sess.id)
+        : await provider.pause(sess.id);
+    if (!context.mounted) return;
+    if (result == null) {
+      showErrorDialog(provider.error ?? 'Gagal mengubah status pause');
+      return;
+    }
+    onReload();
+  }
+
   void _end(BuildContext context, Duration elapsed) {
     final sess = console.activeSession;
     if (sess == null) return;
@@ -1858,6 +1898,7 @@ class _ConsoleControlCard extends StatelessWidget {
         pricePerHour: console.pricePerHour,
         isMember: sess.isMember,
         isPackage: sess.isPackage,
+        isOpenEnded: sess.isOpenEnded,
         remainingMinutes: sess.remainingMinutes,
         paidDurationMinutes: sess.paidDurationMinutes,
       ),
@@ -1888,6 +1929,7 @@ class _ConsoleControlCard extends StatelessWidget {
         saveMode: true,
         isMember: sess.isMember,
         isPackage: sess.isPackage,
+        isOpenEnded: sess.isOpenEnded,
         remainingMinutes: sess.remainingMinutes,
         paidDurationMinutes: sess.paidDurationMinutes,
       ),
@@ -1997,7 +2039,9 @@ class _HistoryTabState extends State<_HistoryTab> {
   @override
   Widget build(BuildContext context) {
     final fmt = NumberFormat('#,###', 'id');
-    final totalPaid = _items.fold<double>(0, (sum, t) => sum + t.totalPayment);
+    final totalPaid = _items.fold<double>(0, (sum, t) => sum + t.paidAmount);
+    final totalPending =
+        _items.fold<double>(0, (sum, t) => sum + t.pendingAmount);
 
     return Column(
       children: [
@@ -2028,8 +2072,9 @@ class _HistoryTabState extends State<_HistoryTab> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${_items.length} transaksi rental • Dibayar Rp '
-                      '${fmt.format(totalPaid.toInt())}',
+                      '${_items.length} sesi • Dibayar Rp '
+                      '${fmt.format(totalPaid.toInt())}'
+                      '${totalPending > 0 ? ' • Pending Rp ${fmt.format(totalPending.toInt())}' : ''}',
                       style:
                           const TextStyle(color: kTextSecondary, fontSize: 11),
                     ),
@@ -2136,6 +2181,7 @@ class _TransactionCard extends StatelessWidget {
   }
 
   Color get _statusColor {
+    if (item.isPending) return kWarningColor;
     switch (item.sessionStatus) {
       case 'completed':
         return kSuccessColor;
@@ -2169,7 +2215,6 @@ class _TransactionCard extends StatelessWidget {
         onTap: () => showSessionReceiptDialog(
           context,
           sessionId: item.sessionId,
-          receiptDate: item.createdAt ?? item.paidAt,
           title:
               'Struk ${item.consoleName.isEmpty ? 'Transaksi' : item.consoleName}'
               ' • ${DateFormat('dd/MM/yyyy').format((item.createdAt ?? item.paidAt ?? DateTime.now()).toLocal())}',
@@ -2221,8 +2266,8 @@ class _TransactionCard extends StatelessWidget {
               ),
             ),
             Text('Rp ${fmt.format(item.totalPayment.toInt())}',
-                style: const TextStyle(
-                    color: kSuccessColor,
+                style: TextStyle(
+                    color: item.isPending ? kWarningColor : kSuccessColor,
                     fontWeight: FontWeight.w700,
                     fontSize: 13)),
           ],
@@ -2236,6 +2281,12 @@ class _TransactionCard extends StatelessWidget {
                 style: const TextStyle(color: kTextSecondary, fontSize: 11)),
             Text('$paidAt • ${item.methodLabel}',
                 style: const TextStyle(color: kTextSecondary, fontSize: 10)),
+            if (item.isPending)
+              Text('Sisa tagihan Rp ${fmt.format(item.pendingAmount.toInt())}',
+                  style: const TextStyle(
+                      color: kWarningColor,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600)),
             if (item.notes.isNotEmpty)
               Text(item.notes,
                   maxLines: 1,
@@ -2254,7 +2305,7 @@ class _TransactionCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(5),
                 border: Border.all(color: _statusColor.withAlpha(60)),
               ),
-              child: Text(item.sessionStatusLabel,
+              child: Text(item.displayStatusLabel,
                   style: TextStyle(
                       color: _statusColor,
                       fontSize: 9,

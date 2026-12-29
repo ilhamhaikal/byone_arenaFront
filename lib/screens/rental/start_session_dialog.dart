@@ -66,6 +66,9 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
   RentalPackageModel? _selectedPackage;
   bool _usePackagePoints = false;
 
+  // ── Mode tanpa jam (bebas main, tagihan pending saat selesai) ──
+  bool _openEnded = false;
+
   // ── Promo bonus waktu (mis. weekend) ──
   bool _usePromoBonus = false;
 
@@ -93,6 +96,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
         );
     return rule != null &&
         !_usePackage &&
+        !_openEnded &&
         _bookedDurationMinutes >= rule.minPaidMinutes;
   }
 
@@ -168,7 +172,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
   /// Sesi tanpa pembayaran: gratis dari bank waktu/poin, ATAU harga akhir 0
   /// (mis. voucher diskon 100% / nominal voucher >= harga).
   bool get _isFreeSession {
-    if (_usePackage || _isUnlimited) return false;
+    if (_usePackage || _isUnlimited || _openEnded) return false;
     if (_bookedDurationMinutes == 0 && _totalBonusMinutes > 0) return true;
     return _finalPrice <= 0;
   }
@@ -323,10 +327,82 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
     }
   }
 
+  Future<void> _startOpenSession() async {
+    final consoleName = _hasPreselected
+        ? widget.preselectedConsole!.name
+        : _selectedConsole!.name;
+    final consoleId =
+        _hasPreselected ? widget.preselectedConsole!.id : _selectedConsole!.id;
+    final notes =
+        _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim();
+    final rate = _pricePerHour;
+    final fmt = NumberFormat('#,###', 'id');
+
+    setState(() => _isLoading = true);
+    final session = await context.read<SessionProvider>().startOpen(
+          consoleId: consoleId,
+          customerId: _selectedCustomer?.id,
+          notes: notes,
+        );
+    setState(() => _isLoading = false);
+    if (!mounted) return;
+    if (session == null) {
+      showErrorDialog(
+          context.read<SessionProvider>().error ?? 'Gagal memulai sesi');
+      return;
+    }
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.all_inclusive_rounded, color: kAccentPurple, size: 24),
+            SizedBox(width: 10),
+            Text('Sesi Tanpa Jam Dimulai'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _infoRow('Konsol', consoleName),
+            const SizedBox(height: 6),
+            _infoRow('Tarif', 'Rp ${fmt.format(rate.toInt())}/jam'),
+            if (_selectedCustomer != null) ...[
+              const SizedBox(height: 6),
+              _infoRow('Pelanggan', _selectedCustomer!.name),
+            ],
+            const SizedBox(height: 10),
+            const Text(
+              'Tagihan belum dibuat. Saat sesi diakhiri, sistem menghitung '
+              'waktu bermain efektif (pause tidak dihitung), membulatkan ke '
+              'atas Rp500, lalu membuat tagihan pending.',
+              style: TextStyle(color: kTextSecondary, fontSize: 11),
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Mengerti'),
+          ),
+        ],
+      ),
+    );
+    if (mounted) Navigator.pop(context);
+  }
+
   Future<void> _start() async {
     if (!_formKey.currentState!.validate()) return;
     if (!_hasPreselected && _selectedConsole == null) {
       showErrorDialog('Pilih konsol terlebih dahulu');
+      return;
+    }
+
+    if (_openEnded) {
+      await _startOpenSession();
       return;
     }
 
@@ -695,22 +771,25 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                 const SizedBox(height: 16),
                 const Divider(color: kBorderColor),
 
-                // ── Mode: Per Jam / Paket ────────────────────────────────
-                Row(
+                // ── Mode: Per Jam / Paket / Tanpa Jam ───────────────────
+                const Text('Jenis Sewa',
+                    style: TextStyle(color: kTextSecondary, fontSize: 12)),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
                   children: [
-                    const Text('Jenis Sewa',
-                        style: TextStyle(color: kTextSecondary, fontSize: 12)),
-                    const Spacer(),
                     ChoiceChip(
                       label:
                           const Text('Per Jam', style: TextStyle(fontSize: 11)),
-                      selected: !_usePackage,
+                      selected: !_usePackage && !_openEnded,
                       onSelected: (_) => setState(() {
                         _usePackage = false;
+                        _openEnded = false;
                         _usePackagePoints = false;
+                        _payNow = true;
                       }),
                     ),
-                    const SizedBox(width: 8),
                     ChoiceChip(
                       label:
                           const Text('Paket', style: TextStyle(fontSize: 11)),
@@ -718,6 +797,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                       onSelected: (_) {
                         setState(() {
                           _usePackage = true;
+                          _openEnded = false;
                           _usePackagePoints = false;
                           _payNow = true;
                           _paymentMethod = PaymentMethodSelector.cash;
@@ -728,11 +808,27 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                         }
                       },
                     ),
+                    ChoiceChip(
+                      label: const Text('Tanpa Jam',
+                          style: TextStyle(fontSize: 11)),
+                      selected: _openEnded,
+                      onSelected: (_) => setState(() {
+                        _openEnded = true;
+                        _usePackage = false;
+                        _usePackagePoints = false;
+                        _useTimeBankMinutes = 0;
+                        _redeemPointUnits = 0;
+                        _usePromoBonus = false;
+                        _payNow = false;
+                      }),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
 
-                if (_usePackage)
+                if (_openEnded)
+                  _buildOpenEndedInfo()
+                else if (_usePackage)
                   _buildPackageSelector()
                 else ...[
                   // ── Durasi Sewa ───────────────────────────────────────────
@@ -794,6 +890,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
 
                 // ── Bank Waktu & Poin Loyalitas (hanya untuk member) ──
                 if (!_usePackage &&
+                    !_openEnded &&
                     _selectedCustomer != null &&
                     _selectedCustomer!.isMember)
                   _buildTimeBankAndPoints(),
@@ -825,7 +922,10 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                 const Divider(color: kBorderColor),
 
                 // ── Waktu Pembayaran ──────────────────────────────────────
-                if (!_isFreeSession && !_isUnlimited && !_usePackage) ...[
+                if (!_isFreeSession &&
+                    !_isUnlimited &&
+                    !_usePackage &&
+                    !_openEnded) ...[
                   const Text('Waktu Pembayaran',
                       style: TextStyle(color: kTextSecondary, fontSize: 12)),
                   const SizedBox(height: 8),
@@ -854,7 +954,8 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                 if (_payNow &&
                     !_isFreeSession &&
                     !_isUnlimited &&
-                    !_usePackage) ...[
+                    !_usePackage &&
+                    !_openEnded) ...[
                   const Text('Metode Pembayaran',
                       style: TextStyle(color: kTextSecondary, fontSize: 12)),
                   const SizedBox(height: 8),
@@ -891,6 +992,38 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                                       fontWeight: FontWeight.w600)),
                               Text(
                                   'Tidak ada pembayaran. Sesi langsung dimulai.',
+                                  style: TextStyle(
+                                      color: kTextSecondary, fontSize: 11)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (_openEnded)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: kAccentPurple.withAlpha(20),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: kAccentPurple.withAlpha(70)),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.receipt_long_rounded,
+                            color: kAccentPurple, size: 20),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Tagihan dibuat saat sesi selesai',
+                                  style: TextStyle(
+                                      color: kAccentPurple,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600)),
+                              Text(
+                                  'Pembayaran tercatat pending dan bisa dilunasi dari banner tagihan.',
                                   style: TextStyle(
                                       color: kTextSecondary, fontSize: 11)),
                             ],
@@ -1163,7 +1296,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                   height: 18,
                   child: CircularProgressIndicator(
                       strokeWidth: 2, color: Colors.white))
-              : const Text('Mulai Sesi'),
+              : Text(_openEnded ? 'Mulai Tanpa Jam' : 'Mulai Sesi'),
         ),
       ],
     );
@@ -1207,7 +1340,9 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
     final rule = context.watch<PromoProvider>().activeFor(
           isMember: _selectedCustomer?.isMember ?? false,
         );
-    if (rule == null || _usePackage) return const SizedBox.shrink();
+    if (rule == null || _usePackage || _openEnded) {
+      return const SizedBox.shrink();
+    }
 
     final eligible = _bookedDurationMinutes >= rule.minPaidMinutes;
     final active = eligible && _usePromoBonus;
@@ -1612,6 +1747,47 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
   }
 
   Widget _buildCostSummary(NumberFormat fmt) {
+    // ── Sesi tanpa jam: tarif berjalan, tagihan saat selesai ──
+    if (_openEnded) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: kDeepBlack,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: kBorderColor),
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.all_inclusive_rounded,
+                    size: 14, color: kAccentPurple),
+                const SizedBox(width: 6),
+                const Expanded(
+                  child: Text('Tarif Sesi Tanpa Jam',
+                      style: TextStyle(
+                          color: kTextPrimary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600)),
+                ),
+                Text('Rp ${fmt.format(_pricePerHour.toInt())}/jam',
+                    style: const TextStyle(
+                        color: kAccentPurple,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600)),
+              ],
+            ),
+            const Divider(color: kBorderColor, height: 16),
+            const Text(
+              'Total dihitung dari waktu bermain efektif saat tombol Akhiri '
+              'ditekan, lalu dibulatkan ke atas Rp500.',
+              style: TextStyle(color: kTextSecondary, fontSize: 10),
+            ),
+          ],
+        ),
+      );
+    }
+
     // ── Unlimited Play Voucher ──
     if (_isUnlimited) {
       final flatPrice = _voucher?.discountValue ?? 0;
@@ -2164,6 +2340,48 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                         strokeWidth: 2, color: kAccentPurple)),
               ],
             ]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOpenEndedInfo() {
+    final fmt = NumberFormat('#,###', 'id');
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: kAccentPurple.withAlpha(15),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: kAccentPurple.withAlpha(60)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.all_inclusive_rounded, size: 18, color: kAccentPurple),
+              SizedBox(width: 8),
+              Text('Sesi Tanpa Jam',
+                  style: TextStyle(
+                      color: kAccentPurple,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Tarif Rp ${fmt.format(_pricePerHour.toInt())}/jam. '
+            'Tidak ada pembayaran di awal; tagihan dihitung saat sesi '
+            'diakhiri dan dibuat pending. Waktu pause tidak dihitung.',
+            style: const TextStyle(
+                color: kTextSecondary, fontSize: 11, height: 1.4),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Tagihan dibulatkan ke atas Rp500 dan bisa dilunasi dari banner '
+            'tagihan pending.',
+            style: TextStyle(color: kTextSecondary, fontSize: 10),
           ),
         ],
       ),

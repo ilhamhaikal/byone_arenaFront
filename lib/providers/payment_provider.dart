@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/payment_model.dart';
+import '../models/pending_session_bill.dart';
 import '../models/session_payments_summary.dart';
 import '../services/payment_service.dart';
 
@@ -24,6 +25,38 @@ class PaymentProvider extends ChangeNotifier {
   List<PaymentModel> get pendingPayments => _pendingPayments;
   int get pendingCount => _pendingCount;
   bool get hasPendingPayments => _pendingCount > 0;
+
+  /// Tagihan pending digabung per sesi (awal + semua perpanjangan).
+  List<PendingSessionBill> get pendingSessionBills {
+    final grouped = <String, List<PaymentModel>>{};
+    for (final payment in _pendingPayments) {
+      grouped.putIfAbsent(payment.sessionId, () => []).add(payment);
+    }
+    final bills = grouped.entries.map((entry) {
+      final rows = entry.value
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      final first = rows.first;
+      final amount = rows.fold<double>(0,
+          (sum, p) => sum + (p.totalPayment > 0 ? p.totalPayment : p.amount));
+      final notes = <String>{};
+      for (final row in rows) {
+        final note = row.notes?.trim() ?? '';
+        if (note.isNotEmpty) notes.add(note);
+      }
+      return PendingSessionBill(
+        sessionId: entry.key,
+        consoleName: first.session?.console?.name ?? 'Konsol',
+        customerName: first.session?.customer?.name ?? 'Umum',
+        amount: amount,
+        payments: rows,
+        notes: notes.join(' | '),
+      );
+    }).toList()
+      ..sort((a, b) => b.amount.compareTo(a.amount));
+    return bills;
+  }
+
+  int get pendingSessionCount => pendingSessionBills.length;
 
   void clearError() {
     _error = null;
@@ -177,6 +210,33 @@ class PaymentProvider extends ChangeNotifier {
       _error = e.toString().replaceFirst('Exception: ', '');
       notifyListeners();
       return false;
+    }
+  }
+
+  /// Lunasi seluruh pending satu sesi dengan satu uang tunai/metode.
+  Future<SessionPendingConfirmation?> confirmSessionPending({
+    required String sessionId,
+    double? cashReceived,
+    String paymentMethod = 'cash',
+  }) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final result = await _service.confirmSessionPending(
+        sessionId: sessionId,
+        cashReceived: cashReceived,
+        paymentMethod: paymentMethod,
+      );
+      await _loadPendingPayments();
+      return result;
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return null;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 

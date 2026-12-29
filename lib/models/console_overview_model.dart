@@ -18,6 +18,9 @@ class ActiveSessionInfo {
   final String? customerName;
   final bool isMember;
   final bool isPackage;
+  final bool isOpenEnded;
+  final DateTime? pausedAt;
+  final int pausedSeconds;
   final String? notes;
   final int extraStickCount; // stik tambahan yang sudah dibayar
 
@@ -35,6 +38,9 @@ class ActiveSessionInfo {
     this.customerName,
     this.isMember = false,
     this.isPackage = false,
+    this.isOpenEnded = false,
+    this.pausedAt,
+    this.pausedSeconds = 0,
     this.notes,
     this.extraStickCount = 0,
   });
@@ -56,15 +62,25 @@ class ActiveSessionInfo {
       customerName: json['customerName'] as String?,
       isMember: json['isMember'] as bool? ?? false,
       isPackage: json['isPackage'] as bool? ?? false,
+      isOpenEnded: json['isOpenEnded'] as bool? ?? false,
+      pausedAt: json['pausedAt'] != null
+          ? DateTime.tryParse(json['pausedAt'].toString())
+          : null,
+      pausedSeconds: (json['pausedSeconds'] as num?)?.toInt() ?? 0,
       notes: json['notes'] as String?,
       extraStickCount: (json['extraStickCount'] as num?)?.toInt() ?? 0,
     );
   }
 
-  /// Durasi bermain sejak startTime. Saat setup grace, startTime bisa sedikit
-  /// di depan; jangan tampilkan durasi negatif.
+  bool get isPaused => pausedAt != null;
+
+  /// Durasi bermain sejak startTime, tidak termasuk waktu pause.
+  /// Saat setup grace, startTime bisa sedikit di depan; jangan tampilkan
+  /// durasi negatif.
   Duration get elapsed {
-    final d = DateTime.now().difference(startTime);
+    var d = DateTime.now().difference(startTime);
+    if (pausedSeconds > 0) d -= Duration(seconds: pausedSeconds);
+    if (pausedAt != null) d -= DateTime.now().difference(pausedAt!);
     return d.isNegative ? Duration.zero : d;
   }
 

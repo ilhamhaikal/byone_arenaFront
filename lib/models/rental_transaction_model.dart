@@ -1,8 +1,8 @@
-/// Satu baris transaksi pembayaran rental untuk halaman Riwayat.
+/// Satu baris tagihan rental untuk halaman Riwayat.
 ///
-/// Berbeda dari [SessionModel], satu sesi dapat menghasilkan beberapa baris
-/// transaksi (pembayaran awal, perpanjangan, pelunasan, dan koreksi). Dengan
-/// begitu jumlah baris Riwayat sama dengan jumlah transaksi.
+/// Satu sesi = satu baris. Pembayaran awal, perpanjangan, dan poin digabung;
+/// status pembayaran (pending/paid) menjadi dasar label Pending/Berjalan/
+/// Selesai.
 class RentalTransactionModel {
   final String paymentId;
   final String sessionId;
@@ -15,6 +15,10 @@ class RentalTransactionModel {
   final double totalPayment;
   final String paymentMethod;
   final String paymentKind;
+  final String paymentStatus;
+  final double paidAmount;
+  final double pendingAmount;
+  final int paymentCount;
   final String notes;
   final String consoleName;
   final String consoleType;
@@ -23,6 +27,7 @@ class RentalTransactionModel {
   final DateTime? startTime;
   final DateTime? endTime;
   final int bookedDurationMinutes;
+  final bool isOpenEnded;
   final int paymentSeq;
   final int transactionNo;
   final bool isExtension;
@@ -39,6 +44,10 @@ class RentalTransactionModel {
     this.totalPayment = 0,
     this.paymentMethod = 'cash',
     this.paymentKind = 'rental',
+    this.paymentStatus = 'paid',
+    this.paidAmount = 0,
+    this.pendingAmount = 0,
+    this.paymentCount = 1,
     this.notes = '',
     this.consoleName = '',
     this.consoleType = '',
@@ -47,6 +56,7 @@ class RentalTransactionModel {
     this.startTime,
     this.endTime,
     this.bookedDurationMinutes = 0,
+    this.isOpenEnded = false,
     this.paymentSeq = 1,
     this.transactionNo = 0,
     this.isExtension = false,
@@ -69,6 +79,10 @@ class RentalTransactionModel {
       totalPayment: (json['totalPayment'] as num?)?.toDouble() ?? 0,
       paymentMethod: json['paymentMethod'] as String? ?? 'cash',
       paymentKind: json['paymentKind'] as String? ?? 'rental',
+      paymentStatus: json['paymentStatus'] as String? ?? 'paid',
+      paidAmount: (json['paidAmount'] as num?)?.toDouble() ?? 0,
+      pendingAmount: (json['pendingAmount'] as num?)?.toDouble() ?? 0,
+      paymentCount: (json['paymentCount'] as num?)?.toInt() ?? 1,
       notes: json['notes'] as String? ?? '',
       consoleName: json['consoleName'] as String? ?? '',
       consoleType: json['consoleType'] as String? ?? '',
@@ -82,6 +96,7 @@ class RentalTransactionModel {
           : null,
       bookedDurationMinutes:
           (json['bookedDurationMinutes'] as num?)?.toInt() ?? 0,
+      isOpenEnded: json['isOpenEnded'] as bool? ?? false,
       paymentSeq: (json['paymentSeq'] as num?)?.toInt() ?? 1,
       transactionNo: (json['transactionNo'] as num?)?.toInt() ?? 0,
       isExtension: json['isExtension'] as bool? ?? false,
@@ -89,10 +104,31 @@ class RentalTransactionModel {
   }
 
   String get transactionLabel {
-    if (paymentKind == 'stick') return 'Tambah stik';
-    if (paymentKind == 'extension' || isExtension) return 'Perpanjangan';
-    if (paymentSeq > 1) return 'Pembayaran ke-$paymentSeq';
-    return 'Pembayaran awal';
+    if (paymentStatus == 'pending') return 'Tagihan sesi';
+    if (paymentCount > 1) return 'Tagihan sesi (gabungan)';
+    if (isOpenEnded) return 'Sesi tanpa jam';
+    return 'Pembayaran sesi';
+  }
+
+  bool get isPending => paymentStatus == 'pending';
+
+  /// Label status yang dilihat kasir di Riwayat.
+  String get displayStatusLabel {
+    if (isPending) return 'Pending';
+    switch (sessionStatus) {
+      case 'active':
+        return 'Berjalan';
+      case 'completed':
+        return 'Selesai';
+      case 'cancelled':
+        return 'Dibatalkan';
+      case 'interrupted':
+        return 'Disimpan';
+      case 'recovered':
+        return 'Dipulihkan';
+      default:
+        return sessionStatus;
+    }
   }
 
   String get methodLabel {

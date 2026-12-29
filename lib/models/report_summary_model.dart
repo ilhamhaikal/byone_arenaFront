@@ -14,8 +14,13 @@ class ReportPeriod {
 }
 
 class ReportRevenue {
-  final double totalRevenue, totalBaseAmount, totalDiscount, totalAutoDiscount,
-      voucherDiscount, totalCashReceived, totalChange;
+  final double totalRevenue,
+      totalBaseAmount,
+      totalDiscount,
+      totalAutoDiscount,
+      voucherDiscount,
+      totalCashReceived,
+      totalChange;
   final double dailyRentalRevenue;
   final int dailyRentalCount;
   final double membershipRevenue;
@@ -26,6 +31,8 @@ class ReportRevenue {
   final double foodSalesHpp;
   final double foodSalesNetRevenue;
   final int foodSalesCount;
+  final double stickRevenue;
+  final int stickCount;
   ReportRevenue(
       {required this.totalRevenue,
       required this.totalBaseAmount,
@@ -43,7 +50,9 @@ class ReportRevenue {
       this.foodSalesDiscount = 0,
       this.foodSalesHpp = 0,
       this.foodSalesNetRevenue = 0,
-      this.foodSalesCount = 0});
+      this.foodSalesCount = 0,
+      this.stickRevenue = 0,
+      this.stickCount = 0});
   factory ReportRevenue.fromJson(Map<String, dynamic> j) => ReportRevenue(
         totalRevenue: (j['totalRevenue'] as num?)?.toDouble() ?? 0,
         totalBaseAmount: (j['totalBaseAmount'] as num?)?.toDouble() ?? 0,
@@ -57,12 +66,15 @@ class ReportRevenue {
         membershipRevenue: (j['membershipRevenue'] as num?)?.toDouble() ?? 0,
         membershipCount: (j['membershipCount'] as num?)?.toInt() ?? 0,
         foodSalesRevenue: (j['foodSalesRevenue'] as num?)?.toDouble() ?? 0,
-        foodSalesBaseAmount: (j['foodSalesBaseAmount'] as num?)?.toDouble() ?? 0,
+        foodSalesBaseAmount:
+            (j['foodSalesBaseAmount'] as num?)?.toDouble() ?? 0,
         foodSalesDiscount: (j['foodSalesDiscount'] as num?)?.toDouble() ?? 0,
         foodSalesHpp: (j['foodSalesHpp'] as num?)?.toDouble() ?? 0,
         foodSalesNetRevenue:
             (j['foodSalesNetRevenue'] as num?)?.toDouble() ?? 0,
         foodSalesCount: (j['foodSalesCount'] as num?)?.toInt() ?? 0,
+        stickRevenue: (j['stickRevenue'] as num?)?.toDouble() ?? 0,
+        stickCount: (j['stickCount'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -128,8 +140,7 @@ class ReportFoodSales {
         totalOrders: (j['totalOrders'] as num?)?.toInt() ?? 0,
         averageOrderValue: (j['averageOrderValue'] as num?)?.toDouble() ?? 0,
         topItems: (j['topItems'] as List<dynamic>?)
-                ?.map((e) =>
-                    ReportFoodItem.fromJson(e as Map<String, dynamic>))
+                ?.map((e) => ReportFoodItem.fromJson(e as Map<String, dynamic>))
                 .toList() ??
             [],
       );
@@ -161,8 +172,7 @@ class ReportTransactions {
   factory ReportTransactions.fromJson(Map<String, dynamic> j) =>
       ReportTransactions(
         totalTransactions: (j['totalTransactions'] as num?)?.toInt() ?? 0,
-        voucherTransactions:
-            (j['voucherTransactions'] as num?)?.toInt() ?? 0,
+        voucherTransactions: (j['voucherTransactions'] as num?)?.toInt() ?? 0,
         averagePerDay: (j['averagePerDay'] as num?)?.toDouble() ?? 0,
       );
 }
@@ -302,27 +312,26 @@ class ReportSummaryModel {
   factory ReportSummaryModel.fromJson(Map<String, dynamic> j) {
     return ReportSummaryModel(
       generatedAt: j['generatedAt'] as String? ?? '',
-      period: ReportPeriod.fromJson(
-          (j['period'] as Map<String, dynamic>?) ?? {}),
-      revenue: ReportRevenue.fromJson(
-          (j['revenue'] as Map<String, dynamic>?) ?? {}),
+      period:
+          ReportPeriod.fromJson((j['period'] as Map<String, dynamic>?) ?? {}),
+      revenue:
+          ReportRevenue.fromJson((j['revenue'] as Map<String, dynamic>?) ?? {}),
       sessions: ReportSessions.fromJson(
           (j['sessions'] as Map<String, dynamic>?) ?? {}),
       transactions: ReportTransactions.fromJson(
           (j['transactions'] as Map<String, dynamic>?) ?? {}),
       dailyBreakdown: (j['dailyBreakdown'] as List<dynamic>?)
-              ?.map((e) =>
-                  ReportDailyItem.fromJson(e as Map<String, dynamic>))
+              ?.map((e) => ReportDailyItem.fromJson(e as Map<String, dynamic>))
               .toList() ??
           [],
       consoles: (j['consoles'] as List<dynamic>?)
-              ?.map((e) =>
-                  ReportConsoleUsage.fromJson(e as Map<String, dynamic>))
+              ?.map(
+                  (e) => ReportConsoleUsage.fromJson(e as Map<String, dynamic>))
               .toList() ??
           [],
       vouchers: (j['vouchers'] as List<dynamic>?)
-              ?.map((e) =>
-                  ReportVoucherUsage.fromJson(e as Map<String, dynamic>))
+              ?.map(
+                  (e) => ReportVoucherUsage.fromJson(e as Map<String, dynamic>))
               .toList() ??
           [],
       foodSales: j['foodSales'] != null

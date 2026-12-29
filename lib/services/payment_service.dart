@@ -2,6 +2,7 @@ import '../config/api_config.dart';
 import '../models/payment_model.dart';
 import '../models/rental_transaction_model.dart';
 import '../models/pending_payments_response.dart';
+import '../models/pending_session_bill.dart';
 import '../models/session_payments_summary.dart';
 import 'api_service.dart';
 
@@ -77,6 +78,22 @@ class PaymentService {
     }
     final response = await _api.post('${ApiConfig.payments}/$id/confirm', body);
     return PaymentModel.fromJson(response['data'] as Map<String, dynamic>);
+  }
+
+  /// Lunasi SEMUA pembayaran pending pada satu sesi sekaligus.
+  Future<SessionPendingConfirmation> confirmSessionPending({
+    required String sessionId,
+    double? cashReceived,
+    String paymentMethod = 'cash',
+  }) async {
+    final body = <String, dynamic>{'paymentMethod': paymentMethod};
+    if (cashReceived != null && cashReceived > 0) {
+      body['cashReceived'] = cashReceived;
+    }
+    final response = await _api.post(
+        '${ApiConfig.sessions}/$sessionId/payments/confirm-pending', body);
+    return SessionPendingConfirmation.fromJson(
+        response['data'] as Map<String, dynamic>);
   }
 
   /// Ambil semua pembayaran pending.

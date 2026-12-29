@@ -38,6 +38,10 @@ class SessionModel {
   final DateTime? savedTimeExpiresAt;
   final String? interruptedReason;
   final bool isPackage;
+  // Sesi tanpa jam: tarif berjalan sampai diakhiri; pause tidak dihitung.
+  final bool isOpenEnded;
+  final DateTime? pausedAt;
+  final int pausedSeconds;
   // Stik tambahan yang sudah dibayar (flat sekali tambah).
   final int extraStickCount;
   final double extraStickAmount;
@@ -73,6 +77,9 @@ class SessionModel {
     this.savedTimeExpiresAt,
     this.interruptedReason,
     this.isPackage = false,
+    this.isOpenEnded = false,
+    this.pausedAt,
+    this.pausedSeconds = 0,
     this.extraStickCount = 0,
     this.extraStickAmount = 0,
   });
@@ -124,6 +131,11 @@ class SessionModel {
           : null,
       interruptedReason: json['interruptedReason'] as String?,
       isPackage: json['isPackage'] as bool? ?? false,
+      isOpenEnded: json['isOpenEnded'] as bool? ?? false,
+      pausedAt: json['pausedAt'] != null
+          ? DateTime.tryParse(json['pausedAt'].toString())
+          : null,
+      pausedSeconds: (json['pausedSeconds'] as num?)?.toInt() ?? 0,
       extraStickCount: (json['extraStickCount'] as num?)?.toInt() ?? 0,
       extraStickAmount: (json['extraStickAmount'] as num?)?.toDouble() ?? 0,
     );
@@ -146,8 +158,11 @@ class SessionModel {
   bool get isInterrupted => status == 'interrupted';
   bool get hasSavedTime =>
       remainingRecoveryMinutes > 0 && savedTimeExpiresAt != null;
+  bool get isPaused => pausedAt != null;
   Duration get elapsed {
-    final d = DateTime.now().difference(startTime);
+    var d = DateTime.now().difference(startTime);
+    if (pausedSeconds > 0) d -= Duration(seconds: pausedSeconds);
+    if (pausedAt != null) d -= DateTime.now().difference(pausedAt!);
     return d.isNegative ? Duration.zero : d;
   }
 

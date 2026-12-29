@@ -34,6 +34,7 @@ class ApiConfig {
   static const String promoReport = '/reports/promo-bonus';
   static const String activeSessions = '/sessions/active';
   static const String startSession = '/sessions/start';
+  static const String startSessionOpen = '/sessions/start-open';
 
   // Dashboard
   static const String dashboardSummary = '/dashboard/summary';

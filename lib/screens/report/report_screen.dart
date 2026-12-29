@@ -582,13 +582,16 @@ class _IncomeSourcesCard extends StatelessWidget {
     final double session = (revenue.totalRevenue -
             revenue.dailyRentalRevenue -
             revenue.membershipRevenue -
-            revenue.foodSalesRevenue)
+            revenue.foodSalesRevenue -
+            revenue.stickRevenue)
         .clamp(0.0, double.infinity)
         .toDouble();
     final total = revenue.totalRevenue;
     final items = <_SourceItem>[
       _SourceItem('Sewa Konsol (Sesi)', session, Icons.sports_esports_rounded,
           kGradientBlue),
+      _SourceItem('Tambah Stik (${revenue.stickCount}×)', revenue.stickRevenue,
+          Icons.sports_esports_rounded, kGradientGreen),
       _SourceItem('Rental Harian', revenue.dailyRentalRevenue,
           Icons.home_rounded, kGradientPurple),
       _SourceItem('Membership', revenue.membershipRevenue,

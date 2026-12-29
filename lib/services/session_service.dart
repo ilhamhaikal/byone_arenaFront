@@ -175,6 +175,31 @@ class SessionService {
     return SessionModel.fromJson(data['session'] as Map<String, dynamic>);
   }
 
+  /// Mulai sesi tanpa jam (bebas main). Tidak ada pembayaran di awal.
+  Future<SessionModel> startOpen({
+    required String consoleId,
+    String? customerId,
+    String? notes,
+  }) async {
+    final response = await _api.post(ApiConfig.startSessionOpen, {
+      'consoleId': consoleId,
+      if (customerId != null) 'customerId': customerId,
+      if (notes != null && notes.isNotEmpty) 'notes': notes,
+    });
+    final data = response['data'] as Map<String, dynamic>;
+    return SessionModel.fromJson(data['session'] as Map<String, dynamic>);
+  }
+
+  Future<SessionModel> pause(String id) async {
+    final response = await _api.post('${ApiConfig.sessions}/$id/pause', {});
+    return SessionModel.fromJson(response['data'] as Map<String, dynamic>);
+  }
+
+  Future<SessionModel> resume(String id) async {
+    final response = await _api.post('${ApiConfig.sessions}/$id/resume', {});
+    return SessionModel.fromJson(response['data'] as Map<String, dynamic>);
+  }
+
   Future<SessionModel> end(String id) async {
     final response = await _api.patch('${ApiConfig.sessions}/$id/end', {});
     return SessionModel.fromJson(response['data'] as Map<String, dynamic>);

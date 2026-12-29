@@ -39,6 +39,9 @@ class EndSessionDialog extends StatefulWidget {
   /// Paket: masa simpan 7 hari; reguler: 24 jam.
   final bool isPackage;
 
+  /// Sesi tanpa jam: tagihan baru dibuat saat diakhiri dan berstatus pending.
+  final bool isOpenEnded;
+
   const EndSessionDialog({
     super.key,
     required this.sessionId,
@@ -54,6 +57,7 @@ class EndSessionDialog extends StatefulWidget {
     this.remainingMinutes = 0,
     this.paidDurationMinutes = 0,
     this.isPackage = false,
+    this.isOpenEnded = false,
   });
 
   @override
@@ -169,24 +173,16 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
     double changeAmount = 0;
 
     if (_pendingPayments.isNotEmpty) {
-      // Ada payment record pending yang valid (dari GET /sessions/{id}/payments)
-      // — konfirmasi SEMUA satu per satu, bukan hanya yang pertama/terakhir.
-      double remainingCash = cash;
-      for (var i = 0; i < _pendingPayments.length; i++) {
-        final p = _pendingPayments[i];
-        final isLast = i == _pendingPayments.length - 1;
-        final cashForThis = isLast ? remainingCash : p.amount;
-        final confirmed = await paymentProvider.confirmPayment(
-          paymentId: p.id,
-          cashReceived: _isCash ? cashForThis : null,
-          paymentMethod: _paymentMethod,
-        );
-        if (confirmed == null) {
-          success = false;
-          break;
-        }
-        remainingCash -= p.amount;
-        if (isLast) changeAmount = confirmed.changeAmount;
+      // Semua pending sesi ini dilunasi sekaligus lewat satu transaksi.
+      final confirmed = await paymentProvider.confirmSessionPending(
+        sessionId: widget.sessionId,
+        cashReceived: _isCash ? cash : null,
+        paymentMethod: _paymentMethod,
+      );
+      if (confirmed == null) {
+        success = false;
+      } else {
+        changeAmount = confirmed.changeAmount;
       }
     } else if (_totalPending > 0) {
       // Fallback: tidak ada payment id yang valid (estimasi) — buat payment baru
@@ -270,6 +266,14 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
         '$savedBank menit sisa disimpan ke Bank Waktu member.',
         title: 'Sesi Diakhiri',
       );
+    } else if (widget.isOpenEnded) {
+      final bill = endedSession.totalPrice ?? 0;
+      await showSuccessDialog(
+        'Sesi tanpa jam diakhiri.\n\n'
+        'Tagihan Rp ${NumberFormat('#,###', 'id').format(bill.toInt())} '
+        'dibuat pending. Silakan bayar dari banner tagihan pending.',
+        title: 'Sesi Diakhiri',
+      );
     } else {
       await showSuccessDialog('Sesi berhasil diakhiri.');
     }
@@ -339,6 +343,39 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
                         ],
                       ),
                     ),
+                    if (widget.isOpenEnded) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: kAccentPurple.withAlpha(18),
+                          borderRadius: BorderRadius.circular(8),
+                          border:
+                              Border.all(color: kAccentPurple.withAlpha(70)),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Icons.timer_outlined,
+                                color: kAccentPurple, size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Sesi tanpa jam • tarif Rp '
+                                '${NumberFormat('#,###', 'id').format(widget.pricePerHour.toInt())}/jam. '
+                                'Waktu pause tidak dihitung. Tagihan dibulatkan '
+                                'ke atas Rp500 dan dibuat pending saat sesi diakhiri.',
+                                style: const TextStyle(
+                                  color: kTextSecondary,
+                                  fontSize: 11,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     if (!widget.isMember && saveableMinutes > 0) ...[
                       const SizedBox(height: 12),
                       Container(
@@ -432,7 +469,6 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
   Widget _buildPendingPayment() {
     final fmt = NumberFormat('#,###', 'id');
     final hasAmount = _totalPending > 0;
-    final count = _pendingPayments.length;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -445,17 +481,14 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
-          Row(
+          const Row(
             children: [
-              const Icon(Icons.warning_amber_rounded,
-                  color: kWarningColor, size: 20),
-              const SizedBox(width: 8),
+              Icon(Icons.warning_amber_rounded, color: kWarningColor, size: 20),
+              SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  count > 1
-                      ? 'PEMBAYARAN TERTUNDA ($count TAGIHAN)'
-                      : 'PEMBAYARAN TERTUNDA',
-                  style: const TextStyle(
+                  'TAGIHAN TERTUNDA',
+                  style: TextStyle(
                     color: kWarningColor,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -589,6 +622,29 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
     // Kalau ada pending payment, jangan tampilkan "sudah dilakukan"
     if (_totalPending > 0) {
       return const SizedBox.shrink();
+    }
+    if (widget.isOpenEnded) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: kAccentPurple.withAlpha(20),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: kAccentPurple.withAlpha(60)),
+        ),
+        child: const Row(
+          children: [
+            Icon(Icons.receipt_long_rounded, color: kAccentPurple, size: 18),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Tagihan belum dibuat. Setelah sesi diakhiri, tagihan '
+                'dibuat pending dan bisa dilunasi dari banner tagihan.',
+                style: TextStyle(color: kTextPrimary, fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
     return Container(
