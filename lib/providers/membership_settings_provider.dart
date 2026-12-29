@@ -13,6 +13,8 @@ class MembershipSettingsProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
   double get price => _settings?.membershipPrice ?? 0;
+  int get pointsPer10k => _settings?.pointsPer10k ?? 30;
+  int get minimumShortfall => _settings?.minimumShortfall ?? 3000;
 
   Future<void> loadPrice() async {
     _isLoading = true;
@@ -31,6 +33,24 @@ class MembershipSettingsProvider extends ChangeNotifier {
   Future<bool> updatePrice(double price) async {
     try {
       _settings = await _service.updatePrice(price);
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> updatePointRules({
+    required int pointsPer10k,
+    required int minimumShortfall,
+  }) async {
+    try {
+      _settings = await _service.updatePointRules(
+        pointsPer10k: pointsPer10k,
+        minimumShortfall: minimumShortfall,
+      );
       notifyListeners();
       return true;
     } catch (e) {

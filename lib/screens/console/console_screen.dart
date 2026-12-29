@@ -10,6 +10,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/console_provider.dart';
 import '../../providers/license_provider.dart';
 import '../../providers/stick_price_provider.dart';
+import '../../services/admin_event_service.dart';
 import '../../services/setup_grace_service.dart';
 import 'console_form_dialog.dart';
 import 'connect_tv_dialog.dart';
@@ -18,7 +19,9 @@ import 'stick_price_dialog.dart';
 import '../../utils/app_dialog.dart';
 
 class ConsoleScreen extends StatefulWidget {
-  const ConsoleScreen({super.key});
+  final bool isActive;
+
+  const ConsoleScreen({super.key, this.isActive = true});
 
   @override
   State<ConsoleScreen> createState() => _ConsoleScreenState();
@@ -28,7 +31,8 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
   // Filter: 'all' | 'available' | 'in_use' | 'maintenance'
   String _filter = 'all';
   SetupGraceSettings? _grace;
-  Timer? _refreshTimer;
+  StreamSubscription<AdminEvent>? _eventSub;
+  Timer? _eventDebounce;
 
   @override
   void initState() {
@@ -39,10 +43,25 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
       _loadGrace();
     });
     // Status konsol berubah karena sesi mulai/selesai di perangkat lain.
-    // Polling ringan ini mencegah kartu menampilkan "Dalam Sesi" padahal
-    // sesi sudah selesai (data provider hanya dimuat sekali saat dibuka).
-    _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (!mounted) return;
+    // Dashboard mengirim event push; tidak perlu timer polling.
+    _eventSub = AdminEventService.instance.events.listen(_onAdminEvent);
+  }
+
+  @override
+  void didUpdateWidget(covariant ConsoleScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      final provider = context.read<ConsoleProvider>();
+      if (!provider.isLoading) provider.loadAll();
+    }
+  }
+
+  void _onAdminEvent(AdminEvent event) {
+    if (!mounted || !widget.isActive) return;
+    if (!event.hasTopic('consoles') && !event.hasTopic('dashboard')) return;
+    _eventDebounce?.cancel();
+    _eventDebounce = Timer(const Duration(milliseconds: 400), () {
+      if (!mounted || !widget.isActive) return;
       final provider = context.read<ConsoleProvider>();
       if (!provider.isLoading) provider.loadAll();
     });
@@ -50,7 +69,8 @@ class _ConsoleScreenState extends State<ConsoleScreen> {
 
   @override
   void dispose() {
-    _refreshTimer?.cancel();
+    _eventSub?.cancel();
+    _eventDebounce?.cancel();
     super.dispose();
   }
 

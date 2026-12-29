@@ -322,11 +322,13 @@ class SessionService {
     required double cashReceived,
     String? customerId,
     String? notes,
+    bool usePoints = false,
   }) async {
     final response = await _api.post(ApiConfig.startSessionPackage, {
       'consoleId': consoleId,
       'packageId': packageId,
       'cashReceived': cashReceived,
+      'usePoints': usePoints,
       if (customerId != null) 'customerId': customerId,
       if (notes != null && notes.isNotEmpty) 'notes': notes,
     });

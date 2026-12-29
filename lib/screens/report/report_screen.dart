@@ -11,13 +11,17 @@ import '../../providers/capital_provider.dart';
 import '../../providers/promo_provider.dart';
 import '../../providers/report_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/admin_event_service.dart';
 import 'staff_report_view.dart';
 
 String _fmtMinutes(int minutes) =>
     minutes >= 60 ? '${minutes ~/ 60}h ${minutes % 60}m' : '${minutes}m';
 
 class ReportScreen extends StatefulWidget {
-  const ReportScreen({super.key});
+  final bool isActive;
+
+  const ReportScreen({super.key, this.isActive = true});
+
   @override
   State<ReportScreen> createState() => _ReportScreenState();
 }
@@ -27,7 +31,8 @@ class _ReportScreenState extends State<ReportScreen> {
   late DateTime _endDate;
   bool _staffMode = false;
   bool _refreshing = false;
-  Timer? _refreshTimer;
+  StreamSubscription<AdminEvent>? _eventSub;
+  Timer? _eventDebounce;
 
   @override
   void initState() {
@@ -35,15 +40,33 @@ class _ReportScreenState extends State<ReportScreen> {
     final now = DateTime.now();
     _startDate = now.subtract(const Duration(days: 7));
     _endDate = now;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
-    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted && !_staffMode) _load();
+    if (widget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    }
+    _eventSub = AdminEventService.instance.events.listen(_onAdminEvent);
+  }
+
+  @override
+  void didUpdateWidget(covariant ReportScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive && !_staffMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    }
+  }
+
+  void _onAdminEvent(AdminEvent event) {
+    if (!mounted || !widget.isActive || _staffMode) return;
+    if (!event.hasTopic('reports')) return;
+    _eventDebounce?.cancel();
+    _eventDebounce = Timer(const Duration(milliseconds: 500), () {
+      if (mounted && widget.isActive && !_staffMode) _load();
     });
   }
 
   @override
   void dispose() {
-    _refreshTimer?.cancel();
+    _eventSub?.cancel();
+    _eventDebounce?.cancel();
     super.dispose();
   }
 
@@ -92,199 +115,268 @@ class _ReportScreenState extends State<ReportScreen> {
     final compact = MediaQuery.sizeOf(context).width < 600;
     final role = context.watch<AuthProvider>().user?.role;
     final canViewStaff = role == 'admin' || role == 'superadmin';
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0A0F),
-        title: const Text('Laporan'),
-        actions: [
-          if (canViewStaff)
-            compact
-                ? IconButton(
-                    tooltip: _staffMode
-                        ? 'Tampilkan ringkasan'
-                        : 'Tampilkan per petugas',
-                    onPressed: () {
-                      setState(() => _staffMode = !_staffMode);
-                      if (!_staffMode) _load();
-                    },
-                    icon: Icon(
-                      _staffMode
-                          ? Icons.dashboard_rounded
-                          : Icons.people_rounded,
-                      color: kPrimaryBlue,
+    return DefaultTabController(
+      length: 5,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF0A0A0F),
+          titleSpacing: 44,
+          title: const Text('Laporan'),
+          actions: [
+            if (canViewStaff)
+              compact
+                  ? IconButton(
+                      tooltip: _staffMode
+                          ? 'Tampilkan ringkasan'
+                          : 'Tampilkan per petugas',
+                      onPressed: () {
+                        setState(() => _staffMode = !_staffMode);
+                        if (!_staffMode) _load();
+                      },
+                      icon: Icon(
+                        _staffMode
+                            ? Icons.dashboard_rounded
+                            : Icons.people_rounded,
+                        color: kPrimaryBlue,
+                      ),
+                    )
+                  : TextButton.icon(
+                      onPressed: () {
+                        setState(() => _staffMode = !_staffMode);
+                        if (!_staffMode) _load();
+                      },
+                      icon: Icon(
+                        _staffMode
+                            ? Icons.dashboard_rounded
+                            : Icons.people_rounded,
+                        size: 16,
+                        color: kPrimaryBlue,
+                      ),
+                      label: Text(
+                        _staffMode ? 'Ringkasan' : 'Per Petugas',
+                        style:
+                            const TextStyle(color: kPrimaryBlue, fontSize: 12),
+                      ),
                     ),
-                  )
-                : TextButton.icon(
-                    onPressed: () {
-                      setState(() => _staffMode = !_staffMode);
-                      if (!_staffMode) _load();
-                    },
-                    icon: Icon(
-                      _staffMode
-                          ? Icons.dashboard_rounded
-                          : Icons.people_rounded,
-                      size: 16,
-                      color: kPrimaryBlue,
-                    ),
-                    label: Text(
-                      _staffMode ? 'Ringkasan' : 'Per Petugas',
-                      style: const TextStyle(color: kPrimaryBlue, fontSize: 12),
-                    ),
-                  ),
-          if (!_staffMode)
-            TextButton.icon(
-              onPressed: _pickRange,
-              icon: const Icon(Icons.date_range_rounded,
-                  size: 16, color: kPrimaryBlue),
-              label: Text(
-                  compact
-                      ? '${shortDateFmt.format(_startDate)}–${shortDateFmt.format(_endDate)}'
-                      : '${dateFmt.format(_startDate)} – ${dateFmt.format(_endDate)}',
-                  style: const TextStyle(color: kPrimaryBlue, fontSize: 12)),
-            ),
-          if (!_staffMode && !compact)
-            IconButton(
-              tooltip: 'Muat ulang laporan',
-              onPressed: _load,
-              icon: const Icon(Icons.refresh_rounded,
-                  color: kTextSecondary, size: 20),
-            ),
-          const SizedBox(width: 8),
-        ],
+            if (!_staffMode)
+              TextButton.icon(
+                onPressed: _pickRange,
+                icon: const Icon(Icons.date_range_rounded,
+                    size: 16, color: kPrimaryBlue),
+                label: Text(
+                    compact
+                        ? '${shortDateFmt.format(_startDate)}–${shortDateFmt.format(_endDate)}'
+                        : '${dateFmt.format(_startDate)} – ${dateFmt.format(_endDate)}',
+                    style: const TextStyle(color: kPrimaryBlue, fontSize: 12)),
+              ),
+            if (!_staffMode && !compact)
+              IconButton(
+                tooltip: 'Muat ulang laporan',
+                onPressed: _load,
+                icon: const Icon(Icons.refresh_rounded,
+                    color: kTextSecondary, size: 20),
+              ),
+            const SizedBox(width: 8),
+          ],
+          bottom: _staffMode
+              ? null
+              : const TabBar(
+                  isScrollable: true,
+                  indicatorColor: kPrimaryBlue,
+                  labelColor: kPrimaryBlue,
+                  unselectedLabelColor: kTextSecondary,
+                  labelStyle:
+                      TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  tabs: [
+                    Tab(text: 'Ringkasan'),
+                    Tab(text: 'Sesi'),
+                    Tab(text: 'Durasi'),
+                    Tab(text: 'Penjualan'),
+                    Tab(text: 'Modal'),
+                  ],
+                ),
+        ),
+        body: _staffMode
+            ? StaffReportView(isActive: widget.isActive)
+            : Consumer<ReportProvider>(
+                builder: (context, p, _) {
+                  if (p.isLoading && p.report == null) {
+                    return const Center(
+                        child: CircularProgressIndicator(color: kPrimaryBlue));
+                  }
+                  if (p.error != null) return _buildError(p.error!, _load);
+                  final r = p.report;
+                  if (r == null) {
+                    return const Center(
+                        child: Text('Pilih rentang tanggal',
+                            style: TextStyle(color: kTextSecondary)));
+                  }
+                  return TabBarView(
+                    children: [
+                      _summaryTab(r),
+                      _sessionTab(r),
+                      _durationTab(r),
+                      _salesTab(r),
+                      _capitalTab(),
+                    ],
+                  );
+                },
+              ),
       ),
-      body: _staffMode
-          ? const StaffReportView()
-          : Consumer<ReportProvider>(
-              builder: (context, p, _) {
-                if (p.isLoading && p.report == null) {
-                  return const Center(
-                      child: CircularProgressIndicator(color: kPrimaryBlue));
-                }
-                if (p.error != null) return _buildError(p.error!, _load);
-                final r = p.report;
-                if (r == null) {
-                  return const Center(
-                      child: Text('Pilih rentang tanggal',
-                          style: TextStyle(color: kTextSecondary)));
-                }
-                return RefreshIndicator(
-                  color: kPrimaryBlue,
-                  backgroundColor: kSurface,
-                  onRefresh: _load,
-                  child: SingleChildScrollView(
-                    key: const PageStorageKey('report-scroll'),
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _RevenueSummaryCard(
-                              revenue: r.revenue,
-                              period: r.period,
-                              transactions: r.transactions),
-                          const SizedBox(height: 16),
-                          _IncomeSourcesCard(revenue: r.revenue),
-                          const SizedBox(height: 16),
-                          const _SectionHeader(
-                              'Penjualan Member', Icons.card_membership_rounded,
-                              subtitle:
-                                  'Pendapatan dari penjualan membership pada periode ini.'),
-                          const SizedBox(height: 10),
-                          _MembershipSalesCard(revenue: r.revenue),
-                          const SizedBox(height: 16),
-                          const _SectionHeader(
-                              'Diskon & Voucher', Icons.local_offer_rounded,
-                              subtitle:
-                                  'Diskon otomatis langsung mengurangi transaksi. '
-                                  'Voucher dihitung dari jumlah pemakaian.'),
-                          const SizedBox(height: 10),
-                          _DiscountReportCard(
-                              revenue: r.revenue,
-                              transactions: r.transactions,
-                              foodSales: r.foodSales),
-                          const SizedBox(height: 16),
-                          if (r.paymentMethods.isNotEmpty) ...[
-                            const _SectionHeader('Cara Pelanggan Membayar',
-                                Icons.payment_rounded,
-                                subtitle:
-                                    'Berapa banyak uang masuk lewat Tunai dan QRIS.'),
-                            const SizedBox(height: 10),
-                            _PaymentMethodsCard(methods: r.paymentMethods),
-                            const SizedBox(height: 24),
-                          ],
-                          const _SectionHeader(
-                              'Sesi & Durasi Bermain', Icons.timer_rounded,
-                              subtitle:
-                                  'Berapa lama pelanggan bermain pada periode ini.'),
-                          const SizedBox(height: 10),
-                          _SessionsCard(r.sessions),
-                          const SizedBox(height: 16),
-                          const _PromoBonusCard(),
-                          const SizedBox(height: 24),
-                          _QuickStats(r),
-                          const SizedBox(height: 24),
-                          if (r.foodSales != null &&
-                              r.foodSales!.totalOrders > 0) ...[
-                            const _SectionHeader('Penjualan Makanan & Minuman',
-                                Icons.restaurant_rounded,
-                                subtitle:
-                                    'Pendapatan, HPP bahan, dan laba bersih dari menu terjual.'),
-                            const SizedBox(height: 10),
-                            _FoodSalesCard(food: r.foodSales!),
-                            if (r.foodSales!.topItems.isNotEmpty) ...[
-                              const SizedBox(height: 10),
-                              _DetailAccordion(
-                                title:
-                                    'Menu Terlaris (${r.foodSales!.topItems.length})',
-                                subtitle: 'Menu paling banyak dipesan.',
-                                children: r.foodSales!.topItems
-                                    .map((item) => _FoodItemTile(item))
-                                    .toList(),
-                              ),
-                            ],
-                            const SizedBox(height: 24),
-                          ],
-                          _DetailAccordion(
-                            title: 'Konsol Paling Sering Dipakai',
-                            subtitle:
-                                'Konsol mana yang paling banyak dimainkan.',
-                            children: r.consoles.isEmpty
-                                ? [_emptyTile('Belum ada data')]
-                                : r.consoles
-                                    .map((c) => _ConsoleTile(c))
-                                    .toList(),
-                          ),
-                          const SizedBox(height: 10),
-                          _DetailAccordion(
-                            title: 'Penggunaan Voucher',
-                            subtitle:
-                                'Berapa kali voucher dipakai. Potongan harga sudah masuk transaksi.',
-                            children: r.vouchers.isEmpty
-                                ? [_emptyTile('Belum ada penggunaan voucher')]
-                                : r.vouchers
-                                    .map((v) => _VoucherTile(v))
-                                    .toList(),
-                          ),
-                          const SizedBox(height: 10),
-                          _DetailAccordion(
-                            title: 'Rincian Per Hari',
-                            subtitle: 'Pendapatan tiap tanggal dalam periode.',
-                            children: r.dailyBreakdown.isEmpty
-                                ? [_emptyTile('Belum ada data')]
-                                : r.dailyBreakdown
-                                    .map((d) => _DailyTile(d))
-                                    .toList(),
-                          ),
-                          const SizedBox(height: 24),
-                          // ── Modal awal & perbandingan bulanan ──
-                          const _MonthlyCapitalSection(),
-                        ]),
-                  ),
-                );
-              },
-            ),
     );
+  }
+
+  Widget _tabScroll(String storageKey, List<Widget> children) {
+    return RefreshIndicator(
+      color: kPrimaryBlue,
+      backgroundColor: kSurface,
+      onRefresh: _load,
+      child: SingleChildScrollView(
+        key: PageStorageKey(storageKey),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    );
+  }
+
+  Widget _summaryTab(ReportSummaryModel r) {
+    return _tabScroll('report-summary-scroll', [
+      _RevenueSummaryCard(
+          revenue: r.revenue, period: r.period, transactions: r.transactions),
+      const SizedBox(height: 16),
+      _IncomeSourcesCard(revenue: r.revenue),
+      const SizedBox(height: 16),
+      if (r.paymentMethods.isNotEmpty) ...[
+        const _SectionHeader('Cara Pelanggan Membayar', Icons.payment_rounded,
+            subtitle: 'Berapa banyak uang masuk lewat Tunai dan QRIS.'),
+        const SizedBox(height: 10),
+        _PaymentMethodsCard(methods: r.paymentMethods),
+        const SizedBox(height: 16),
+      ],
+      const _SectionHeader('Pendapatan per Hari', Icons.calendar_month_rounded,
+          subtitle: 'Pendapatan tiap tanggal dalam periode.'),
+      const SizedBox(height: 10),
+      if (r.dailyBreakdown.isEmpty)
+        _emptyTile('Belum ada data')
+      else
+        ...r.dailyBreakdown.map((d) => _DailyTile(d, mode: _DailyMode.revenue)),
+    ]);
+  }
+
+  Widget _sessionTab(ReportSummaryModel r) {
+    return _tabScroll('report-session-scroll', [
+      const _SectionHeader('Laporan Sesi', Icons.play_circle_rounded,
+          subtitle: 'Jumlah sesi dan transaksi pada periode ini.'),
+      const SizedBox(height: 10),
+      _SessionStatsCard(sessions: r.sessions, transactions: r.transactions),
+      const SizedBox(height: 16),
+      const _SectionHeader('Sesi per Konsol', Icons.sports_esports_rounded,
+          subtitle: 'Konsol mana yang paling sering dipakai.'),
+      const SizedBox(height: 10),
+      if (r.consoles.isEmpty)
+        _emptyTile('Belum ada data')
+      else
+        ...r.consoles.map((c) => _ConsoleTile(c, showMinutes: false)),
+      const SizedBox(height: 16),
+      const _SectionHeader('Sesi per Hari', Icons.calendar_month_rounded,
+          subtitle: 'Jumlah sesi dan transaksi tiap tanggal.'),
+      const SizedBox(height: 10),
+      if (r.dailyBreakdown.isEmpty)
+        _emptyTile('Belum ada data')
+      else
+        ...r.dailyBreakdown.map((d) => _DailyTile(d, mode: _DailyMode.session)),
+    ]);
+  }
+
+  Widget _durationTab(ReportSummaryModel r) {
+    return _tabScroll('report-duration-scroll', [
+      const _SectionHeader('Laporan Durasi Bermain', Icons.timer_rounded,
+          subtitle: 'Total dan rata-rata waktu bermain pada periode ini.'),
+      const SizedBox(height: 10),
+      _DurationStatsCard(sessions: r.sessions),
+      const SizedBox(height: 16),
+      const _SectionHeader('Durasi per Konsol', Icons.sports_esports_rounded,
+          subtitle: 'Total waktu bermain tiap konsol.'),
+      const SizedBox(height: 10),
+      if (r.consoles.isEmpty)
+        _emptyTile('Belum ada data')
+      else
+        ...r.consoles.map((c) => _ConsoleTile(c, showSessions: false)),
+      const SizedBox(height: 16),
+      const _SectionHeader('Durasi per Hari', Icons.calendar_month_rounded,
+          subtitle: 'Total waktu bermain tiap tanggal.'),
+      const SizedBox(height: 10),
+      if (r.dailyBreakdown.isEmpty)
+        _emptyTile('Belum ada data')
+      else
+        ...r.dailyBreakdown
+            .map((d) => _DailyTile(d, mode: _DailyMode.duration)),
+    ]);
+  }
+
+  Widget _salesTab(ReportSummaryModel r) {
+    return _tabScroll('report-sales-scroll', [
+      const _SectionHeader('Penjualan Member', Icons.card_membership_rounded,
+          subtitle: 'Pendapatan dari penjualan membership pada periode ini.'),
+      const SizedBox(height: 10),
+      _MembershipSalesCard(revenue: r.revenue),
+      const SizedBox(height: 16),
+      const _SectionHeader('Diskon & Voucher', Icons.local_offer_rounded,
+          subtitle: 'Diskon otomatis langsung mengurangi transaksi. '
+              'Voucher dihitung dari jumlah pemakaian.'),
+      const SizedBox(height: 10),
+      _DiscountReportCard(
+          revenue: r.revenue,
+          transactions: r.transactions,
+          foodSales: r.foodSales),
+      const SizedBox(height: 16),
+      const _SectionHeader('Bonus Waktu Gratis', Icons.card_giftcard_rounded,
+          subtitle: 'Bonus menit yang diberikan tanpa menambah tagihan.'),
+      const SizedBox(height: 10),
+      const _PromoBonusCard(),
+      if (r.foodSales != null && r.foodSales!.totalOrders > 0) ...[
+        const SizedBox(height: 24),
+        const _SectionHeader(
+            'Penjualan Makanan & Minuman', Icons.restaurant_rounded,
+            subtitle:
+                'Pendapatan, HPP bahan, dan laba bersih dari menu terjual.'),
+        const SizedBox(height: 10),
+        _FoodSalesCard(food: r.foodSales!),
+        if (r.foodSales!.topItems.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _DetailAccordion(
+            title: 'Menu Terlaris (${r.foodSales!.topItems.length})',
+            subtitle: 'Menu paling banyak dipesan.',
+            children: r.foodSales!.topItems
+                .map((item) => _FoodItemTile(item))
+                .toList(),
+          ),
+        ],
+      ],
+      const SizedBox(height: 24),
+      _DetailAccordion(
+        title: 'Penggunaan Voucher',
+        subtitle:
+            'Berapa kali voucher dipakai. Potongan harga sudah masuk transaksi.',
+        children: r.vouchers.isEmpty
+            ? [_emptyTile('Belum ada penggunaan voucher')]
+            : r.vouchers.map((v) => _VoucherTile(v)).toList(),
+      ),
+    ]);
+  }
+
+  Widget _capitalTab() {
+    return _tabScroll('report-capital-scroll', [
+      const _SectionHeader('Modal & Laba', Icons.account_balance_rounded,
+          subtitle: 'Modal awal dan perbandingan bulanan.'),
+      const SizedBox(height: 10),
+      const _MonthlyCapitalSection(),
+    ]);
   }
 
   Widget _buildError(String msg, VoidCallback r) => Center(
@@ -845,152 +937,6 @@ class _DetailAccordionState extends State<_DetailAccordion> {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Quick Stats
-// ═══════════════════════════════════════════════════════════════════════════
-class _QuickStats extends StatelessWidget {
-  final ReportSummaryModel r;
-  const _QuickStats(this.r);
-
-  @override
-  Widget build(BuildContext context) {
-    final f = NumberFormat('#,###', 'id');
-    return Column(children: [
-      Row(children: [
-        Expanded(
-            child: _QStat(
-                label: 'Sesi',
-                value: f.format(r.sessions.totalSessions),
-                icon: Icons.play_circle_rounded,
-                g: kGradientBlue)),
-        const SizedBox(width: 8),
-        Expanded(
-            child: _QStat(
-                label: 'Durasi',
-                value: _fmtMinutes(r.sessions.totalPlayMinutes),
-                icon: Icons.timer_rounded,
-                g: kGradientPurple)),
-        const SizedBox(width: 8),
-        Expanded(
-            child: _QStat(
-                label: 'Transaksi',
-                value: f.format(r.transactions.totalTransactions),
-                icon: Icons.receipt_long_rounded,
-                g: kGradientAmber)),
-        const SizedBox(width: 8),
-        Expanded(
-            child: _QStat(
-                label: 'Voucher',
-                value: f.format(r.transactions.voucherTransactions),
-                icon: Icons.confirmation_number_rounded,
-                g: kGradientPink)),
-      ]),
-      const SizedBox(height: 8),
-      Row(children: [
-        Expanded(
-            child: _QStat(
-                label: 'Rental Harian',
-                value: '${f.format(r.revenue.dailyRentalCount)} rental',
-                icon: Icons.home_rounded,
-                g: kGradientBlue)),
-        const SizedBox(width: 8),
-        Expanded(
-            child: _QStat(
-                label: 'Rev. Harian',
-                value: 'Rp ${f.format(r.revenue.dailyRentalRevenue.toInt())}',
-                icon: Icons.monetization_on_rounded,
-                g: kGradientGreen)),
-        const SizedBox(width: 8),
-        Expanded(
-            child: _QStat(
-                label: 'Membership',
-                value: '${f.format(r.revenue.membershipCount)} member',
-                icon: Icons.card_membership_rounded,
-                g: kGradientPurple)),
-        const SizedBox(width: 8),
-        Expanded(
-            child: _QStat(
-                label: 'Rev. Member',
-                value: 'Rp ${f.format(r.revenue.membershipRevenue.toInt())}',
-                icon: Icons.monetization_on_rounded,
-                g: kGradientGreen)),
-      ]),
-      if (r.revenue.foodSalesRevenue > 0 ||
-          (r.foodSales != null && r.foodSales!.totalOrders > 0)) ...[
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(
-              child: _QStat(
-            label: 'Order Makanan',
-            value: '${f.format(r.revenue.foodSalesCount)} order',
-            icon: Icons.restaurant_rounded,
-            g: const LinearGradient(
-                colors: [Color(0xFFF97316), Color(0xFFF59E0B)]),
-          )),
-          const SizedBox(width: 8),
-          Expanded(
-              child: _QStat(
-            label: 'Rev. Makanan',
-            value: 'Rp ${f.format(r.revenue.foodSalesRevenue.toInt())}',
-            icon: Icons.monetization_on_rounded,
-            g: const LinearGradient(
-                colors: [Color(0xFF22C55E), Color(0xFF16A34A)]),
-          )),
-          const SizedBox(width: 8),
-          Expanded(
-              child: _QStat(
-            label: 'Rata² Order',
-            value:
-                'Rp ${f.format((r.foodSales?.averageOrderValue ?? 0).toInt())}',
-            icon: Icons.trending_up_rounded,
-            g: kGradientAmber,
-          )),
-          const SizedBox(width: 8),
-          const Expanded(child: SizedBox.shrink()),
-        ]),
-      ],
-    ]);
-  }
-}
-
-class _QStat extends StatelessWidget {
-  final String label, value;
-  final IconData icon;
-  final LinearGradient g;
-  const _QStat(
-      {required this.label,
-      required this.value,
-      required this.icon,
-      required this.g});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-          color: kCardColor,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: kBorderColor)),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-                gradient: g, borderRadius: BorderRadius.circular(8)),
-            child: Icon(icon, color: Colors.white, size: 15)),
-        const SizedBox(height: 8),
-        Text(value,
-            style: const TextStyle(
-                color: kTextPrimary,
-                fontSize: 13,
-                fontWeight: FontWeight.bold)),
-        Text(label,
-            style: const TextStyle(color: kTextSecondary, fontSize: 10)),
-      ]),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
 // Sections
 // ═══════════════════════════════════════════════════════════════════════════
 class _SectionHeader extends StatelessWidget {
@@ -1133,9 +1079,10 @@ class _MonthlyCapitalTile extends StatelessWidget {
       );
 }
 
-class _SessionsCard extends StatelessWidget {
-  final ReportSessions s;
-  const _SessionsCard(this.s);
+class _SessionStatsCard extends StatelessWidget {
+  final ReportSessions sessions;
+  final ReportTransactions transactions;
+  const _SessionStatsCard({required this.sessions, required this.transactions});
   @override
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
@@ -1144,10 +1091,29 @@ class _SessionsCard extends StatelessWidget {
             border: Border.all(color: kBorderColor)),
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-          _SessStat('${s.totalSessions}', 'Sesi'),
-          _SessStat(_fmtMinutes(s.totalPlayMinutes), 'Durasi'),
-          _SessStat('${s.totalPlayHours.toStringAsFixed(1)}h', 'Jam'),
-          _SessStat('${s.averageMinutes}m', 'Rata²'),
+          _SessStat('${sessions.totalSessions}', 'Sesi'),
+          _SessStat('${transactions.totalTransactions}', 'Transaksi'),
+          _SessStat(
+              transactions.averagePerDay.toStringAsFixed(1), 'Transaksi/hari'),
+        ]),
+      );
+}
+
+class _DurationStatsCard extends StatelessWidget {
+  final ReportSessions sessions;
+  const _DurationStatsCard({required this.sessions});
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+            color: kCardColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: kBorderColor)),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+          _SessStat(_fmtMinutes(sessions.totalPlayMinutes), 'Total durasi'),
+          _SessStat('${sessions.totalPlayHours.toStringAsFixed(1)}h', 'Jam'),
+          _SessStat('${sessions.averageMinutes}m', 'Rata²/sesi'),
+          _SessStat('${sessions.totalSessions}', 'Sesi'),
         ]),
       );
 }
@@ -1183,7 +1149,12 @@ Widget _emptyTile(String msg) => Container(
 
 class _ConsoleTile extends StatelessWidget {
   final ReportConsoleUsage c;
-  const _ConsoleTile(this.c);
+  final bool showSessions;
+  final bool showMinutes;
+
+  const _ConsoleTile(this.c,
+      {this.showSessions = true, this.showMinutes = true});
+
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(bottom: 6),
@@ -1210,11 +1181,13 @@ class _ConsoleTile extends StatelessWidget {
                       color: kTextPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w500))),
-          Text('${c.totalSessions} sesi',
-              style: const TextStyle(color: kTextSecondary, fontSize: 11)),
-          const SizedBox(width: 10),
-          Text(_fmtMinutes(c.totalMinutes),
-              style: const TextStyle(color: kTextSecondary, fontSize: 11)),
+          if (showSessions)
+            Text('${c.totalSessions} sesi',
+                style: const TextStyle(color: kTextSecondary, fontSize: 11)),
+          if (showSessions && showMinutes) const SizedBox(width: 10),
+          if (showMinutes)
+            Text(_fmtMinutes(c.totalMinutes),
+                style: const TextStyle(color: kTextSecondary, fontSize: 11)),
         ]),
       );
 
@@ -1272,9 +1245,14 @@ class _VoucherTile extends StatelessWidget {
   }
 }
 
+enum _DailyMode { revenue, session, duration }
+
 class _DailyTile extends StatelessWidget {
   final ReportDailyItem d;
-  const _DailyTile(this.d);
+  final _DailyMode mode;
+
+  const _DailyTile(this.d, {this.mode = _DailyMode.revenue});
+
   @override
   Widget build(BuildContext context) {
     final f = NumberFormat('#,###', 'id');
@@ -1282,6 +1260,27 @@ class _DailyTile extends StatelessWidget {
     final hasRental = d.dailyRentals > 0 || d.rentalRevenue > 0;
     final hasMember = d.memberships > 0 || d.membershipRevenue > 0;
     final hasFood = d.foodOrders > 0 || d.foodRevenue > 0;
+    final showSources =
+        mode == _DailyMode.revenue && (hasRental || hasMember || hasFood);
+
+    late final String primary;
+    late final String secondary;
+    late final Color primaryColor;
+    switch (mode) {
+      case _DailyMode.revenue:
+        primary = 'Rp ${f.format(d.revenue.toInt())}';
+        secondary = '${d.transactions} transaksi';
+        primaryColor = kSuccessColor;
+      case _DailyMode.session:
+        primary = '${d.sessions} sesi';
+        secondary = '${d.transactions} transaksi';
+        primaryColor = kPrimaryBlue;
+      case _DailyMode.duration:
+        primary = _fmtMinutes(d.playMinutes);
+        secondary = '${d.sessions} sesi';
+        primaryColor = kAccentPurple;
+    }
+
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -1296,21 +1295,16 @@ class _DailyTile extends StatelessWidget {
             Expanded(
                 child: Text(date,
                     style: const TextStyle(color: kTextPrimary, fontSize: 12))),
-            if (d.sessions > 0) ...[
-              Text('${d.sessions} sesi',
-                  style: const TextStyle(color: kTextSecondary, fontSize: 11)),
-              const SizedBox(width: 8),
-              Text(_fmtMinutes(d.playMinutes),
-                  style: const TextStyle(color: kTextSecondary, fontSize: 11)),
-            ],
+            Text(secondary,
+                style: const TextStyle(color: kTextSecondary, fontSize: 11)),
             const SizedBox(width: 8),
-            Text('Rp ${f.format(d.revenue.toInt())}',
-                style: const TextStyle(
-                    color: kSuccessColor,
+            Text(primary,
+                style: TextStyle(
+                    color: primaryColor,
                     fontSize: 12,
                     fontWeight: FontWeight.w600)),
           ]),
-          if (hasRental || hasMember || hasFood) ...[
+          if (showSources) ...[
             const SizedBox(height: 4),
             Row(children: [
               if (hasRental) ...[

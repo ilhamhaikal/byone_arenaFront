@@ -119,8 +119,7 @@ class RealtimeService {
     if (_manuallyDisconnected) return;
 
     _reconnectAttempt++;
-    final delaySeconds =
-        (2 * _reconnectAttempt).clamp(1, _maxBackoffSeconds);
+    final delaySeconds = (2 * _reconnectAttempt).clamp(1, _maxBackoffSeconds);
     final delay = Duration(seconds: delaySeconds);
 
     debugPrint(
@@ -145,7 +144,14 @@ class RealtimeService {
     _manuallyDisconnected = true;
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
-    _channel?.sink.close(ws_status.goingAway);
+    final channel = _channel;
+    _channel = null;
+    if (channel != null) {
+      // 1001 ditolak package web_socket; pakai 1000 dan tangkap error async.
+      unawaited(
+        channel.sink.close(ws_status.normalClosure).catchError((Object _) {}),
+      );
+    }
     _cleanupChannel();
     debugPrint('[RealtimeService] Diputus manual');
   }

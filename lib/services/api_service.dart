@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -14,6 +15,10 @@ class ApiService {
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
   static String? _cachedToken;
+
+  /// Client persisten untuk endpoint gambar (CCTV). Request snapshot bisa
+  /// beberapa kali per detik; keep-alive menghindari membuka TCP baru terus.
+  final http.Client _imageClient = http.Client();
 
   /// Batas waktu setiap request. Tanpa ini UI bisa menggantung selamanya
   /// ketika server mati atau kabel LAN terputus.
@@ -152,6 +157,39 @@ class ApiService {
     final response =
         await _guard(() => http.delete(_buildUri(path), headers: headers));
     return _handleResponse(response);
+  }
+
+  /// Mengambil respons biner (mis. frame JPEG CCTV) dengan header Authorization.
+  Future<Uint8List> getBytes(String path) async {
+    final headers = await _getHeaders();
+    headers['Accept'] = 'image/jpeg';
+    final response =
+        await _guard(() => _imageClient.get(_buildUri(path), headers: headers));
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return response.bodyBytes;
+    }
+
+    if (response.statusCode == 401) {
+      // ignore: unawaited_futures
+      clearToken();
+    }
+
+    var message = _fallbackMessage(response.statusCode);
+    String? code;
+    var data = <String, dynamic>{};
+    try {
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decoded is Map<String, dynamic>) {
+        message = decoded['message']?.toString() ?? message;
+        code = decoded['code']?.toString();
+        final raw = decoded['data'];
+        if (raw is Map) data = Map<String, dynamic>.from(raw);
+      }
+    } catch (_) {
+      // Respons bukan JSON (mis. halaman error proxy); pakai pesan fallback.
+    }
+    throw ApiException(message, response.statusCode, code: code, data: data);
   }
 
   Map<String, dynamic> _handleResponse(http.Response response) {

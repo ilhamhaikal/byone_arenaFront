@@ -15,6 +15,7 @@ import '../../providers/promo_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../providers/stick_price_provider.dart';
 import '../../services/payment_service.dart';
+import '../../services/admin_event_service.dart';
 import 'start_session_dialog.dart';
 import 'end_session_dialog.dart';
 import 'change_duration_dialog.dart';
@@ -26,7 +27,10 @@ import '../../utils/app_dialog.dart';
 import '../../widgets/payment_method_selector.dart';
 
 class RentalScreen extends StatefulWidget {
-  const RentalScreen({super.key});
+  final bool isActive;
+
+  const RentalScreen({super.key, this.isActive = true});
+
   @override
   State<RentalScreen> createState() => _RentalScreenState();
 }
@@ -35,7 +39,8 @@ class _RentalScreenState extends State<RentalScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabCtrl;
   Timer? _ticker;
-  Timer? _autoRefresh;
+  StreamSubscription<AdminEvent>? _eventSub;
+  Timer? _eventDebounce;
   final Set<String> _autoEnded =
       {}; // session yang sudah auto-ended (tanpa dialog)
   final Set<String> _dialogShown =
@@ -45,15 +50,36 @@ class _RentalScreenState extends State<RentalScreen>
   void initState() {
     super.initState();
     _tabCtrl = TabController(length: 2, vsync: this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadData());
+    if (widget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadData());
+    }
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
         setState(() {});
         _checkAutoEnd();
       }
     });
-    _autoRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
-      _loadData();
+    _eventSub = AdminEventService.instance.events.listen(_onAdminEvent);
+  }
+
+  @override
+  void didUpdateWidget(covariant RentalScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadData());
+    }
+  }
+
+  void _onAdminEvent(AdminEvent event) {
+    if (!mounted || !widget.isActive) return;
+    if (!event.hasTopic('dashboard') &&
+        !event.hasTopic('consoles') &&
+        !event.hasTopic('reports')) {
+      return;
+    }
+    _eventDebounce?.cancel();
+    _eventDebounce = Timer(const Duration(milliseconds: 400), () {
+      if (mounted && widget.isActive) _loadData();
     });
   }
 
@@ -125,7 +151,8 @@ class _RentalScreenState extends State<RentalScreen>
   void dispose() {
     _tabCtrl.dispose();
     _ticker?.cancel();
-    _autoRefresh?.cancel();
+    _eventSub?.cancel();
+    _eventDebounce?.cancel();
     super.dispose();
   }
 

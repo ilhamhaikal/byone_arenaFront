@@ -11,6 +11,8 @@ String paymentMethodLabel(String method) {
       return 'QRIS';
     case 'transfer':
       return 'Transfer';
+    case 'points':
+      return 'Poin';
     case 'cash':
       return 'Tunai';
     default:
@@ -24,6 +26,8 @@ IconData paymentMethodIcon(String method) {
       return Icons.qr_code_2_rounded;
     case 'transfer':
       return Icons.account_balance_rounded;
+    case 'points':
+      return Icons.stars_rounded;
     case 'cash':
     default:
       return Icons.payments_rounded;
@@ -36,6 +40,8 @@ Color paymentMethodColor(String method) {
       return kAccentPurple;
     case 'transfer':
       return kPrimaryBlue;
+    case 'points':
+      return kAccentPurple;
     case 'cash':
     default:
       return kSuccessColor;
@@ -71,9 +77,8 @@ class PaymentMethodBreakdown extends StatelessWidget {
 
     // Urutkan dari nominal terbesar agar paling penting di atas.
     final sorted = [...methods]..sort((a, b) => b.total.compareTo(a.total));
-    final sum = total > 0
-        ? total
-        : sorted.fold<double>(0, (s, m) => s + m.total);
+    final sum =
+        total > 0 ? total : sorted.fold<double>(0, (s, m) => s + m.total);
 
     return Column(
       children: [
@@ -127,7 +132,9 @@ class _MethodRow extends StatelessWidget {
                   Text(
                     formatRupiah(method.total),
                     style: TextStyle(
-                        color: color, fontSize: 13, fontWeight: FontWeight.bold),
+                        color: color,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold),
                   ),
                 ],
               ),

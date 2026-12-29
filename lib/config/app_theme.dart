@@ -68,6 +68,9 @@ ThemeData appTheme() {
       foregroundColor: kTextPrimary,
       elevation: 0,
       centerTitle: false,
+      // Tombol menu dashboard mengambang di kiri atas konten. Beri ruang agar
+      // judul halaman tidak tertutup ikon tersebut.
+      titleSpacing: 44,
       titleTextStyle: TextStyle(
         fontFamily: 'Poppins',
         fontSize: 18,

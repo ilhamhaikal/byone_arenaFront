@@ -8,10 +8,13 @@ import '../../config/app_theme.dart';
 import '../../models/staff_report_model.dart';
 import '../../providers/report_provider.dart';
 import '../../providers/user_provider.dart';
+import '../../services/admin_event_service.dart';
 
 /// Laporan pendapatan & login–logout per petugas.
 class StaffReportView extends StatefulWidget {
-  const StaffReportView({super.key});
+  final bool isActive;
+
+  const StaffReportView({super.key, this.isActive = true});
 
   @override
   State<StaffReportView> createState() => _StaffReportViewState();
@@ -22,7 +25,8 @@ class _StaffReportViewState extends State<StaffReportView> {
   late DateTime _endDate;
   String? _userId;
   bool _refreshing = false;
-  Timer? _refreshTimer;
+  StreamSubscription<AdminEvent>? _eventSub;
+  Timer? _eventDebounce;
 
   @override
   void initState() {
@@ -30,18 +34,36 @@ class _StaffReportViewState extends State<StaffReportView> {
     final now = DateTime.now();
     _startDate = now.subtract(const Duration(days: 7));
     _endDate = now;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<UserProvider>().loadAll();
-      _load();
-    });
-    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) _load();
+    if (widget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        context.read<UserProvider>().loadAll();
+        _load();
+      });
+    }
+    _eventSub = AdminEventService.instance.events.listen(_onAdminEvent);
+  }
+
+  @override
+  void didUpdateWidget(covariant StaffReportView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    }
+  }
+
+  void _onAdminEvent(AdminEvent event) {
+    if (!mounted || !widget.isActive) return;
+    if (!event.hasTopic('reports')) return;
+    _eventDebounce?.cancel();
+    _eventDebounce = Timer(const Duration(milliseconds: 500), () {
+      if (mounted && widget.isActive) _load();
     });
   }
 
   @override
   void dispose() {
-    _refreshTimer?.cancel();
+    _eventSub?.cancel();
+    _eventDebounce?.cancel();
     super.dispose();
   }
 

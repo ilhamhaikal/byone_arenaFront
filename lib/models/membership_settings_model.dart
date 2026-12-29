@@ -1,9 +1,13 @@
 class MembershipSettingsModel {
   final double membershipPrice;
+  final int pointsPer10k;
+  final int minimumShortfall;
   final DateTime? updatedAt;
 
   MembershipSettingsModel({
     required this.membershipPrice,
+    this.pointsPer10k = 30,
+    this.minimumShortfall = 3000,
     this.updatedAt,
   });
 
@@ -19,6 +23,8 @@ class MembershipSettingsModel {
     }
     return MembershipSettingsModel(
       membershipPrice: price,
+      pointsPer10k: (json['pointsPer10k'] as num?)?.toInt() ?? 30,
+      minimumShortfall: (json['minimumShortfall'] as num?)?.toInt() ?? 3000,
       updatedAt: json['updatedAt'] != null
           ? DateTime.tryParse(json['updatedAt'].toString())
           : null,

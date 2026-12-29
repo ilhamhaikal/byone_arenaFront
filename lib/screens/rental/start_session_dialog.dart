@@ -64,6 +64,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
   // ── Mode paket (begadang dll) ──
   bool _usePackage = false;
   RentalPackageModel? _selectedPackage;
+  bool _usePackagePoints = false;
 
   // ── Promo bonus waktu (mis. weekend) ──
   bool _usePromoBonus = false;
@@ -181,6 +182,35 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
   double get _change =>
       (_cashReceivedAmt - _finalPrice).clamp(0, double.infinity);
   bool get _isEnough => _finalPrice > 0 && _cashReceivedAmt >= _finalPrice;
+
+  // ── Poin untuk menutup kekurangan paket ──
+  int get _pointsPer10k => (_loyaltyData?['pointsPer10k'] as int?) ?? 30;
+  int get _minPointShortfall => (_loyaltyData?['minShortfall'] as int?) ?? 3000;
+  int get _customerPoints =>
+      (_loyaltyData?['loyaltyPoints'] as int?) ??
+      _selectedCustomer?.loyaltyPoints ??
+      0;
+  double get _packageShortfall =>
+      (_finalPrice - _cashReceivedAmt).clamp(0, double.infinity);
+  int get _packagePointsNeeded {
+    if (!_usePackage || _packageShortfall <= 0) return 0;
+    final raw = (_packageShortfall / 10000.0) * _pointsPer10k;
+    final needed = raw.ceil();
+    return needed < 1 ? 1 : needed;
+  }
+
+  bool get _isMemberSelected => _selectedCustomer?.isMember == true;
+  bool get _packagePointsEligible =>
+      _usePackage &&
+      _selectedPackage != null &&
+      _isMemberSelected &&
+      _packageShortfall > _minPointShortfall &&
+      _customerPoints >= _packagePointsNeeded;
+  int get _packageEarnedPoints {
+    if (!_usePackage || _selectedPackage == null) return 0;
+    final minutes = _selectedPackage!.durationMinutes;
+    return minutes <= 0 ? 0 : (minutes / 60.0).ceil();
+  }
 
   @override
   void initState() {
@@ -323,8 +353,42 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
       return;
     }
 
-    // Validasi uang tunai — hanya jika ada yang harus dibayar dengan tunai
-    if (_payNow &&
+    final fmt = NumberFormat('#,###', 'id');
+
+    // Validasi pembayaran paket (tunai, atau tunai + poin).
+    if (_usePackage) {
+      if (_cashCtrl.text.trim().isEmpty) {
+        showErrorDialog('Masukkan jumlah uang yang diterima');
+        return;
+      }
+      if (_usePackagePoints) {
+        if (!_isMemberSelected) {
+          showErrorDialog('Pilih member terlebih dahulu untuk memakai poin');
+          return;
+        }
+        if (_packageShortfall > 0 && _packageShortfall <= _minPointShortfall) {
+          showErrorDialog(
+              'Kekurangan Rp ${fmt.format(_packageShortfall.toInt())}. '
+              'Poin hanya bisa dipakai jika kekurangan lebih dari '
+              'Rp ${fmt.format(_minPointShortfall)}.');
+          return;
+        }
+        if (_packageShortfall > 0 && _customerPoints < _packagePointsNeeded) {
+          showErrorDialog('Poin tidak cukup. Butuh $_packagePointsNeeded poin, '
+              'saldo $_customerPoints poin.');
+          return;
+        }
+      } else if (_cashReceivedAmt < _finalPrice) {
+        final bisaPoin = _isMemberSelected &&
+            _packageShortfall > _minPointShortfall &&
+            _customerPoints >= _packagePointsNeeded;
+        showErrorDialog(bisaPoin
+            ? 'Uang kurang Rp ${fmt.format(_packageShortfall.toInt())}. '
+                'Aktifkan "Gunakan poin" atau tambah uang tunai.'
+            : 'Uang kurang! Total: Rp ${fmt.format(_finalPrice.toInt())}');
+        return;
+      }
+    } else if (_payNow &&
         !_isFreeSession &&
         !_isUnlimited &&
         _paymentMethod == PaymentMethodSelector.cash) {
@@ -333,7 +397,6 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
         return;
       }
       if (!_isEnough) {
-        final fmt = NumberFormat('#,###', 'id');
         showErrorDialog(
             'Uang kurang! Total: Rp ${fmt.format(_finalPrice.toInt())}');
         return;
@@ -355,6 +418,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
               cashReceived: _cashReceivedAmt,
               customerId: _selectedCustomer?.id,
               notes: notes,
+              usePoints: _usePackagePoints,
             )
         : await context.read<SessionProvider>().start(
               consoleId: consoleId,
@@ -393,8 +457,24 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
         final capturedCustomerName = _selectedCustomer?.name;
         final capturedFinalPrice = _finalPrice;
         final capturedChange = _change;
-        final capturedUangPas = capturedChange <= 0;
+        final capturedPackagePoints = _usePackage ? session.pointsRedeemed : 0;
+        final capturedEarnedPoints = _usePackage ? session.pointsEarned : 0;
+        final capturedCashPaid =
+            _cashReceivedAmt.clamp(0, capturedFinalPrice).toDouble();
+        final capturedPointsValue = capturedPackagePoints > 0
+            ? (capturedFinalPrice - capturedCashPaid)
+            : 0.0;
+        final capturedUsePoints = capturedPackagePoints > 0;
+        final capturedUangPas = capturedChange <= 0 && !capturedUsePoints;
         final capturedPayLater = !_payNow && !_isFreeSession && !_usePackage;
+        final capturedPointsPaymentLabel = capturedUsePoints
+            ? (capturedCashPaid > 0
+                ? 'Tunai Rp ${fmt.format(capturedCashPaid.toInt())} + '
+                    '$capturedPackagePoints poin '
+                    '(Rp ${fmt.format(capturedPointsValue.toInt())})'
+                : '$capturedPackagePoints poin '
+                    '(Rp ${fmt.format(capturedPointsValue.toInt())})')
+            : '';
 
         // Tampilkan dialog sukses DULU (sebelum pop, agar context masih valid)
         showDialog(
@@ -439,6 +519,11 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                 const SizedBox(height: 6),
                 _infoRow(
                     'Total', 'Rp ${fmt.format(capturedFinalPrice.toInt())}'),
+                if (capturedUsePoints) ...[
+                  const SizedBox(height: 6),
+                  _infoRow('Poin',
+                      '$capturedPackagePoints dipakai • +$capturedEarnedPoints didapat'),
+                ],
                 const SizedBox(height: 12),
                 Container(
                   width: double.infinity,
@@ -447,16 +532,20 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                   decoration: BoxDecoration(
                     color: capturedPayLater
                         ? kWarningColor.withAlpha(25)
-                        : (capturedUangPas
-                            ? kPrimaryBlue.withAlpha(25)
-                            : kSuccessColor.withAlpha(25)),
+                        : (capturedUsePoints
+                            ? kAccentPurple.withAlpha(25)
+                            : (capturedUangPas
+                                ? kPrimaryBlue.withAlpha(25)
+                                : kSuccessColor.withAlpha(25))),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: capturedPayLater
                           ? kWarningColor.withAlpha(80)
-                          : (capturedUangPas
-                              ? kPrimaryBlue.withAlpha(80)
-                              : kSuccessColor.withAlpha(80)),
+                          : (capturedUsePoints
+                              ? kAccentPurple.withAlpha(80)
+                              : (capturedUangPas
+                                  ? kPrimaryBlue.withAlpha(80)
+                                  : kSuccessColor.withAlpha(80))),
                     ),
                   ),
                   child: Row(
@@ -464,29 +553,37 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                       Icon(
                           capturedPayLater
                               ? Icons.schedule_rounded
-                              : (capturedUangPas
-                                  ? Icons.balance_rounded
-                                  : Icons.payments_rounded),
+                              : (capturedUsePoints
+                                  ? Icons.stars_rounded
+                                  : (capturedUangPas
+                                      ? Icons.balance_rounded
+                                      : Icons.payments_rounded)),
                           color: capturedPayLater
                               ? kWarningColor
-                              : (capturedUangPas
-                                  ? kPrimaryBlue
-                                  : kSuccessColor),
+                              : (capturedUsePoints
+                                  ? kAccentPurple
+                                  : (capturedUangPas
+                                      ? kPrimaryBlue
+                                      : kSuccessColor)),
                           size: 20),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           capturedPayLater
                               ? 'Pembayaran Pending — Rp ${fmt.format(capturedFinalPrice.toInt())} dicatat sebagai piutang kasir'
-                              : (capturedUangPas
-                                  ? 'Uang Pas — tidak ada kembalian'
-                                  : 'Kembalian: Rp ${fmt.format(capturedChange.toInt())}'),
+                              : (capturedUsePoints
+                                  ? 'Dibayar: $capturedPointsPaymentLabel'
+                                  : (capturedUangPas
+                                      ? 'Uang Pas — tidak ada kembalian'
+                                      : 'Kembalian: Rp ${fmt.format(capturedChange.toInt())}')),
                           style: TextStyle(
                             color: capturedPayLater
                                 ? kWarningColor
-                                : (capturedUangPas
-                                    ? kPrimaryBlue
-                                    : kSuccessColor),
+                                : (capturedUsePoints
+                                    ? kAccentPurple
+                                    : (capturedUangPas
+                                        ? kPrimaryBlue
+                                        : kSuccessColor)),
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
                           ),
@@ -608,17 +705,28 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                       label:
                           const Text('Per Jam', style: TextStyle(fontSize: 11)),
                       selected: !_usePackage,
-                      onSelected: (_) => setState(() => _usePackage = false),
+                      onSelected: (_) => setState(() {
+                        _usePackage = false;
+                        _usePackagePoints = false;
+                      }),
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
                       label:
                           const Text('Paket', style: TextStyle(fontSize: 11)),
                       selected: _usePackage,
-                      onSelected: (_) => setState(() {
-                        _usePackage = true;
-                        _payNow = true;
-                      }),
+                      onSelected: (_) {
+                        setState(() {
+                          _usePackage = true;
+                          _usePackagePoints = false;
+                          _payNow = true;
+                          _paymentMethod = PaymentMethodSelector.cash;
+                        });
+                        if (_selectedCustomer?.isMember == true &&
+                            _loyaltyData == null) {
+                          _fetchLoyaltyInfo(_selectedCustomer!.id);
+                        }
+                      },
                     ),
                   ],
                 ),
@@ -742,7 +850,11 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                 ],
 
                 // ── Metode Pembayaran ─────────────────────────────────────
-                if (_payNow && !_isFreeSession && !_isUnlimited) ...[
+                // Paket hanya mendukung tunai / tunai + poin.
+                if (_payNow &&
+                    !_isFreeSession &&
+                    !_isUnlimited &&
+                    !_usePackage) ...[
                   const Text('Metode Pembayaran',
                       style: TextStyle(color: kTextSecondary, fontSize: 12)),
                   const SizedBox(height: 8),
@@ -869,14 +981,36 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                             if (v == null || v.trim().isEmpty) {
                               return 'Jumlah uang wajib diisi';
                             }
+                            if (_usePackage && _usePackagePoints) {
+                              if (_packageShortfall > 0 &&
+                                  _packageShortfall <= _minPointShortfall) {
+                                return 'Kekurangan minimal untuk poin '
+                                    'Rp ${NumberFormat('#,###', 'id').format(_minPointShortfall)}';
+                              }
+                              if (_customerPoints < _packagePointsNeeded) {
+                                return 'Poin tidak cukup';
+                              }
+                              return null;
+                            }
                             if (_cashReceivedAmt < _finalPrice) {
                               return 'Uang kurang dari total';
                             }
                             return null;
                           },
-                          onChanged: (_) => setSt(() {}),
+                          onChanged: (_) {
+                            setSt(() {});
+                            setState(() {
+                              if (_usePackage &&
+                                  _usePackagePoints &&
+                                  !_packagePointsEligible) {
+                                _usePackagePoints = false;
+                              }
+                            });
+                          },
                         ),
-                        if (_cashReceivedAmt > 0 && _finalPrice > 0) ...[
+                        if (_cashReceivedAmt > 0 &&
+                            _finalPrice > 0 &&
+                            !(_usePackage && _usePackagePoints)) ...[
                           const SizedBox(height: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -1526,6 +1660,55 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
       );
     }
 
+    // ── Ringkasan paket (tunai / tunai + poin) ──
+    if (_usePackage && _selectedPackage != null) {
+      final price = _selectedPackage!.price;
+      final cash = _cashReceivedAmt.clamp(0, price).toDouble();
+      final pointsActive = _usePackagePoints && _packageShortfall > 0;
+      final pointsValue = pointsActive ? _packageShortfall : 0.0;
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: kDeepBlack,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: kBorderColor),
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.nightlight_round,
+                    size: 14, color: kAccentPurple),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(_selectedPackage!.name,
+                      style: const TextStyle(
+                          color: kTextPrimary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600)),
+                ),
+              ],
+            ),
+            const Divider(color: kBorderColor, height: 16),
+            _SummaryRow('Harga Paket', fmt.format(price.toInt())),
+            if (cash > 0) ...[
+              const SizedBox(height: 4),
+              _SummaryRow('Tunai', fmt.format(cash.toInt())),
+            ],
+            if (pointsActive) ...[
+              const SizedBox(height: 4),
+              _SummaryRow('Poin ($_packagePointsNeeded)',
+                  fmt.format(pointsValue.toInt()),
+                  color: kAccentPurple),
+            ],
+            const Divider(color: kBorderColor, height: 16),
+            _SummaryRow('Total', fmt.format(price.toInt()),
+                isBold: true, color: kPrimaryBlue),
+          ],
+        ),
+      );
+    }
+
     final preview = _pricePreview;
     final discount = _discountAmount;
     final finalPrice = _finalPrice;
@@ -2062,6 +2245,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                 if (v == null) return;
                 setState(() {
                   _selectedPackage = packages.firstWhere((x) => x.id == v);
+                  _usePackagePoints = false;
                 });
               },
               hint: const Text('Pilih paket'),
@@ -2108,10 +2292,172 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
                   ],
                 ),
               ),
+              const SizedBox(height: 8),
+              _buildPackagePointsCard(fmt),
             ],
           ],
         );
       },
+    );
+  }
+
+  Widget _buildPackagePointsCard(NumberFormat fmt) {
+    if (!_usePackage || _selectedPackage == null) {
+      return const SizedBox.shrink();
+    }
+
+    Widget hint(String text, {Color color = kTextSecondary}) {
+      return Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: color.withAlpha(15),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withAlpha(50)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.info_outline_rounded, size: 16, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(text, style: TextStyle(color: color, fontSize: 11)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_selectedCustomer == null) {
+      return hint('Pilih member untuk bisa menutup kekurangan harga paket '
+          'dengan poin.');
+    }
+    if (!_isMemberSelected) {
+      return hint(
+          'Poin hanya bisa dipakai oleh member. Pelanggan ini bukan member.');
+    }
+    if (_loadingLoyalty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: kAccentPurple)),
+            SizedBox(width: 8),
+            Text('Memuat saldo poin...',
+                style: TextStyle(color: kTextSecondary, fontSize: 11)),
+          ],
+        ),
+      );
+    }
+
+    final shortfall = _packageShortfall;
+    final needed = _packagePointsNeeded;
+    final balance = _customerPoints;
+    final covered = shortfall <= 0;
+    final tooSmall = shortfall > 0 && shortfall <= _minPointShortfall;
+    final insufficient = shortfall > _minPointShortfall && balance < needed;
+    final eligible = shortfall > _minPointShortfall && balance >= needed;
+
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [kAccentPurple.withAlpha(18), kPrimaryBlue.withAlpha(8)],
+        ),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: kAccentPurple.withAlpha(50)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.stars_rounded, size: 16, color: kAccentPurple),
+              const SizedBox(width: 6),
+              const Text('Poin Member',
+                  style: TextStyle(
+                      color: kAccentPurple,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600)),
+              const Spacer(),
+              Text('Saldo: $balance poin',
+                  style: const TextStyle(color: kTextSecondary, fontSize: 11)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (covered)
+            hint('Uang tunai sudah menutup harga paket. Poin tidak diperlukan.')
+          else ...[
+            Row(
+              children: [
+                const Text('Kekurangan',
+                    style: TextStyle(color: kTextSecondary, fontSize: 12)),
+                const Spacer(),
+                Text('Rp ${fmt.format(shortfall.toInt())}',
+                    style: const TextStyle(
+                        color: kTextPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                const Text('Poin dibutuhkan',
+                    style: TextStyle(color: kTextSecondary, fontSize: 12)),
+                const Spacer(),
+                Text(tooSmall ? '-' : '$needed poin',
+                    style: TextStyle(
+                        color: tooSmall ? kTextSecondary : kAccentPurple,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600)),
+              ],
+            ),
+            if (tooSmall) ...[
+              const SizedBox(height: 8),
+              hint(
+                  'Poin hanya bisa dipakai jika kekurangan lebih dari '
+                  'Rp ${fmt.format(_minPointShortfall)}. Tambah uang tunai.',
+                  color: kWarningColor),
+            ],
+            if (insufficient) ...[
+              const SizedBox(height: 8),
+              hint(
+                  'Poin tidak cukup. Butuh $needed poin, saldo $balance poin. '
+                  'Tambah uang tunai atau top up poin.',
+                  color: kErrorColor),
+            ],
+            if (eligible) ...[
+              const SizedBox(height: 4),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text('Gunakan $needed poin',
+                    style: const TextStyle(
+                        color: kTextPrimary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600)),
+                subtitle: Text(
+                    'Menutup Rp ${fmt.format(shortfall.toInt())} dari harga paket',
+                    style:
+                        const TextStyle(color: kTextSecondary, fontSize: 10)),
+                value: _usePackagePoints,
+                activeThumbColor: kAccentPurple,
+                onChanged: (v) => setState(() => _usePackagePoints = v),
+              ),
+              if (_usePackagePoints)
+                Text(
+                  'Sisa poin: ${balance - needed} • dapat '
+                  '+$_packageEarnedPoints poin dari paket',
+                  style: const TextStyle(color: kSuccessColor, fontSize: 11),
+                ),
+            ],
+          ],
+        ],
+      ),
     );
   }
 
@@ -2153,6 +2499,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
               _useTimeBankMinutes = 0;
               _redeemPointUnits = 0;
               _usePromoBonus = false;
+              _usePackagePoints = false;
               _loyaltyData = null;
             }),
           ),
@@ -2178,6 +2525,7 @@ class _StartSessionDialogState extends State<StartSessionDialog> {
           _useTimeBankMinutes = 0;
           _redeemPointUnits = 0;
           _usePromoBonus = false;
+          _usePackagePoints = false;
           _loyaltyData = null;
           if (c.isMember) _fetchLoyaltyInfo(c.id);
         }),

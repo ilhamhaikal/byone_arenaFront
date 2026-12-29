@@ -103,6 +103,10 @@ class RentalTransactionModel {
         return 'QRIS';
       case 'transfer':
         return 'Transfer';
+      case 'points':
+        return 'Poin';
+      case 'mixed':
+        return 'Campuran';
       default:
         return paymentMethod.toUpperCase();
     }

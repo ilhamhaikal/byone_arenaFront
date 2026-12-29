@@ -39,6 +39,7 @@ import '../../providers/menu_provider.dart';
 import '../../providers/customer_provider.dart';
 import '../../providers/license_provider.dart';
 import '../../services/api_service.dart';
+import '../../services/admin_event_service.dart';
 import '../license/license_screen.dart';
 import '../membership/membership_screen.dart';
 import '../rental/rental_screen.dart';
@@ -65,6 +66,8 @@ import '../deposit/deposit_screen.dart';
 import '../tv_log/tv_log_screen.dart';
 import '../user/user_screen.dart';
 import '../controller_health/controller_health_page.dart';
+import '../cctv/cctv_screen.dart';
+import '../transaction_correction/transaction_correction_screen.dart';
 
 import '../../utils/app_dialog.dart';
 
@@ -81,7 +84,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     with WidgetsBindingObserver {
   int _currentIndex = 0;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  Timer? _dashPollTimer;
+  StreamSubscription<AdminEvent>? _adminEventSub;
+  Timer? _eventRefreshTimer;
 
   // Default: hanya submenu Rental yang terbuka; grup lain tertutup agar
   // sidebar tidak terlalu panjang. Grup lain terbuka otomatis saat dipilih.
@@ -102,11 +106,11 @@ class _DashboardScreenState extends State<DashboardScreen>
       if (_navItems[index].id == 'member') {
         context.read<CustomerProvider>().loadAll();
       }
-      // Kembali ke dashboard setelah membuat sesi bayar-nanti → banner
-      // pending harus langsung menghitung tagihan terbaru, tanpa menunggu
-      // timer polling 10 detik.
+      // Kembali ke dashboard: muat ulang data supaya perubahan dari perangkat
+      // lain langsung terlihat. Event push juga menandai dirty saat halaman
+      // ini tidak aktif.
       if (_navItems[index].id == 'dashboard') {
-        context.read<PaymentProvider>().refreshPending();
+        _refreshDashboardData();
       }
     }
   }
@@ -138,10 +142,38 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
-      // Timer Dart bisa tertunda saat aplikasi di background (terutama HP).
-      // Paksa refresh agar banner pending tidak menampilkan jumlah lama.
+      // Timer/event bisa tertunda saat aplikasi di background (terutama HP).
+      // Sambungkan ulang event stream dan paksa refresh saat kembali aktif.
+      AdminEventService.instance.connect();
       _refreshDashboardData();
     }
+  }
+
+  void _onAdminEvent(AdminEvent event) {
+    if (!mounted) return;
+
+    // Perubahan user/permission: muat ulang profil agar sidebar langsung
+    // mengikuti hak akses terbaru. CONNECTED hanya sinyal koneksi, bukan
+    // perubahan data; jangan memicu request/notify saat frame sedang dibangun.
+    if (event.type != 'CONNECTED' && event.hasTopic('users')) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        context.read<AuthProvider>().checkAuth();
+      });
+    }
+
+    if (!event.hasTopic('dashboard')) return;
+    if (_currentIndex != _navItems.indexWhere((e) => e.id == 'dashboard')) {
+      return;
+    }
+    _eventRefreshTimer?.cancel();
+    _eventRefreshTimer = Timer(const Duration(milliseconds: 450), () {
+      if (!mounted) return;
+      if (_currentIndex != _navItems.indexWhere((e) => e.id == 'dashboard')) {
+        return;
+      }
+      _refreshDashboardData();
+    });
   }
 
   void _refreshDashboardData() {
@@ -151,9 +183,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     context.read<DashboardSummaryProvider>().loadSummary();
     context.read<FoodOrderProvider>().loadOrders();
     context.read<RevenueChartProvider>().loadChart();
+    context.read<ActivityProvider>().refresh();
+    context.read<IngredientProvider>().loadExpired(days: 3);
     context.read<LicenseProvider>().loadStatus(silent: true);
-    // Banner pending punya timer sendiri, tetapi saat dashboard dibuka/
-    // di-refresh kita paksa baca ulang agar jumlah tagihan tidak tertinggal.
+    // Banner pending ikut diperbarui saat ada event pembayaran/sesi.
     context.read<PaymentProvider>().refreshPending();
   }
 
@@ -180,27 +213,26 @@ class _DashboardScreenState extends State<DashboardScreen>
       dashSummary.loadSummary();
       context.read<StickPriceProvider>().load();
       context.read<FoodOrderProvider>().loadOrders();
-      // Mulai polling pembayaran pending untuk banner persistent
-      context.read<PaymentProvider>().startPendingPolling(interval: 10);
-      // Mulai polling aktivitas terbaru
-      context.read<ActivityProvider>().startPolling(interval: 30);
+      // Muat aktivitas terbaru tanpa timer polling. Setelah ini, event
+      // admin akan memicu refresh ketika ada perubahan data.
+      context.read<ActivityProvider>().refresh();
       // Muat data grafik pendapatan
       context.read<RevenueChartProvider>().loadChart();
       // Muat status lisensi (banner peringatan di dashboard)
       context.read<LicenseProvider>().loadStatus(silent: true);
-      // Mulai polling data dashboard (sesi aktif, status konsol, ringkasan)
-      // supaya tampilan selalu up-to-date tanpa perlu ditarik (pull-to-refresh)
-      // atau ditekan tombol refresh manual.
-      _dashPollTimer?.cancel();
-      _dashPollTimer = Timer.periodic(
-          const Duration(seconds: 15), (_) => _refreshDashboardData());
+      // Push event: dashboard/setoran/laporan tidak lagi polling periodik.
+      _adminEventSub?.cancel();
+      _adminEventSub = AdminEventService.instance.events.listen(_onAdminEvent);
+      AdminEventService.instance.connect();
     });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _dashPollTimer?.cancel();
+    _adminEventSub?.cancel();
+    _eventRefreshTimer?.cancel();
+    AdminEventService.instance.disconnect();
     super.dispose();
   }
 
@@ -248,6 +280,14 @@ class _DashboardScreenState extends State<DashboardScreen>
         'license', 'license'),
     _NavItem(Icons.gamepad_outlined, Icons.gamepad_rounded, 'Controller',
         'controller', 'controller'),
+    _NavItem(Icons.videocam_outlined, Icons.videocam_rounded, 'CCTV', 'cctv',
+        'cctv'),
+    _NavItem(
+        Icons.edit_note_rounded,
+        Icons.edit_note_rounded,
+        'Koreksi Transaksi',
+        'transaction_correction',
+        'transaction_correction'),
   ];
 
   /// Pengelompokan menu sidebar. ids merujuk ke [_navItems]; satu id = menu
@@ -268,11 +308,13 @@ class _DashboardScreenState extends State<DashboardScreen>
     _NavGroup('Management', Icons.admin_panel_settings_outlined,
         Icons.admin_panel_settings_rounded, [
       'console',
+      'cctv',
       'voucher',
       'discount',
       'promo_bonus',
       'member',
       'user_management',
+      'transaction_correction',
       'license',
       'controller'
     ]),
@@ -289,10 +331,18 @@ class _DashboardScreenState extends State<DashboardScreen>
     final pages = [
       _HomeTab(
         onOpenDeposit: () => setPageByKey('deposit'),
+        isActive:
+            _currentIndex == _navItems.indexWhere((e) => e.id == 'dashboard'),
       ),
-      const RentalScreen(),
+      RentalScreen(
+        isActive:
+            _currentIndex == _navItems.indexWhere((e) => e.id == 'rental'),
+      ),
       const RentalPackageScreen(),
-      const ConsoleScreen(),
+      ConsoleScreen(
+        isActive:
+            _currentIndex == _navItems.indexWhere((e) => e.id == 'console'),
+      ),
       const TvLogScreen(),
       const MembershipScreen(),
       const DiscountScreen(),
@@ -301,9 +351,15 @@ class _DashboardScreenState extends State<DashboardScreen>
       const MenuScreen(),
       const IngredientScreen(),
       const FoodOrderScreen(),
-      const DepositScreen(),
+      DepositScreen(
+        isActive:
+            _currentIndex == _navItems.indexWhere((e) => e.id == 'deposit'),
+      ),
       const NotificationScreen(),
-      const ReportScreen(),
+      ReportScreen(
+        isActive:
+            _currentIndex == _navItems.indexWhere((e) => e.id == 'report'),
+      ),
       const StockLogScreen(),
       const DepositReportScreen(),
       const BookingScreen(),
@@ -314,6 +370,14 @@ class _DashboardScreenState extends State<DashboardScreen>
         isActive: _currentIndex ==
             _navItems.indexWhere((item) => item.id == 'controller'),
         onBack: () => setPageByKey('dashboard'),
+      ),
+      CctvScreen(
+        isActive:
+            _currentIndex == _navItems.indexWhere((item) => item.id == 'cctv'),
+      ),
+      TransactionCorrectionScreen(
+        isActive: _currentIndex ==
+            _navItems.indexWhere((item) => item.id == 'transaction_correction'),
       ),
     ];
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -896,30 +960,21 @@ class _SidebarPromoCard extends StatelessWidget {
 // ─── Home tab ───────────────────────────────────────────────────────────────
 class _HomeTab extends StatefulWidget {
   final VoidCallback? onOpenDeposit;
-  const _HomeTab({this.onOpenDeposit});
+  final bool isActive;
+
+  const _HomeTab({this.onOpenDeposit, this.isActive = true});
 
   @override
   State<_HomeTab> createState() => _HomeTabState();
 }
 
 class _HomeTabState extends State<_HomeTab> {
-  Timer? _expiredTimer;
-
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<IngredientProvider>().loadExpired(days: 3);
     });
-    _expiredTimer = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) context.read<IngredientProvider>().loadExpired(days: 3);
-    });
-  }
-
-  @override
-  void dispose() {
-    _expiredTimer?.cancel();
-    super.dispose();
   }
 
   @override
@@ -1166,7 +1221,10 @@ class _HomeTabState extends State<_HomeTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // LEFT: Active sessions
-          Expanded(flex: 35, child: _SessionListPanel(session: session)),
+          Expanded(
+              flex: 35,
+              child: _SessionListPanel(
+                  session: session, isActive: widget.isActive)),
           const SizedBox(width: 14),
           // CENTER: Revenue chart
           Expanded(
@@ -1207,7 +1265,9 @@ class _HomeTabState extends State<_HomeTab> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: _SessionListPanel(session: session)),
+          Expanded(
+              child: _SessionListPanel(
+                  session: session, isActive: widget.isActive)),
           const SizedBox(width: 14),
           Expanded(
             child: Column(children: [
@@ -1240,7 +1300,10 @@ class _HomeTabState extends State<_HomeTab> {
       List<String> chartLabels,
       List<int> chartSessions) {
     return Column(children: [
-      SizedBox(height: 300, child: _SessionListPanel(session: session)),
+      SizedBox(
+          height: 300,
+          child:
+              _SessionListPanel(session: session, isActive: widget.isActive)),
       const SizedBox(height: 14),
       SizedBox(
           height: 220,
@@ -1417,12 +1480,55 @@ class _PremiumStatsGrid extends StatelessWidget {
 // ═════════════════════════════════════════════════════════════════
 // Session List Panel — daftar sesi aktif dengan scroll
 // ═════════════════════════════════════════════════════════════════
-class _SessionListPanel extends StatelessWidget {
+class _SessionListPanel extends StatefulWidget {
   final SessionProvider session;
-  const _SessionListPanel({required this.session});
+  final bool isActive;
+
+  const _SessionListPanel({required this.session, this.isActive = true});
+
+  @override
+  State<_SessionListPanel> createState() => _SessionListPanelState();
+}
+
+class _SessionListPanelState extends State<_SessionListPanel> {
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant _SessionListPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncTicker();
+  }
+
+  /// Timer 1 detik hanya memperbarui tampilan jam sesi (elapsed/sisa waktu).
+  /// Tidak ada request jaringan; data sesi tetap diperbarui lewat event.
+  void _syncTicker() {
+    final shouldRun =
+        widget.isActive && widget.session.activeSessions.isNotEmpty;
+    if (!shouldRun) {
+      _ticker?.cancel();
+      _ticker = null;
+      return;
+    }
+    _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final session = widget.session;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -2335,13 +2441,11 @@ class _LogoutButton extends StatelessWidget {
             ),
           );
           if (confirm == true && context.mounted) {
-            // Hentikan semua polling sebelum logout agar tidak spam 401
-            context.read<PaymentProvider>().stopPendingPolling();
-            context.read<ActivityProvider>().stopPolling();
-            void resumePolling() {
+            // Hentikan event stream selama logout agar tidak ada request 401.
+            AdminEventService.instance.disconnect();
+            void resumeEvents() {
               if (!context.mounted) return;
-              context.read<PaymentProvider>().startPendingPolling(interval: 10);
-              context.read<ActivityProvider>().startPolling(interval: 30);
+              AdminEventService.instance.connect();
             }
 
             while (context.mounted) {
@@ -2350,8 +2454,9 @@ class _LogoutButton extends StatelessWidget {
                 return;
               } on ApiException catch (e) {
                 if (!context.mounted) return;
-                // Logout ditolak: layar tetap aktif, polling harus menyala lagi.
-                resumePolling();
+                // Logout ditolak: layar tetap aktif, event stream harus
+                // tersambung lagi.
+                resumeEvents();
                 if (e.code == 'DEPOSIT_REQUIRED') {
                   final rental = (e.data['rental'] as num?)?.toDouble() ?? 0;
                   final food = (e.data['food'] as num?)?.toDouble() ?? 0;
@@ -2381,7 +2486,7 @@ class _LogoutButton extends StatelessWidget {
                 return;
               } catch (e) {
                 if (!context.mounted) return;
-                resumePolling();
+                resumeEvents();
                 showErrorDialog('Gagal logout: $e');
                 return;
               }
@@ -2741,8 +2846,8 @@ class _HeaderGlowPainter extends CustomPainter {
 
 // ─── Shared widgets ─────────────────────────────────────────────────────────
 // ─── Dashboard session card (compact, stateless) ──────────────────────────
-// Tidak pakai Timer — elapsed time di-refresh oleh dashboard poll 15 detik,
-// cukup untuk overview. Menghindari setState/detik yang membebani resize.
+// Card ini stateless; timer 1 detik di _SessionListPanel yang memperbarui
+// elapsed/sisa waktu tanpa request jaringan.
 class _DashSessionCard extends StatelessWidget {
   final SessionModel session;
   const _DashSessionCard({required this.session});
@@ -2929,6 +3034,7 @@ class _DashSessionCard extends StatelessWidget {
             ];
             final actions = <Widget>[
               const SizedBox(width: 2),
+              _DashboardVolumeButtons(consoleId: session.consoleId),
               IconButton(
                 tooltip: (session.isPackage ||
                         (session.bookedDurationMinutes ?? 0) <= 0)
@@ -3094,6 +3200,81 @@ class _NotifyRemainingButtonState extends State<_NotifyRemainingButton> {
 }
 
 // ═════════════════════════════════════════════════════════════════
+// Kontrol volume TV dari kartu sesi aktif
+// ═════════════════════════════════════════════════════════════════
+class _DashboardVolumeButtons extends StatelessWidget {
+  final String consoleId;
+
+  const _DashboardVolumeButtons({required this.consoleId});
+
+  @override
+  Widget build(BuildContext context) {
+    final user = context.watch<AuthProvider>().user;
+    if (!app_perms.canWriteMenu(user, 'console')) {
+      return const SizedBox.shrink();
+    }
+    return Consumer<ConsoleProvider>(
+      builder: (context, cp, _) {
+        final busy = cp.volumeTarget == consoleId;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _button(context, cp, busy, 'down', Icons.volume_down_rounded,
+                'Turunkan volume TV'),
+            const SizedBox(width: 2),
+            _button(context, cp, busy, 'mute', Icons.volume_off_rounded,
+                'Bisukan / aktifkan suara TV'),
+            const SizedBox(width: 2),
+            _button(context, cp, busy, 'up', Icons.volume_up_rounded,
+                'Naikkan volume TV'),
+            const SizedBox(width: 5),
+            Container(width: 1, height: 18, color: kBorderColor),
+            const SizedBox(width: 5),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _button(BuildContext context, ConsoleProvider cp, bool busy,
+      String action, IconData icon, String tooltip) {
+    final active = busy && cp.volumeAction == action;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: busy
+            ? null
+            : () async {
+                final ok = await cp.volume(consoleId, action);
+                if (!ok && context.mounted) {
+                  showErrorDialog(cp.error ?? 'Gagal mengatur volume TV');
+                }
+              },
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          width: 27,
+          height: 27,
+          decoration: BoxDecoration(
+            color: kCardColor,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: kBorderColor, width: 0.6),
+          ),
+          alignment: Alignment.center,
+          child: active
+              ? const SizedBox(
+                  width: 12,
+                  height: 12,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 1.5, color: kTextSecondary),
+                )
+              : Icon(icon, size: 15, color: kTextSecondary),
+        ),
+      ),
+    );
+  }
+}
+
+// ═════════════════════════════════════════════════════════════════
 // Pending Payments Banner — persistent alert di dashboard
 // ═════════════════════════════════════════════════════════════════
 class _PendingPaymentsBanner extends StatelessWidget {
@@ -3222,9 +3403,7 @@ class _PendingPaymentsBanner extends StatelessWidget {
                 final done = await showReceivableHandoverDialog(context);
                 if (!done || !context.mounted) return;
                 Navigator.pop(ctx);
-                context
-                    .read<PaymentProvider>()
-                    .startPendingPolling(interval: 10);
+                context.read<PaymentProvider>().refreshPending();
               },
               icon: const Icon(Icons.swap_horiz_rounded, size: 16),
               label: const Text('Serah Terima'),

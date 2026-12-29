@@ -250,6 +250,7 @@ class SessionProvider extends ChangeNotifier {
     required double cashReceived,
     String? customerId,
     String? notes,
+    bool usePoints = false,
   }) async {
     try {
       final session = await _service.startWithPackage(
@@ -258,6 +259,7 @@ class SessionProvider extends ChangeNotifier {
         cashReceived: cashReceived,
         customerId: customerId,
         notes: notes,
+        usePoints: usePoints,
       );
       _activeSessions.insert(0, session);
       _upsertAll(session);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -7,10 +9,13 @@ import '../../config/permissions.dart';
 import '../../models/cash_deposit_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/deposit_provider.dart';
+import '../../services/admin_event_service.dart';
 import '../../utils/app_dialog.dart';
 
 class DepositScreen extends StatefulWidget {
-  const DepositScreen({super.key});
+  final bool isActive;
+
+  const DepositScreen({super.key, this.isActive = true});
 
   @override
   State<DepositScreen> createState() => _DepositScreenState();
@@ -25,6 +30,8 @@ class _DepositScreenState extends State<DepositScreen>
   // default otomatis mengikuti hari ini (mencegah tanggal basi saat app
   // dibiarkan terbuka melewati tengah malam).
   bool _manualRange = false;
+  StreamSubscription<AdminEvent>? _eventSub;
+  Timer? _eventDebounce;
 
   @override
   void initState() {
@@ -34,11 +41,33 @@ class _DepositScreenState extends State<DepositScreen>
     _start = _end.subtract(const Duration(days: 6));
     _tab = TabController(length: 2, vsync: this);
     _tab.addListener(_onTabChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    if (widget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    }
+    _eventSub = AdminEventService.instance.events.listen(_onAdminEvent);
+  }
+
+  @override
+  void didUpdateWidget(covariant DepositScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    }
+  }
+
+  void _onAdminEvent(AdminEvent event) {
+    if (!mounted || !widget.isActive) return;
+    if (!event.hasTopic('deposits') && !event.hasTopic('dashboard')) return;
+    _eventDebounce?.cancel();
+    _eventDebounce = Timer(const Duration(milliseconds: 400), () {
+      if (mounted && widget.isActive) _load();
+    });
   }
 
   @override
   void dispose() {
+    _eventSub?.cancel();
+    _eventDebounce?.cancel();
     _tab.removeListener(_onTabChanged);
     _tab.dispose();
     super.dispose();

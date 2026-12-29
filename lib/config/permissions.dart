@@ -17,6 +17,7 @@ const List<AppPermission> kMenuPermissions = [
   AppPermission('dashboard', 'Dashboard'),
   AppPermission('rental', 'Rental'),
   AppPermission('console', 'Konsol'),
+  AppPermission('cctv', 'CCTV'),
   AppPermission('tv_log', 'Log TV'),
   AppPermission('member', 'Member'),
   AppPermission('discount', 'Diskon'),
@@ -30,12 +31,14 @@ const List<AppPermission> kMenuPermissions = [
   AppPermission('booking', 'Booking'),
   AppPermission('rental_harian', 'Rental Harian'),
   AppPermission('user_management', 'User'),
+  AppPermission('transaction_correction', 'Koreksi Transaksi'),
   AppPermission('controller', 'Controller'),
 ];
 
 /// Izin aksi sensitif — hanya superadmin yang boleh memberikan.
 const List<AppPermission> kSensitivePermissions = [
   AppPermission('member_price', 'Harga Member'),
+  AppPermission('member_points', 'Aturan Poin'),
   AppPermission('daily_price', 'Harga Harian'),
   AppPermission('console.price', 'Harga Konsol'),
 ];
@@ -56,6 +59,8 @@ const List<String> kWritableMenuKeys = [
   'booking',
   'rental_harian',
   'user_management',
+  'cctv',
+  'transaction_correction',
 ];
 
 /// Menu yang memiliki aksi hapus data. Menu operasional seperti Rental,
@@ -71,6 +76,7 @@ const List<String> kDeletableMenuKeys = [
   'food_order',
   'notif',
   'user_management',
+  'cctv',
 ];
 
 /// Default kasir: Dashboard, seluruh menu Rental & Penjualan, Konsol, Member,
@@ -124,10 +130,16 @@ List<String> defaultPermissionsForRole(String role) {
         ...kSensitivePermissions.map((p) => p.key),
       ];
     case 'admin':
-      // Admin: semua menu + aksi + pengaturan harga, kecuali Lisensi.
+      // Admin: semua menu + aksi + pengaturan harga, kecuali Lisensi dan
+      // Koreksi Transaksi. Koreksi transaksi harus diberikan eksplisit oleh
+      // superadmin lewat Manajemen User.
       return [
-        ...kMenuPermissions.map((p) => p.key),
-        ..._allActionKeys(),
+        ...kMenuPermissions
+            .where((p) => p.key != 'transaction_correction')
+            .map((p) => p.key),
+        ..._allActionKeys().where((k) =>
+            k != 'transaction_correction.write' &&
+            k != 'transaction_correction.delete'),
         ...kSensitivePermissions.map((p) => p.key),
       ];
     default:

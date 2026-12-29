@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../config/app_theme.dart';
 import '../../config/permissions.dart';
@@ -103,6 +104,111 @@ class _MembershipScreenState extends State<MembershipScreen> {
           showErrorDialog(settingsP.error ?? 'Gagal update');
         }
       }
+    }
+  }
+
+  Future<void> _editPointRules() async {
+    final auth = context.read<AuthProvider>();
+    if (!canEditPermission(auth.user, 'member_points')) {
+      showWarningDialog(
+        'Hanya superadmin atau user dengan izin "Aturan Poin" '
+        'yang dapat mengubah konversi poin.',
+      );
+      return;
+    }
+
+    final settingsP = context.read<MembershipSettingsProvider>();
+    final per10kCtrl =
+        TextEditingController(text: settingsP.pointsPer10k.toString());
+    final minCtrl =
+        TextEditingController(text: settingsP.minimumShortfall.toString());
+    String? error;
+
+    final result = await showDialog<List<int>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Aturan Poin Paket'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Poin hanya bisa menutup kekurangan harga paket rental, '
+                'bukan menambah uang tunai.',
+                style: TextStyle(color: kTextSecondary, fontSize: 12),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: per10kCtrl,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(
+                  labelText: 'Poin per Rp10.000',
+                  prefixIcon: Icon(Icons.stars_rounded),
+                  helperText: 'Contoh: 30 poin = Rp10.000',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: minCtrl,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(
+                  labelText: 'Minimal kekurangan (Rp)',
+                  prefixIcon: Icon(Icons.savings_outlined),
+                  helperText:
+                      'Poin tidak bisa dipakai jika kekurangan Rp3.000 atau kurang',
+                ),
+              ),
+              if (error != null) ...[
+                const SizedBox(height: 10),
+                Text(error!,
+                    style: const TextStyle(color: kErrorColor, fontSize: 12)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final per10k = int.tryParse(per10kCtrl.text.trim());
+                final minShortfall = int.tryParse(minCtrl.text.trim());
+                if (per10k == null || per10k < 1 || per10k > 10000) {
+                  setDialogState(
+                      () => error = 'Poin per Rp10.000 harus 1 - 10.000.');
+                  return;
+                }
+                if (minShortfall == null ||
+                    minShortfall < 0 ||
+                    minShortfall > 1000000) {
+                  setDialogState(() =>
+                      error = 'Minimal kekurangan harus 0 - Rp1.000.000.');
+                  return;
+                }
+                Navigator.pop(ctx, [per10k, minShortfall]);
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: kAccentPurple),
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (result == null || !mounted) return;
+    final ok = await settingsP.updatePointRules(
+      pointsPer10k: result[0],
+      minimumShortfall: result[1],
+    );
+    if (!mounted) return;
+    if (ok) {
+      showSuccessDialog('Aturan poin diperbarui');
+    } else {
+      showErrorDialog(settingsP.error ?? 'Gagal update aturan poin');
     }
   }
 
@@ -244,6 +350,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final canEditPrice = canEditPermission(auth.user, 'member_price');
+    final canEditPointRules = canEditPermission(auth.user, 'member_points');
     final canWrite = canWriteMenu(auth.user, 'member');
     final canDelete = canDeleteMenu(auth.user, 'member');
     final canEditPoints =
@@ -362,6 +469,57 @@ class _MembershipScreenState extends State<MembershipScreen> {
                             style:
                                 TextStyle(color: kTextSecondary, fontSize: 11)),
                       ] else
+                        const Icon(Icons.lock_outline_rounded,
+                            size: 15, color: kTextSecondary),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          // ── Aturan poin paket ──
+          Consumer<MembershipSettingsProvider>(
+            builder: (ctx, p, _) {
+              final fmt = NumberFormat('#,###', 'id');
+              return InkWell(
+                onTap: canEditPointRules
+                    ? _editPointRules
+                    : () => showWarningDialog(
+                          'Hanya superadmin atau user dengan izin "Aturan Poin" '
+                          'yang dapat mengubah konversi poin.',
+                        ),
+                child: Container(
+                  color: const Color(0xFF0A0A0F),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.stars_rounded,
+                          size: 16, color: kAccentPurple),
+                      const SizedBox(width: 8),
+                      const Text('Aturan Poin:',
+                          style:
+                              TextStyle(color: kTextSecondary, fontSize: 12)),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          p.isLoading
+                              ? 'Memuat...'
+                              : '${p.pointsPer10k} poin = Rp10.000 • '
+                                  'min. kurang Rp${fmt.format(p.minimumShortfall)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: kNeonPink,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      if (canEditPointRules)
+                        const Icon(Icons.edit_rounded,
+                            size: 15, color: kTextSecondary)
+                      else
                         const Icon(Icons.lock_outline_rounded,
                             size: 15, color: kTextSecondary),
                     ],

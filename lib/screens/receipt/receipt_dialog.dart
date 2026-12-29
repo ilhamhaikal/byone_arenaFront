@@ -593,6 +593,7 @@ class _ReceiptView extends StatelessWidget {
       'cash' => 'Tunai',
       'qris' => 'QRIS',
       'transfer' => 'Transfer',
+      'points' => 'Poin',
       final m => m.toUpperCase(),
     };
     final time = p.paidAt != null

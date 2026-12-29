@@ -103,9 +103,17 @@ class ApiConfig {
 
   // Settings (pengaturan global)
   static const String membershipSettings = '/settings/membership';
+  static const String loyaltyPointSettings = '/settings/loyalty-points';
   static const String dailyPriceSettings = '/settings/daily-price';
   static const String stickPriceSettings = '/settings/stick-price';
   static const String setupGraceSettings = '/settings/setup-grace';
+
+  // CCTV (kamera IP di LAN)
+  static const String cctv = '/cctv';
+  static const String cctvCameras = '/cctv/cameras';
+
+  // Koreksi transaksi (superadmin / admin berizin)
+  static const String transactionCorrections = '/transaction-corrections';
 
   // Legacy mock (belum ada di backend)
   static const String members = '/members';
