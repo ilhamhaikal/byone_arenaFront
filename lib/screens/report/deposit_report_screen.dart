@@ -24,7 +24,7 @@ class _DepositReportScreenState extends State<DepositReportScreen> {
     super.initState();
     final now = DateTime.now();
     _end = DateTime(now.year, now.month, now.day);
-    _start = _end.subtract(const Duration(days: 29));
+    _start = _end.subtract(const Duration(days: 6));
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -101,7 +101,8 @@ class _DepositReportScreenState extends State<DepositReportScreen> {
             else if (report == null)
               _empty('Belum ada data setoran')
             else ...[
-              _summaryCard('Rental', report.rental, Icons.sports_esports_rounded),
+              _summaryCard(
+                  'Rental', report.rental, Icons.sports_esports_rounded),
               const SizedBox(height: 10),
               _summaryCard('Makanan/Minuman', report.food,
                   Icons.restaurant_menu_rounded),
@@ -185,8 +186,7 @@ class _DepositReportScreenState extends State<DepositReportScreen> {
     );
   }
 
-  Widget _summaryCard(
-      String title, DepositReportTypeSummary s, IconData icon) {
+  Widget _summaryCard(String title, DepositReportTypeSummary s, IconData icon) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -213,7 +213,7 @@ class _DepositReportScreenState extends State<DepositReportScreen> {
             spacing: 16,
             runSpacing: 10,
             children: [
-              _metric('Tunai masuk', s.cashRevenue, kPrimaryBlue),
+              _metric('Tunai periode', s.cashRevenue, kPrimaryBlue),
               _metric('Setoran kasir', s.cashierDeposits, kSuccessColor),
               _metric('Setoran admin', s.adminDeposits, kAccentPurple),
               _metric('Belum disetor', s.outstanding, kWarningColor),
@@ -268,8 +268,7 @@ class _DepositReportScreenState extends State<DepositReportScreen> {
           Row(
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: (row.type == 'food' ? kAccentPurple : kPrimaryBlue)
                       .withAlpha(20),
@@ -277,9 +276,8 @@ class _DepositReportScreenState extends State<DepositReportScreen> {
                 ),
                 child: Text(row.typeLabel,
                     style: TextStyle(
-                        color: row.type == 'food'
-                            ? kAccentPurple
-                            : kPrimaryBlue,
+                        color:
+                            row.type == 'food' ? kAccentPurple : kPrimaryBlue,
                         fontSize: 8,
                         fontWeight: FontWeight.bold)),
               ),
@@ -312,9 +310,7 @@ class _DepositReportScreenState extends State<DepositReportScreen> {
             children: [
               Text(_rupiah(row.amount),
                   style: TextStyle(
-                      color: color,
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold)),
+                      color: color, fontSize: 15, fontWeight: FontWeight.bold)),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -402,6 +398,6 @@ class _DepositReportScreenState extends State<DepositReportScreen> {
       );
 }
 
-final _rupiahFmt = NumberFormat.currency(
-    locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+final _rupiahFmt =
+    NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 String _rupiah(num value) => _rupiahFmt.format(value);

@@ -67,10 +67,10 @@ class RentalTransactionModel {
       paymentId: json['paymentId']?.toString() ?? '',
       sessionId: json['sessionId']?.toString() ?? '',
       paidAt: json['paidAt'] != null
-          ? DateTime.tryParse(json['paidAt'].toString())
+          ? DateTime.tryParse(json['paidAt'].toString())?.toLocal()
           : null,
       createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString())
+          ? DateTime.tryParse(json['createdAt'].toString())?.toLocal()
           : null,
       sessionTotal: (json['sessionTotal'] as num?)?.toDouble() ?? 0,
       amount: (json['amount'] as num?)?.toDouble() ?? 0,
@@ -89,10 +89,10 @@ class RentalTransactionModel {
       customerName: json['customerName'] as String? ?? 'Umum',
       sessionStatus: json['sessionStatus'] as String? ?? '',
       startTime: json['startTime'] != null
-          ? DateTime.tryParse(json['startTime'].toString())
+          ? DateTime.tryParse(json['startTime'].toString())?.toLocal()
           : null,
       endTime: json['endTime'] != null
-          ? DateTime.tryParse(json['endTime'].toString())
+          ? DateTime.tryParse(json['endTime'].toString())?.toLocal()
           : null,
       bookedDurationMinutes:
           (json['bookedDurationMinutes'] as num?)?.toInt() ?? 0,
@@ -104,6 +104,9 @@ class RentalTransactionModel {
   }
 
   String get transactionLabel {
+    if (isOpenEnded && sessionStatus == 'active' && totalPayment <= 0) {
+      return 'Sesi tanpa jam';
+    }
     if (paymentStatus == 'pending') return 'Tagihan sesi';
     if (paymentCount > 1) return 'Tagihan sesi (gabungan)';
     if (isOpenEnded) return 'Sesi tanpa jam';
@@ -112,9 +115,12 @@ class RentalTransactionModel {
 
   bool get isPending => paymentStatus == 'pending';
 
+  bool get isRunningOpenSession =>
+      isOpenEnded && sessionStatus == 'active' && pendingAmount <= 0.005;
+
   /// Label status yang dilihat kasir di Riwayat.
   String get displayStatusLabel {
-    if (isPending) return 'Pending';
+    if (isPending && !isRunningOpenSession) return 'Pending';
     switch (sessionStatus) {
       case 'active':
         return 'Berjalan';

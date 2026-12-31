@@ -1120,7 +1120,7 @@ class _ConsoleControlCard extends StatelessWidget {
                 const Icon(Icons.access_time_rounded,
                     size: 11, color: kTextSecondary),
                 const SizedBox(width: 3),
-                Text(DateFormat('HH:mm').format(sess.startTime),
+                Text(DateFormat('HH:mm').format(sess.startTime.toLocal()),
                     style:
                         const TextStyle(color: kTextSecondary, fontSize: 10)),
                 const SizedBox(width: 6),
@@ -2181,7 +2181,7 @@ class _TransactionCard extends StatelessWidget {
   }
 
   Color get _statusColor {
-    if (item.isPending) return kWarningColor;
+    if (item.isPending && !item.isRunningOpenSession) return kWarningColor;
     switch (item.sessionStatus) {
       case 'completed':
         return kSuccessColor;
@@ -2265,11 +2265,16 @@ class _TransactionCard extends StatelessWidget {
                     fontSize: 13),
               ),
             ),
-            Text('Rp ${fmt.format(item.totalPayment.toInt())}',
+            Text(
+                item.isRunningOpenSession
+                    ? 'Tagihan saat selesai'
+                    : 'Rp ${fmt.format(item.totalPayment.toInt())}',
                 style: TextStyle(
-                    color: item.isPending ? kWarningColor : kSuccessColor,
+                    color: item.isPending && !item.isRunningOpenSession
+                        ? kWarningColor
+                        : kSuccessColor,
                     fontWeight: FontWeight.w700,
-                    fontSize: 13)),
+                    fontSize: item.isRunningOpenSession ? 10 : 13)),
           ],
         ),
         subtitle: Column(
@@ -2281,9 +2286,15 @@ class _TransactionCard extends StatelessWidget {
                 style: const TextStyle(color: kTextSecondary, fontSize: 11)),
             Text('$paidAt • ${item.methodLabel}',
                 style: const TextStyle(color: kTextSecondary, fontSize: 10)),
-            if (item.isPending)
+            if (item.isPending && item.pendingAmount > 0)
               Text('Sisa tagihan Rp ${fmt.format(item.pendingAmount.toInt())}',
                   style: const TextStyle(
+                      color: kWarningColor,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600)),
+            if (item.isRunningOpenSession)
+              const Text('Pembayaran pending — tagihan dihitung saat selesai',
+                  style: TextStyle(
                       color: kWarningColor,
                       fontSize: 10,
                       fontWeight: FontWeight.w600)),

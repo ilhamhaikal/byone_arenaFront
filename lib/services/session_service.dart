@@ -200,6 +200,21 @@ class SessionService {
     return SessionModel.fromJson(response['data'] as Map<String, dynamic>);
   }
 
+  /// Akhiri sesi tanpa jam dan catat pembayaran lunas sekaligus.
+  Future<SessionModel> endOpen(
+    String id, {
+    required double cashReceived,
+    required String paymentMethod,
+  }) async {
+    final response =
+        await _api.post('${ApiConfig.endSessionOpen}/$id/end-open', {
+      'cashReceived': cashReceived,
+      'paymentMethod': paymentMethod,
+    });
+    final data = response['data'] as Map<String, dynamic>;
+    return SessionModel.fromJson(data['session'] as Map<String, dynamic>);
+  }
+
   Future<SessionModel> end(String id) async {
     final response = await _api.patch('${ApiConfig.sessions}/$id/end', {});
     return SessionModel.fromJson(response['data'] as Map<String, dynamic>);

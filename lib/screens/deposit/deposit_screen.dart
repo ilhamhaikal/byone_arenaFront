@@ -622,7 +622,12 @@ class _DepositScreenState extends State<DepositScreen>
   Widget _metricGrid(DepositSummaryModel summary, String role) {
     final items = role == 'superadmin'
         ? [
-            ('Setoran masuk', summary.cashRevenue, kPrimaryBlue),
+            ('Tunai periode', summary.cashRevenue, kPrimaryBlue),
+            (
+              'Setoran masuk',
+              summary.pendingAmount + summary.confirmedAmount,
+              kAccentPurple
+            ),
             ('Menunggu konfirmasi', summary.pendingAmount, kWarningColor),
             ('Dikonfirmasi', summary.confirmedAmount, kSuccessColor),
           ]

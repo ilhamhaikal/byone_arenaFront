@@ -152,6 +152,28 @@ class SessionProvider extends ChangeNotifier {
     }
   }
 
+  Future<SessionModel?> endOpen(
+    String id, {
+    required double cashReceived,
+    required String paymentMethod,
+  }) async {
+    try {
+      final session = await _service.endOpen(
+        id,
+        cashReceived: cashReceived,
+        paymentMethod: paymentMethod,
+      );
+      _activeSessions.removeWhere((s) => s.id == id);
+      _upsertAll(session);
+      notifyListeners();
+      return session;
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return null;
+    }
+  }
+
   Future<SessionModel?> end(String id) async {
     try {
       final session = await _service.end(id);

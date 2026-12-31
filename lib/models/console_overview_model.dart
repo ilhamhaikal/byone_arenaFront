@@ -48,13 +48,13 @@ class ActiveSessionInfo {
   factory ActiveSessionInfo.fromJson(Map<String, dynamic> json) {
     return ActiveSessionInfo(
       id: json['id'] as String,
-      startTime: DateTime.parse(json['startTime'] as String),
+      startTime: DateTime.parse(json['startTime'] as String).toLocal(),
       bookedDurationMinutes: (json['bookedDurationMinutes'] as int?) ?? 60,
       paidDurationMinutes: (json['paidDurationMinutes'] as num?)?.toInt() ?? 0,
       promoBonusMinutes: (json['promoBonusMinutes'] as num?)?.toInt() ?? 0,
       promoApplyCount: (json['promoApplyCount'] as num?)?.toInt() ?? 0,
       endScheduledAt: json['endScheduledAt'] != null
-          ? DateTime.parse(json['endScheduledAt'] as String)
+          ? DateTime.parse(json['endScheduledAt'] as String).toLocal()
           : null,
       remainingMinutes: (json['remainingMinutes'] as int?) ?? -1,
       remainingSeconds: (json['remainingSeconds'] as int?) ?? -1,
@@ -64,7 +64,7 @@ class ActiveSessionInfo {
       isPackage: json['isPackage'] as bool? ?? false,
       isOpenEnded: json['isOpenEnded'] as bool? ?? false,
       pausedAt: json['pausedAt'] != null
-          ? DateTime.tryParse(json['pausedAt'].toString())
+          ? DateTime.tryParse(json['pausedAt'].toString())?.toLocal()
           : null,
       pausedSeconds: (json['pausedSeconds'] as num?)?.toInt() ?? 0,
       notes: json['notes'] as String?,
@@ -159,10 +159,10 @@ class ConsoleOverviewModel {
           [],
       includedSticks: (json['includedSticks'] as num?)?.toInt() ?? 2,
       createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
+          ? DateTime.parse(json['createdAt'] as String).toLocal()
           : DateTime.now(),
       updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'] as String)
+          ? DateTime.parse(json['updatedAt'] as String).toLocal()
           : DateTime.now(),
       activeSession: json['activeSession'] != null
           ? ActiveSessionInfo.fromJson(

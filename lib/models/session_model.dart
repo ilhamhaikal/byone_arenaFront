@@ -97,15 +97,16 @@ class SessionModel {
           : null,
       status: (json['status'] as String?) ?? 'active',
       startTime: json['startTime'] != null
-          ? DateTime.tryParse(json['startTime'].toString()) ?? DateTime.now()
+          ? DateTime.tryParse(json['startTime'].toString())?.toLocal() ??
+              DateTime.now()
           : DateTime.now(),
       endTime: json['endTime'] != null
-          ? DateTime.tryParse(json['endTime'].toString())
+          ? DateTime.tryParse(json['endTime'].toString())?.toLocal()
           : null,
       durationMinutes: json['durationMinutes'] as int?,
       bookedDurationMinutes: json['bookedDurationMinutes'] as int?,
       endScheduledAt: json['endScheduledAt'] != null
-          ? DateTime.tryParse(json['endScheduledAt'].toString())
+          ? DateTime.tryParse(json['endScheduledAt'].toString())?.toLocal()
           : null,
       totalPrice: json['totalPrice'] != null
           ? (json['totalPrice'] as num).toDouble()
@@ -118,22 +119,24 @@ class SessionModel {
       pointsRedeemed: (json['pointsRedeemed'] as int?) ?? 0,
       pointsEarned: (json['pointsEarned'] as int?) ?? 0,
       createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
+          ? DateTime.tryParse(json['createdAt'].toString())?.toLocal() ??
+              DateTime.now()
           : DateTime.now(),
       updatedAt: json['updatedAt'] != null
-          ? DateTime.tryParse(json['updatedAt'].toString()) ?? DateTime.now()
+          ? DateTime.tryParse(json['updatedAt'].toString())?.toLocal() ??
+              DateTime.now()
           : DateTime.now(),
       timeBankEarnedMinutes: (json['timeBankEarnedMinutes'] as int?) ?? 0,
       remainingRecoveryMinutes:
           (json['remainingMinutes'] as num?)?.toInt() ?? 0,
       savedTimeExpiresAt: json['savedTimeExpiresAt'] != null
-          ? DateTime.tryParse(json['savedTimeExpiresAt'].toString())
+          ? DateTime.tryParse(json['savedTimeExpiresAt'].toString())?.toLocal()
           : null,
       interruptedReason: json['interruptedReason'] as String?,
       isPackage: json['isPackage'] as bool? ?? false,
       isOpenEnded: json['isOpenEnded'] as bool? ?? false,
       pausedAt: json['pausedAt'] != null
-          ? DateTime.tryParse(json['pausedAt'].toString())
+          ? DateTime.tryParse(json['pausedAt'].toString())?.toLocal()
           : null,
       pausedSeconds: (json['pausedSeconds'] as num?)?.toInt() ?? 0,
       extraStickCount: (json['extraStickCount'] as num?)?.toInt() ?? 0,

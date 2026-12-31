@@ -35,6 +35,7 @@ class ApiConfig {
   static const String activeSessions = '/sessions/active';
   static const String startSession = '/sessions/start';
   static const String startSessionOpen = '/sessions/start-open';
+  static const String endSessionOpen = '/sessions';
 
   // Dashboard
   static const String dashboardSummary = '/dashboard/summary';

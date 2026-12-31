@@ -71,6 +71,8 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
   // pernah di-extend beberapa kali tanpa dibayar langsung).
   List<PaymentModel> _pendingPayments = [];
   double _totalPending = 0;
+  // Perkiraan tagihan sesi tanpa jam (nilai final tetap dihitung server).
+  int _openBillMinutes = 0;
   // true hanya jika data pending didapat dari estimasi fallback (endpoint
   // agregat gagal dipanggil) — bukan dari payment record yang sebenarnya.
   bool _isEstimate = false;
@@ -96,6 +98,10 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
   }
 
   Future<void> _checkPendingPayment() async {
+    if (widget.isOpenEnded) {
+      await _checkOpenBill();
+      return;
+    }
     // 1. Sumber kebenaran: ringkasan SEMUA payment sesi ini (base + semua
     //    perpanjangan). Jangan pernah hitung total sendiri di frontend —
     //    lihat docs/FRONTEND_SESSION_PAYMENT_FIX_GUIDE.md.
@@ -141,7 +147,93 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
     });
   }
 
+  Future<void> _checkOpenBill() async {
+    final minutes = widget.elapsed.inMinutes < 1 ? 1 : widget.elapsed.inMinutes;
+    double amount = 0;
+    try {
+      final preview = await ConsoleService().getPrice(
+        widget.consoleId,
+        durationMinutes: minutes,
+      );
+      amount = preview.baseAmount;
+    } catch (_) {
+      amount = minutes / 60.0 * widget.pricePerHour;
+    }
+    amount = (amount / 500.0).ceil() * 500.0;
+    if (amount < 500) amount = 500;
+    if (!mounted) return;
+    setState(() {
+      _openBillMinutes = minutes;
+      _totalPending = amount;
+      _pendingPayments = [];
+      _isEstimate = true;
+      _isCheckingPayment = false;
+    });
+  }
+
+  Future<void> _payOpenAndEnd() async {
+    double cash = 0;
+    if (_isCash) {
+      final cashText = _cashCtrl.text.trim();
+      if (cashText.isEmpty) {
+        setState(() => _paymentError = 'Masukkan jumlah uang tunai');
+        return;
+      }
+      cash = double.tryParse(cashText) ?? 0;
+      if (cash <= 0) {
+        setState(() => _paymentError = 'Jumlah tidak valid');
+        return;
+      }
+      if (cash < _totalPending) {
+        setState(() => _paymentError =
+            'Uang kurang — minimal Rp ${NumberFormat('#,###', 'id').format(_totalPending.toInt())}');
+        return;
+      }
+    }
+
+    setState(() {
+      _isLoading = true;
+      _paymentError = null;
+    });
+    final provider = context.read<SessionProvider>();
+    final ended = await provider.endOpen(
+      widget.sessionId,
+      cashReceived: _isCash ? cash : 0,
+      paymentMethod: _paymentMethod,
+    );
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    if (ended == null) {
+      setState(() => _paymentError =
+          provider.error ?? 'Gagal mengakhiri sesi dan memproses pembayaran');
+      return;
+    }
+
+    final paid = ended.totalPrice ?? _totalPending;
+    final change = _isCash ? (cash - paid).clamp(0, double.infinity) : 0.0;
+    final nav = Navigator.of(context);
+    nav.pop();
+    final parentContext = nav.context;
+    await showSuccessDialog(
+      _isCash
+          ? 'Pembayaran berhasil — Kembalian: Rp ${NumberFormat('#,###', 'id').format(change.toInt())}'
+          : 'Pembayaran ${_paymentMethod == PaymentMethodSelector.qris ? 'QRIS' : 'non-tunai'} berhasil',
+      title: 'Sesi Diakhiri',
+    );
+    if (parentContext.mounted) {
+      await showSessionReceiptDialog(
+        parentContext,
+        sessionId: widget.sessionId,
+        title: 'Struk Sesi Tanpa Jam',
+      );
+    }
+  }
+
   Future<void> _payPending() async {
+    if (widget.isOpenEnded) {
+      await _payOpenAndEnd();
+      return;
+    }
     // Validasi uang tunai hanya untuk metode Tunai. QRIS tidak perlu uang tunai.
     double cash = 0;
     if (_isCash) {
@@ -481,14 +573,17 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
-          const Row(
+          Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: kWarningColor, size: 20),
-              SizedBox(width: 8),
+              const Icon(Icons.warning_amber_rounded,
+                  color: kWarningColor, size: 20),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'TAGIHAN TERTUNDA',
-                  style: TextStyle(
+                  widget.isOpenEnded
+                      ? 'TAGIHAN SESI TANPA JAM'
+                      : 'TAGIHAN TERTUNDA',
+                  style: const TextStyle(
                     color: kWarningColor,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -504,8 +599,9 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Total Tagihan',
-                    style: TextStyle(color: kTextSecondary, fontSize: 13)),
+                Text(widget.isOpenEnded ? 'Perkiraan Tagihan' : 'Total Tagihan',
+                    style:
+                        const TextStyle(color: kTextSecondary, fontSize: 13)),
                 Text(
                   'Rp ${fmt.format(_totalPending.toInt())}',
                   style: const TextStyle(
@@ -521,7 +617,17 @@ class _EndSessionDialogState extends State<EndSessionDialog> {
               'Jumlah pending tidak diketahui. Silakan input jumlah manual.',
               style: TextStyle(color: kTextSecondary, fontSize: 12),
             ),
-          if (_isEstimate) ...[
+          if (widget.isOpenEnded) ...[
+            const SizedBox(height: 6),
+            Text(
+              '$_openBillMinutes menit efektif • dibulatkan ke atas Rp500. '
+              'Nilai final dihitung server saat pembayaran.',
+              style: const TextStyle(
+                  color: kTextSecondary,
+                  fontSize: 11,
+                  fontStyle: FontStyle.italic),
+            ),
+          ] else if (_isEstimate) ...[
             const SizedBox(height: 6),
             const Text(
               '(Estimasi — data pembayaran pasti tidak berhasil diambil dari server)',
