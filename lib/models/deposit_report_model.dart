@@ -4,6 +4,7 @@ class DepositReportTypeSummary {
   final double adminDeposits;
   final double pendingDeposits;
   final double outstanding;
+  final double adminOutstanding;
   final int cashierConfirmed;
   final int adminConfirmed;
   final int pendingCount;
@@ -14,6 +15,7 @@ class DepositReportTypeSummary {
     this.adminDeposits = 0,
     this.pendingDeposits = 0,
     this.outstanding = 0,
+    this.adminOutstanding = 0,
     this.cashierConfirmed = 0,
     this.adminConfirmed = 0,
     this.pendingCount = 0,
@@ -26,6 +28,7 @@ class DepositReportTypeSummary {
         adminDeposits: (j['adminDeposits'] as num?)?.toDouble() ?? 0,
         pendingDeposits: (j['pendingDeposits'] as num?)?.toDouble() ?? 0,
         outstanding: (j['outstanding'] as num?)?.toDouble() ?? 0,
+        adminOutstanding: (j['adminOutstanding'] as num?)?.toDouble() ?? 0,
         cashierConfirmed: (j['cashierConfirmed'] as num?)?.toInt() ?? 0,
         adminConfirmed: (j['adminConfirmed'] as num?)?.toInt() ?? 0,
         pendingCount: (j['pendingCount'] as num?)?.toInt() ?? 0,
@@ -84,7 +87,8 @@ class DepositReportRow {
             DateTime.now(),
         periodEnd: DateTime.tryParse(j['periodEnd']?.toString() ?? '') ??
             DateTime.now(),
-        obligationDate: DateTime.tryParse(j['obligationDate']?.toString() ?? ''),
+        obligationDate:
+            DateTime.tryParse(j['obligationDate']?.toString() ?? ''),
         amount: (j['amount'] as num?)?.toDouble() ?? 0,
         status: j['status']?.toString() ?? '',
         notes: j['notes']?.toString() ?? '',
@@ -197,8 +201,8 @@ class DepositReportModel {
           .toList(),
       handovers: (j['handovers'] as List? ?? const [])
           .whereType<Map>()
-          .map((e) =>
-              DepositHandoverItem.fromJson(Map<String, dynamic>.from(e)))
+          .map(
+              (e) => DepositHandoverItem.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
     );
   }

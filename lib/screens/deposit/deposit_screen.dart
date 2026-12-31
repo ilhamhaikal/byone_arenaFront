@@ -148,6 +148,8 @@ class _DepositScreenState extends State<DepositScreen>
               style: const TextStyle(color: kTextSecondary, fontSize: 12),
             ),
             const SizedBox(height: 10),
+            Text(all ? 'Kewajiban setoran admin' : 'Jumlah setoran',
+                style: const TextStyle(color: kTextSecondary, fontSize: 11)),
             Text(_rupiah(amount),
                 style: const TextStyle(
                     color: kSuccessColor,
@@ -525,7 +527,9 @@ class _DepositScreenState extends State<DepositScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isAdmin ? 'Total belum disetor' : 'Tunai belum disetor',
+                      isAdmin
+                          ? 'Kewajiban setoran admin'
+                          : 'Tunai belum disetor',
                       style:
                           const TextStyle(color: kTextSecondary, fontSize: 12),
                     ),
@@ -629,19 +633,19 @@ class _DepositScreenState extends State<DepositScreen>
               kAccentPurple
             ),
             ('Menunggu konfirmasi', summary.pendingAmount, kWarningColor),
-            ('Dikonfirmasi', summary.confirmedAmount, kSuccessColor),
+            ('Sudah dikonfirmasi', summary.confirmedAmount, kSuccessColor),
           ]
         : role == 'admin'
             ? [
                 ('Tunai periode', summary.cashRevenue, kPrimaryBlue),
                 ('Tunai lama', summary.carryOver, kWarningColor),
-                ('Menunggu', summary.pendingAmount, kAccentPurple),
+                ('Menunggu konfirmasi', summary.pendingAmount, kAccentPurple),
                 ('Sudah disetor', summary.confirmedAmount, kSuccessColor),
               ]
             : [
                 ('Tunai periode', summary.cashRevenue, kPrimaryBlue),
                 ('Belum disetor', summary.outstanding, kWarningColor),
-                ('Menunggu', summary.pendingAmount, kAccentPurple),
+                ('Menunggu konfirmasi', summary.pendingAmount, kAccentPurple),
                 ('Sudah disetor', summary.confirmedAmount, kSuccessColor),
               ];
     return GridView.count(
