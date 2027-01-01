@@ -38,7 +38,8 @@ class _DepositScreenState extends State<DepositScreen>
     super.initState();
     final now = DateTime.now();
     _end = DateTime(now.year, now.month, now.day);
-    _start = _end.subtract(const Duration(days: 6));
+    // Default harian: samakan dengan default Laporan Setoran.
+    _start = _end;
     _tab = TabController(length: 2, vsync: this);
     _tab.addListener(_onTabChanged);
     if (widget.isActive) {
@@ -87,7 +88,7 @@ class _DepositScreenState extends State<DepositScreen>
       final today = DateTime(now.year, now.month, now.day);
       if (_end.isBefore(today)) {
         _end = today;
-        _start = today.subtract(const Duration(days: 6));
+        _start = today;
       }
     }
     await context.read<DepositProvider>().load(
@@ -528,7 +529,7 @@ class _DepositScreenState extends State<DepositScreen>
                   children: [
                     Text(
                       isAdmin
-                          ? 'Kewajiban setoran admin'
+                          ? 'Kewajiban setoran admin (semua periode)'
                           : 'Tunai belum disetor',
                       style:
                           const TextStyle(color: kTextSecondary, fontSize: 12),
@@ -632,21 +633,49 @@ class _DepositScreenState extends State<DepositScreen>
               summary.pendingAmount + summary.confirmedAmount,
               kAccentPurple
             ),
-            ('Menunggu konfirmasi', summary.pendingAmount, kWarningColor),
-            ('Sudah dikonfirmasi', summary.confirmedAmount, kSuccessColor),
+            (
+              'Menunggu konfirmasi (periode)',
+              summary.pendingAmount,
+              kWarningColor
+            ),
+            (
+              'Sudah dikonfirmasi (periode)',
+              summary.confirmedAmount,
+              kSuccessColor
+            ),
           ]
         : role == 'admin'
             ? [
                 ('Tunai periode', summary.cashRevenue, kPrimaryBlue),
-                ('Tunai lama', summary.carryOver, kWarningColor),
-                ('Menunggu konfirmasi', summary.pendingAmount, kAccentPurple),
-                ('Sudah disetor', summary.confirmedAmount, kSuccessColor),
+                (
+                  'Tunai lama (belum disetor)',
+                  summary.carryOver,
+                  kWarningColor
+                ),
+                (
+                  'Menunggu konfirmasi (periode)',
+                  summary.pendingAmount,
+                  kAccentPurple
+                ),
+                (
+                  'Sudah disetor (periode)',
+                  summary.confirmedAmount,
+                  kSuccessColor
+                ),
               ]
             : [
                 ('Tunai periode', summary.cashRevenue, kPrimaryBlue),
                 ('Belum disetor', summary.outstanding, kWarningColor),
-                ('Menunggu konfirmasi', summary.pendingAmount, kAccentPurple),
-                ('Sudah disetor', summary.confirmedAmount, kSuccessColor),
+                (
+                  'Menunggu konfirmasi (periode)',
+                  summary.pendingAmount,
+                  kAccentPurple
+                ),
+                (
+                  'Sudah disetor (periode)',
+                  summary.confirmedAmount,
+                  kSuccessColor
+                ),
               ];
     return GridView.count(
       crossAxisCount: 2,

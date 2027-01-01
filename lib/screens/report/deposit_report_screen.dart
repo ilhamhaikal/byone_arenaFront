@@ -24,7 +24,8 @@ class _DepositReportScreenState extends State<DepositReportScreen> {
     super.initState();
     final now = DateTime.now();
     _end = DateTime(now.year, now.month, now.day);
-    _start = _end.subtract(const Duration(days: 6));
+    // Default harian: samakan dengan halaman Setoran.
+    _start = _end;
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -214,11 +215,14 @@ class _DepositReportScreenState extends State<DepositReportScreen> {
             runSpacing: 10,
             children: [
               _metric('Tunai periode', s.cashRevenue, kPrimaryBlue),
-              _metric('Diterima dari kasir', s.cashierDeposits, kSuccessColor),
-              _metric('Sudah disetor ke superadmin', s.adminDeposits,
+              _metric('Diterima dari kasir (periode)', s.cashierDeposits,
+                  kSuccessColor),
+              _metric('Sudah disetor ke superadmin (periode)', s.adminDeposits,
                   kAccentPurple),
-              _metric('Belum disetor admin', s.adminOutstanding, kWarningColor),
-              _metric('Menunggu konfirmasi', s.pendingDeposits, kWarningColor),
+              _metric('Kewajiban setoran saat ini', s.adminOutstanding,
+                  kWarningColor),
+              _metric('Menunggu konfirmasi (periode)', s.pendingDeposits,
+                  kWarningColor),
             ],
           ),
           const SizedBox(height: 6),
